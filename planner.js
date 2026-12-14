@@ -310,6 +310,41 @@ $("#monthView").onclick = () => planner();
 $("#todoView").onclick = () => planner("todo");
 $("#peopleView").onclick = () => contactsUI();
 
+function readerContacts({m, owner, box, content}) {
+  const own = accountAddress(owner).toLowerCase();
+  const folder = stores.get(owner)?.folders.find(f => f.id === box);
+  const sent = folder?.role === "\\Sent" || /^(已发送邮件|已发邮件|已发送|sent items|sent mail|sent messages|sent)$/i.test(folder?.name || box);
+  if (!sent && m.address && m.address.toLowerCase() !== own) return [{address:m.address,name:m.name}];
+  const list = Array.isArray(m.recipients) && m.recipients.length ? m.recipients : addresses(content?.to || "");
+  const unique = new Set(list.filter(a => typeof a === "string" && a.includes("@")).map(a => a.trim().toLowerCase()));
+  unique.delete(own);
+  return [...unique].map(address => ({address}));
+}
+function renderProfileDock(root, current) {
+  root.innerHTML = '<div class="historyHead">联系人画像<button id="switchHistory" title="切换到原来的往来邮件边栏">简版往来</button><button id="closeProfile" aria-label="收起联系人画像" title="收起联系人画像">×</button></div><div class="profileHost"></div>';
+  $("#switchHistory").onclick = () => setReaderSide("mail");
+  $("#closeProfile").onclick = () => setReaderSide(null);
+  const host = root.querySelector(".profileHost");
+  const people = current ? readerContacts(current) : [];
+  if (!people.length) {
+    host.textContent = current ? "未找到联系人地址" : "选择邮件后查看联系人画像";
+    return;
+  }
+  const open = index => {
+    root.scrollTop = 0;
+    showProfile(people[index], host).catch(error => {
+      if (host.isConnected && host.dataset.address === people[index].address) host.textContent = error.message;
+    });
+  };
+  if (people.length > 1) {
+    const select = document.createElement("select");
+    select.setAttribute("aria-label","选择收件人");
+    people.forEach((p,i) => select.add(new Option(p.address,i)));
+    select.onchange = () => open(select.selectedIndex);
+    host.before(select);
+  }
+  open(0);
+}
 function contactList(m, owner) {
   const own = String(accountAddress(owner)).toLowerCase();
   if ((m.address || "").toLowerCase() !== own)
@@ -342,8 +377,12 @@ function addProfileButton(el, m, owner) {
     b.onclick = run;
     el.append(b);
   }
-  const people = contactList(m, owner);
-  if (people.length) add("联系人画像", () => profileForRow(m, owner));
+  const people = readerContacts(active);
+  add("联系人画像", () => setReaderSide(profileVisible() ? null : "profile"));
+  const toggle = el.lastElementChild;
+  toggle.id = "toggleProfile";
+  toggle.setAttribute("aria-controls","history");
+  toggle.setAttribute("aria-expanded",String(profileVisible()));
   for (const [kind, label] of [
     ["todo", "转待办"],
     ["event", "建日程"],
@@ -358,18 +397,34 @@ function addProfileButton(el, m, owner) {
     );
   }
 }
-async function showProfile(person) {
+async function showProfile(person, host = null) {
   const address = person.address.trim().toLowerCase();
-  const d = panel(
+  const dialog = $("#panel");
+  if (!host && $("#history .profileHost")) {
+    $("#history .profileHost").remove();
+    dialog.addEventListener("close", () => updateHistory(), {once:true});
+  }
+  const backToProfile = () => {
+    if (host) {
+      dialog.close();
+      if (!host.isConnected) return;
+    }
+    showProfile(person, host);
+  };
+  if (host) {
+    host.dataset.address = person.address;
+    host.innerHTML = '<p id="contactLoading">正在整理本地邮件…</p>';
+  }
+  const d = host || panel(
     "联系人画像",
     '<p id="contactLoading">正在整理本地邮件，首次建立联系人索引可能需要一些时间…</p>',
   );
-  const loading = $("#contactLoading");
+  const loading = d.querySelector("#contactLoading");
   const [profile, plans] = await Promise.all([
     call("profile", { address }),
     call("plans"),
   ]);
-  if (!loading.isConnected || !d.open) return;
+  if (!loading.isConnected || (!host && !d.open)) return;
   const { totals, evidence, fields } = profile;
   const recent = evidence.slice(0, 20);
   const saved = writer.contacts.find(
@@ -483,24 +538,24 @@ async function showProfile(person) {
     for (const button of views) button.setAttribute("aria-pressed", String(button === tab));
     for (const page of all("#profileInsights [data-page]")) page.hidden = page.dataset.page !== tab.dataset.view;
   };
-  renderInsights({address, name, fields, evidence, person});
+  renderInsights({address, name, fields, evidence, backToProfile});
   const badge = $("#personProfile .personHead b");
   badge.textContent = Array.from(name)[0]?.toUpperCase() || "?";
   applyTone(badge, mailTone(domain, false));
   $("#personWrite").onclick = () => {
-    d.close();
+    if (!host) d.close();
     compose();
     $("#letter").elements.to.value = address;
   };
   $("#personWrite").disabled = !synced().length || email === demo;
   $("#personTask").onclick = () =>
-    editPlan({ kind: "todo", title: "跟进 " + name, contact: address });
+    editPlan({ kind: "todo", title: "跟进 " + name, contact: address }, undefined, host ? backToProfile : undefined);
   $("#personEvent").onclick = () =>
     editPlan({
       kind: "event",
       title: "与 " + name + " 会面",
       contact: address,
-    });
+    }, undefined, host ? backToProfile : undefined);
   $("#personEdit").onclick = () => {
     panel(
       "编辑本地联系人资料",
@@ -531,14 +586,14 @@ async function showProfile(person) {
         h(fields.notes) +
         '</textarea></label><button class="primary">保存</button></form>',
     );
-    panelBack(() => showProfile(person));
+    panelBack(backToProfile);
     $("#profileForm").onsubmit = async (e) => {
       e.preventDefault();
       await call("profile", {
         address,
         fields: Object.fromEntries(new FormData(e.target)),
       });
-      showProfile(person);
+      backToProfile();
     };
   };
   all("#personProfile [data-recent]").forEach(
@@ -548,7 +603,7 @@ async function showProfile(person) {
     (b) =>
       (b.onclick = () => {
         const item = related[b.dataset.linked];
-        editPlan(item, localDay(item.start), () => showProfile(person));
+        editPlan(item, localDay(item.start), backToProfile);
       }),
   );
   for (const [id, attached] of [
@@ -557,7 +612,7 @@ async function showProfile(person) {
   ]) {
     $(id).disabled = !totals.length || (attached && !sum("attached"));
     $(id).onclick = () => {
-      d.close();
+      if (!host) d.close();
       const current = archiveOpen ? criteria.owner : email;
       const owner = totals.some(t => t.owner === current) ? current
         : totals.length === 1 ? totals[0].owner : "";

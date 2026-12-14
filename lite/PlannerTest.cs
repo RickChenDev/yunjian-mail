@@ -34,6 +34,24 @@ partial class MailWindow{
         if(db.One("SELECT count(*) FROM people WHERE address=?","team0@example.com")!="2")throw new Exception("new mail indexing");
         db.Set("people-index-v1",null);
         db.Rows("DELETE FROM people");
+        await Check("($('#toggleProfile').click(),true)");
+        await Check("!!$('#history #personProfile') && !$('#panel').open && $('#history').textContent.includes('林夏') && $('#history').scrollWidth<=$('#history').clientWidth");
+        await Picture("profile-side");
+        var originalWidth=Width;
+        Width=960;
+        await Check("($('#history [data-view=mail]').click(),prefs.theme='dark',setTheme(),$('#history').classList.contains('sideOverlay'))");
+        await Check("$('#history').scrollWidth<=$('#history').clientWidth && !!$('#history .personMail').offsetWidth");
+        await Picture("profile-narrow");
+        Width=originalWidth;
+        await Check("(prefs.theme='light',setTheme(),$('#personEdit').click(),$('#profileForm').requestSubmit(),true)");
+        await Check("!$('#panel').open && !!$('#history #personProfile')");
+
+        await Check("(read(sample[2]),read(sample[1]),true)");
+        await Check("$('#history .personHead').textContent.includes('陈一凡') && !$('#history').textContent.includes('林夏')");
+        await Check("(read({...sample[0],box:'SENT',recipients:['amy@example.org','bob@example.org']}),true)");
+        await Check("($('#history > select').selectedIndex=1,$('#history > select').onchange(),true)");
+        await Check("$('#history .personHead').textContent.includes('bob@example.org')");
+        await Check("($('#closeProfile').click(),read(sample[0]),$('#history').hidden && !$('#history #personProfile'))");
         await Check("($('.mailAvatar').click(),true)");
         await Check("$('#personProfile').querySelectorAll('.personMail').length===2 && $('.contactStats').textContent==='1收到1发出1带附件2关联账号'");
         await Check("($('#personEdit').click(),$('#profileForm').elements.company.value='示例设计工作室',$('#profileForm').requestSubmit(),true)");

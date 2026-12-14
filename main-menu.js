@@ -33,15 +33,36 @@ function applyPrefs() {
   updateHistory();
   localStorage.setItem("view-settings", JSON.stringify(prefs));
 }
+function setReaderSide(mode) {
+  prefs.history = !!mode;
+  if (mode) prefs.readerSide = mode;
+  applyPrefs();
+}
+function profileVisible() {
+  return prefs.history && prefs.readerSide === "profile" && prefs.layout !== "list";
+}
 let historyRequest = 0;
 async function updateHistory() {
   const seq = ++historyRequest;
   const root = $("#history");
   root.hidden = !prefs.history || prefs.layout === "list";
-  if (root.hidden) return;
+  const profile = profileVisible();
+  $("#toggleProfile")?.setAttribute("aria-expanded", String(profile));
+  root.classList.toggle("profileDock", profile);
+  if (root.hidden) { root.replaceChildren(); root.contextMail = null; return; }
+  if (profile) {
+    const current = active?.m === selected ? active : null;
+    if ($("#panel #personProfile") || $("#panel #contactLoading")) return;
+    if (root.contextMail === current && root.querySelector(".profileHost")) return;
+    root.contextMail = current;
+    renderProfileDock(root, current);
+    return;
+  }
+  root.contextMail = null;
   root.innerHTML =
-    '<div class="historyHead">往来邮件<button title="关闭边栏">×</button></div>';
-  root.querySelector("button").onclick = () => {
+    '<div class="historyHead">往来邮件<button id="switchProfile">联系人画像</button><button title="关闭边栏">×</button></div>';
+  $("#switchProfile").onclick = () => setReaderSide("profile");
+  root.querySelector("[title=关闭边栏]").onclick = () => {
     prefs.history = false;
     applyPrefs();
   };
@@ -203,7 +224,7 @@ function preferences(section) {
       "</select></label><h4>常规</h4>" +
       [
         ["updates","启动时检查 GitHub 更新"],["common", "显示常用文件夹"],
-        ["history", "显示往来邮件边栏"],
+        ["history", "显示阅读区右侧边栏"],
         ["autoRead", "打开邮件后自动标为已读"],
       ]
         .map(
@@ -405,13 +426,21 @@ function menuItems() {
     null,
     action("常用文件夹", change("common", !prefs.common), prefs.common),
     action(
+      "联系人画像边栏",
+      () => {
+        const close = profileVisible();
+        if (prefs.layout === "list") prefs.layout = "right";
+        setReaderSide(close ? null : "profile");
+      },
+      profileVisible(),
+    ),
+    action(
       "往来邮件边栏",
       () => {
         if (prefs.layout === "list") prefs.layout = "right";
-        prefs.history = !(prefs.history && !$("#history").hidden);
-        applyPrefs();
+        setReaderSide(prefs.history && !profileVisible() && !$("#history").hidden ? null : "mail");
       },
-      prefs.history && prefs.layout !== "list",
+      prefs.history && !profileVisible() && prefs.layout !== "list",
     ),
     group("界面布局", optionsOf("layout", layouts)),
     group("邮件文字大小", optionsOf("font", sizes)),

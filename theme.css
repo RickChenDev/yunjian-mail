@@ -787,3 +787,35 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
     #profileInsights .followLine > div {flex-basis:100%}
   }
 }
+
+@media screen {
+  #desk {position:relative}
+  #history.profileDock {width:var(--profile-width,330px);min-width:0;overflow:auto;scrollbar-gutter:stable}
+  #history.profileDock.sideOverlay {position:absolute;inset:0 0 0 auto;z-index:10;width:min(345px,95%);box-shadow:-6px 0 20px #132c4a22}
+  #history .historyHead {position:sticky;top:0;z-index:1;padding:0 8px 0 14px;gap:4px;flex-wrap:wrap}
+  #history .historyHead button:first-child {margin-left:auto;color:var(--accent);font-size:12px}
+  #closeProfile {font-size:20px}
+  #toggleProfile[aria-expanded=true] {background:var(--choice);color:var(--accent)}
+  #history > select {width:calc(100% - 24px);margin:10px 12px 0}
+  .profileHost {padding:14px;color:var(--secondary)}
+  .profileHost #personProfile {color:var(--ink)}
+  .profileHost .personHead {gap:10px}
+  .profileHost .personHead strong {font-size:17px}
+  .profileHost .personHead b {width:40px;height:40px;font-size:17px;background:var(--pane);color:var(--mail-light)}
+  .dark .profileHost .personHead b {color:var(--mail-dark)}
+  .profileHost #personProfile > .chipbar {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .profileHost #personEdit {margin:0}
+  .profileHost #profileInsights nav {gap:0;justify-content:space-between}
+  .profileHost #profileInsights nav button {font-size:13px}
+  .profileHost #profileInsights .followLine {flex-wrap:wrap;justify-content:flex-start;gap:4px}
+  .profileHost #profileInsights .followLine > div {flex-basis:100%}
+  .profileHost #profileInsights .followLine button[data-follow] {margin-left:auto}
+  .profileHost #profileInsights .profileOverview {padding:10px}
+  .profileHost #profileInsights .profileLine strong {font-size:14px}
+  .profileHost #profileInsights button:not(.sourceLink,[data-view]) {border:1px solid var(--line);border-radius:var(--radius);padding:5px 8px;font-size:12px}
+  .profileHost #profileInsights button:hover:enabled {background:var(--hover)}
+  .profileHost #profileInsights .personMail {display:grid;gap:5px;text-align:left;margin-top:6px;white-space:normal}
+  .profileHost #profileInsights .planLegend {flex-wrap:wrap}
+  .profileHost .contactStats {grid-template-columns:1fr 1fr}
+  .profileHost #profileInsights :is(.contactStats div,.profileNotes) {background:var(--pane);color:var(--ink)}
+}

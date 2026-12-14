@@ -88,7 +88,7 @@ function contactSignals(evidence, address, now = Date.now()) {
     language:chinese+english===0 ? "" : chinese===english ? "中英文" : chinese>english ? "中文" : "英文"};
 }
 
-function renderInsights({address,name,fields,evidence,person}) {
+function renderInsights({address,name,fields,evidence,backToProfile}) {
   const root = $("#profileInsights");
   const {messages,topics,identity,actions,progress,roles,peers,current,previous,median,language} = contactSignals(evidence,address);
   const last = messages[0];
@@ -144,7 +144,7 @@ function renderInsights({address,name,fields,evidence,person}) {
     if (b.dataset.follow) {
       const msg=messages[b.dataset.follow];
       editPlan({kind:"todo",title:("跟进 "+name+" · "+(msg.subject||"邮件")).slice(0,180),
-        contact:address,row:linkedRow(msg.row,msg.row.source,msg.row.box)},undefined,()=>showProfile(person));
+        contact:address,row:linkedRow(msg.row,msg.row.source,msg.row.box)},undefined,backToProfile);
     }
   };
   const ai=$("#profileAI");

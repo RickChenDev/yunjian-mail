@@ -446,6 +446,7 @@ function sidebar() {
 }
 function clearReader() {
   active = selected = null;
+  updateHistory();
   $("article").innerHTML = '<div class="blank">' + icon("mail-open") + "选择邮件查看内容</div>";
 }
 function clearList(message) {
@@ -1314,6 +1315,7 @@ async function read(m,restoring=false) {
   const n = ++epoch;
   active = null;
   selected = m;
+  updateHistory();
   render();
   const el = $("article");
   const owner = m.source || email,
@@ -1488,7 +1490,7 @@ function setupDividers(){
  }
  return d
  }
- const left=divider("邮箱栏宽度"),middle=divider("邮件列表大小"),side=divider("往来邮件栏宽度")
+ const left=divider("邮箱栏宽度"),middle=divider("邮件列表大小"),side=divider("阅读区边栏宽度")
  function save(){localStorage.setItem("paneSizes",JSON.stringify(sizes))}
  function adjust(d,value){sizes[d.key]=clamp(Math.round(value),d.min,d.max);layout()}
  function set(d,key,base,min,max,horizontal=false){
@@ -1501,8 +1503,12 @@ function setupDividers(){
  function layout(){
  const w=body.clientWidth,top=$("header").getBoundingClientRect().bottom
  const bottom=body.dataset.layout==="bottom",right=body.dataset.layout==="right"
- side.hidden=desk.hidden||history.hidden||(!bottom&&!right)
- set(side,"history-width",clamp(w*.17,175,285),150,Math.min(w*.36,w-(right?688:588)))
+ const profile=history.classList.contains("profileDock")
+ const overlay=profile&&w<(right?1050:860)
+ history.classList.toggle("sideOverlay",overlay)
+ side.hidden=desk.hidden||history.hidden||overlay||(!bottom&&!right)
+ if(profile)set(side,"profile-width",clamp(w*.245,320,390),300,Math.min(540,w-(right?740:550)))
+ else set(side,"history-width",clamp(w*.17,175,285),150,Math.min(w*.36,w-(right?688:588)))
  const extra=side.hidden?0:side.value
  side.style.cssText="left:"+(w-extra-2)+"px;top:"+top+"px;bottom:0"
  const room=w-extra
@@ -1523,7 +1529,8 @@ function setupDividers(){
  for(const el of [body,desk,history])observer.observe(el)
  const changes=new MutationObserver(layout)
  changes.observe(body,{attributes:true,attributeFilter:["data-layout"]})
- for(const el of [desk,history])changes.observe(el,{attributes:true,attributeFilter:["hidden"]})
+ changes.observe(desk,{attributes:true,attributeFilter:["hidden"]})
+ changes.observe(history,{attributes:true,attributeFilter:["hidden","class"]})
  layout()
 }
 window.addEventListener("DOMContentLoaded",setupDividers)
