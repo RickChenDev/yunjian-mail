@@ -22,7 +22,26 @@ partial class MailWindow {
                 const root=getComputedStyle(document.body);
                 if(!root.getPropertyValue('--top'))return 'theme missing';
                 const overflow=[...document.querySelectorAll('#toolbar,dialog[open],.panelContent,.preferences,#letter .bar,.mailExtra,#deskTabs,#providers, #panel form')].filter(x=>x.offsetWidth && x.scrollWidth>x.clientWidth+2).map(x=>x.id||x.className);
-                return {width:innerWidth,height:innerHeight,overflow,bg:root.backgroundColor};
+                // Check UI lettering against opaque surfaces, excluding authored content and decorative marks.
+                const low=new Set();
+                function luminance(rgb) {
+                    const c=rgb.match(/[0-9.]+/g).map(n=>+n/255).map(n=>n<=0.04045?n/12.92:((n+0.055)/1.055)**2.4);
+                    return .2126*c[0]+.7152*c[1]+.0722*c[2];
+                }
+                for(const node of (document.querySelector('dialog[open]')||document.body).querySelectorAll('*')){
+                    if(!node.offsetWidth||node.closest(':disabled,.bodytext,#editor,#signature,.attachmentStage,.mailAvatar,.pin,.pinTitle,.fileBadge,.personHead b,.close'))continue;
+                    if(!Array.from(node.childNodes).some(n=>n.nodeType===3&&/[a-z0-9\u4e00-\u9fff]/i.test(n.textContent)))continue;
+                    const style=getComputedStyle(node);
+                    if(style.visibility!=='visible'||!style.color.startsWith('rgb('))continue;
+                    let parent=node;
+                    while(parent&&getComputedStyle(parent).backgroundColor==='rgba(0, 0, 0, 0)')parent=parent.parentElement;
+                    if(!parent)continue;
+                    const bg=getComputedStyle(parent).backgroundColor;
+                    if(!bg.startsWith('rgb('))continue;
+                    const a=luminance(style.color),b=luminance(bg);
+                    if((Math.max(a,b)+.05)/(Math.min(a,b)+.05)<4.5)low.add((node.id||node.className||node.tagName)+' '+style.color+' on '+bg);
+                }
+                return {width:innerWidth,height:innerHeight,overflow,low:[...low],bg:root.backgroundColor};
             })()";
             var notes=await web.ExecuteScriptAsync(check);
             File.AppendAllText(log,name+" "+notes+"\n");
@@ -61,6 +80,9 @@ partial class MailWindow {
         await View("ai-settings","info.accounts=[{email:'team@qq.com',provider:'qq'},{email:'Outlook · team@outlook.com',provider:'ms'}];$('#aiSetup').click()","#aiForm");
         await Web.ExecuteScriptAsync("info.accounts=[]");
         await View("outbox",close+"showOutbox()","#panel[open]");
+        await View("delivery",close+@"window.nativeMail=window.mail;
+          window.mail=async(op,p)=>op==='outbox'?{value:['draft','pending','missed','unknown'].map((state,i)=>({state,email:'team@example.com',time:Date.now(),subject:['冬季拍摄方案','项目评审提醒','会议时间确认','样品寄送清单'][i]}))}:nativeMail(op,p);showOutbox()",".dispatchState.needsAttention");
+        await Web.ExecuteScriptAsync("window.mail=nativeMail");
         await View("reminders",close+"showMailReminders()","#panel[open]");
         await View("file-hub",close+"fileHub()","#fileQ");
         await View("rules",close+"info.accounts=[{email:demo,address:demo,provider:'other'}];rulesUI()","#ruleF");

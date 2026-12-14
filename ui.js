@@ -814,7 +814,7 @@ async function merge(n, force) {
     if (errors.length)
       $("#rows").insertAdjacentHTML(
         "afterbegin",
-        "<div class=hint>每个邮箱最近 50 封" +
+        "<div class=\"hint needsAttention\">每个邮箱最近 50 封" +
           errors.map((e) => "<br>" + h(e)).join("") +
           "</div>",
       );
@@ -1356,7 +1356,7 @@ async function read(m,restoring=false) {
     '</button><button id="more" title="更多操作">▼</button></div><div id="menu" popover="auto"></div><b>' +
     h(m.name || m.address) +
     " </b>" +
-    h(m.name && m.address ? "<" + m.address + ">" : "") +
+    '<span class="senderAddress">' + h(m.name && m.address ? "<" + m.address + ">" : "") + "</span>" +
     "<br><time>" +
     new Date(m.date).toLocaleString() +
     "</time>"+accountIcon(owner)+"发给 " +

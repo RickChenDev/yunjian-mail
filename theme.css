@@ -6,9 +6,13 @@
 
 @media screen {
   :root {
-    --ink:#192d46;
-    --secondary:#566b84;
-    --muted:#667a91;
+    --ink:#24364c;
+    --emphasis:#101e32;
+    --normal-weight:400;
+    --medium-weight:500;
+    --strong-weight:600;
+    --secondary:#50627a;
+    --muted:#596b82;
     --accent:#185ab4;
     --primary:#2265c7;
     --primary-hover:#174fa4;
@@ -35,10 +39,11 @@
   }
   body.dark {
     color-scheme:dark;
-    --ink:#e1eaf6;
-    --secondary:#b4c3d8;
-    --muted:#a0b2cc;
-    --accent:#94c2ff;
+    --ink:#dae4f2;
+    --emphasis:#f6f9ff;
+    --secondary:#b6c5da;
+    --muted:#a9bad0;
+    --accent:#a7cfff;
     --primary:#2165c6;
     --primary-hover:#1856af;
     --line:#42536b;
@@ -89,14 +94,14 @@
       #panel button:not(.close),.chipbar button,.attachmentControls button,.inlineReply button) {
     display:inline-flex;align-items:center;justify-content:center;min-height:var(--control);
     border:1px solid var(--line);background:var(--paper);color:var(--ink);
-    border-radius:var(--radius);padding:5px 12px;box-shadow:none;font-weight:500;
+    border-radius:var(--radius);padding:5px 12px;box-shadow:none;font-weight:var(--medium-weight);
   }
   :where(.standard,#pick,.file,#files button,#settings .bar button,.readerTools button,
       #panel button:not(.close),.chipbar button,.attachmentControls button,.inlineReply button):enabled:hover {
     color:var(--accent);border-color:var(--accent);background:var(--hover)
   }
   :is(body, #panel, #tools, #settings, #compose, #add, #toolbar) button:is(.primary,#write) {
-    color:white;background:var(--primary);border-color:transparent;justify-content:center;font-weight:600
+    color:white;background:var(--primary);border-color:transparent;justify-content:center;font-weight:var(--strong-weight)
   }
   :is(body, #panel, #tools, #settings, #compose, #add, #toolbar) button:is(.primary,#write):hover:enabled {background:var(--primary-hover);color:white;border-color:transparent}
   :is(.primary,#write) img {filter:brightness(0) invert(1)}
@@ -132,7 +137,7 @@
   #deskTabs {gap:4px;padding:9px 7px;border-color:var(--rule);margin-bottom:6px}
   #deskTabs button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;background:transparent;font-size:12px;padding:6px 0}
   #deskTabs img {width:19px;height:19px}
-  #common .caption,.mailSection {font-size:12px;font-weight:600;color:var(--secondary);padding:5px 7px;opacity:1}
+  #common .caption,.mailSection {font-size:12px;font-weight:var(--strong-weight);color:var(--secondary);padding:5px 7px;opacity:1}
   #common .caption img:first-child {display:none}
   #common .caption button {min-height:24px;padding:3px}
   body>aside button {
@@ -140,12 +145,12 @@
     border-color:transparent;min-width:0
   }
   #common button:is([data-filter],#combined),#favoriteFolders button{padding-left:10px}
-  #accounts > button {border:0;margin:4px 0 2px;font-weight:600}
+  #accounts > button {border:0;margin:4px 0 2px;font-weight:var(--medium-weight)}
   #accounts > button[data-owner]{padding:5px 6px;gap:4px}
   #accounts .arrow{color:var(--secondary)}
   #accounts .subtree button,#folders button {padding-left:29px}
   body>aside button:hover:enabled, #deskTabs button:hover {background:var(--hover);color:var(--accent)}
-  body>aside button.active,body>aside button.active:hover {color:var(--accent);background:var(--choice);font-weight:600}
+  body>aside button.active,body>aside button.active:hover {color:var(--accent);background:var(--choice);font-weight:var(--strong-weight)}
   body>aside button.active img,body>aside button.active .arrow{filter:var(--blue)}
   #accounts .badge {background:var(--primary);color:white;min-width:20px;text-align:center}
   footer {padding:6px 7px;background:var(--pane);border-color:var(--rule)}
@@ -156,14 +161,25 @@
   }
   #sortbar,.historyHead {background:var(--paper);color:var(--ink);font-size:14px;min-height:44px}
   #sortbar button,#pages button {font-size:12px;color:var(--secondary);padding:4px 6px}
-  #history .contact,#history section > small,#history .related {color:var(--ink);border-color:var(--rule)}
+  #history .contact,#history .related {color:var(--ink);border-color:var(--rule)}
+  #history section > small,#history .related small {color:var(--secondary);font-weight:var(--normal-weight)}
+  #history .contact {font-weight:var(--strong-weight)}
   #history .related:hover {background:var(--hover)}
   .row {color:var(--ink);background:var(--paper);border-color:var(--rule);border-radius:0}
-  .row > span,.row small,.row .source {color:var(--secondary)}
+  /* Inbox: scan subjects first, identify unread items without making timestamps bold. */
+  #rows .row {font-weight:var(--normal-weight)}
+  #rows .row div > span {color:var(--secondary)}
+  #rows .row > span {color:var(--ink);font-weight:var(--medium-weight)}
+  #rows .row:is(.unread,.active) > span {color:var(--emphasis);font-weight:var(--strong-weight)}
+  #rows .row.unread div > span {color:var(--emphasis);font-weight:var(--strong-weight)}
+  #rows .row.active div > span {color:var(--accent);font-weight:var(--medium-weight)}
+  #rows .row :is(small,.source) {color:var(--muted);font-weight:var(--normal-weight);font-variant-numeric:tabular-nums}
+  #rows .row:is(.active,.marked) small {color:var(--ink)}
+  #rows .groupday {font-weight:var(--normal-weight);color:var(--secondary)}
+  #rows .mailAvatar {font-weight:var(--medium-weight)}
+  #rows mark {font-weight:var(--strong-weight)}
   .row:hover:enabled {background:var(--surface)}
   .row.active,.row.active:hover:enabled,.row.marked,.dropHere,#batch:not([hidden]) {background:var(--choice);color:var(--ink)}
-  .row.active div>span {color:var(--accent);font-weight:600}
-  .row.active > span,.row.active small {color:var(--ink)}
   .row .pin,.pinTitle {color:var(--muted)}
   .pin.on,.pinTitle.on {color:#db9217}
   .row div:before {background:transparent}
@@ -183,10 +199,10 @@
   #rows .hoverRow span {color:var(--accent)}
   #rows .hoverRow [title="移动到已删除"] {color:var(--danger)}
   article {background:var(--canvas);color:var(--ink);padding:0 12px 12px}
-  .mailTitle {min-height:48px;padding:9px 3px;font-size:17px;line-height:1.5;font-weight:600}
+  .mailTitle {color:var(--emphasis);min-height:48px;padding:9px 3px;font-size:17px;line-height:1.5;font-weight:var(--strong-weight)}
   .paper {background:var(--paper);border:1px solid var(--rule);box-shadow:none;border-radius:10px;min-height:calc(100% - 48px)}
   .paperhead {padding:14px 16px;color:var(--secondary);border-color:var(--rule);line-height:1.9;display:flow-root}
-  .paperhead b {font-size:14px;color:var(--ink)}
+  .paperhead b {font-size:14px;color:var(--emphasis);font-weight:var(--strong-weight)}
   .paperhead time {color:var(--muted)}
   .readerTools {gap:6px}
   .readerTools button,.mailExtra button {font-size:12px;min-height:28px;padding:3px 8px}
@@ -226,7 +242,7 @@
   }
   .center {width:min(680px,100%);box-shadow:var(--menu-shadow)}
   .wizardTitle,dialog h3 {
-    color:var(--ink);font-size:16px;font-weight:600;line-height:1.45;min-height:50px;
+    color:var(--ink);font-size:16px;font-weight:var(--strong-weight);line-height:1.45;min-height:50px;
     background:var(--paper);border-color:var(--rule);padding:8px 12px 8px var(--gutter)
   }
   .wizardTitle img {width:20px}
@@ -247,9 +263,9 @@
   }
   dialog h3 .close:hover:enabled {background:var(--warning-bg);color:var(--danger)}
   dialog :is(h2,h4,legend,label),.alertPreferences>div b {color:var(--ink)}
-  dialog h4,.alertPreferences>div b {font-size:14px;font-weight:600;margin:14px 0 8px}
+  dialog h4,.alertPreferences>div b {font-size:14px;font-weight:var(--strong-weight);margin:14px 0 8px}
   dialog h4:first-child {margin-top:0}
-  dialog label {font-weight:400}
+  dialog label {font-weight:var(--normal-weight)}
   dialog :is(input,textarea,select) {font-size:13px}
   dialog :is(.fields,.deskForm){gap:12px}
   dialog .fields label {margin:0}
@@ -278,7 +294,7 @@
   .preferences h4:not(:first-child) {border-top:1px solid var(--rule);padding-top:14px}
   .preferences label {min-height:24px;margin:0 0 8px}
   .preferences select {width:54%}
-  .alertPreferences small,#settings .bar span,.preview,.msLogin p,.msBrand small {color:var(--secondary)}
+  .alertPreferences small,.preview,.msLogin p,.msBrand small {color:var(--secondary)}
   #tools:has(.preferences){width:min(535px,94vw);max-height:94vh}
   #tools .dialogFoot {margin-top:12px}
   #tools .dialogFoot button,#tools .standard,#tools .alertPreferences button {width:auto;margin:0}
@@ -338,15 +354,15 @@
   .fileBadge[data-kind=image] {background:#7854bc}
   .fileBadge[data-kind=archive] {background:#996723}
   .attachmentInfo {display:grid;min-width:0;gap:3px}
-  .attachmentGrid .attachmentInfo .attachmentName {display:flex;font-size:13px;line-height:18px;font-weight:500}
+  .attachmentGrid .attachmentInfo .attachmentName {display:flex;font-size:13px;line-height:18px;font-weight:var(--medium-weight)}
   .attachmentName span {overflow:hidden;text-overflow:ellipsis}
   .attachmentName span + span {flex:none;max-width:52%}
   .attachmentInfo .previewHint {visibility:hidden;color:var(--accent)}
   .showAttachment:is(:hover,:focus-visible) .previewHint {visibility:visible}
   .attachmentGrid .showAttachment:is(:hover,:focus-visible) .attachmentName {color:var(--accent)}
   .attachmentGrid .attachmentRow:not(:has(.showAttachment)) .saveAttachment {background:var(--choice)}
-  .attachmentList > b {font-weight:500;color:var(--secondary)}
-  .attachmentInfo small {font-weight:400;color:var(--secondary);font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis}
+  .attachmentList > b {font-weight:var(--medium-weight);color:var(--secondary)}
+  .attachmentInfo small {font-weight:var(--normal-weight);color:var(--secondary);font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis}
   .attachmentGrid .attachmentRow .saveAttachment {
     flex:none;display:grid;place-items:center;padding:0;width:30px;height:30px;
     min-height:0;border:0;border-radius:6px;text-decoration:none;
@@ -368,14 +384,14 @@
   .attachmentViewer .close {flex:none}
   #menu button[data-cmd=trash] {color:var(--danger)}
   #markers {color:var(--secondary)}
-  .dark #markers {color:#f1c37c}
+  .paperhead .senderAddress {color:var(--ink);font-weight:var(--normal-weight)}
   #batch button {color:var(--accent)}
   #panel .emptyState,.planEmpty,#settings .empty,#rows>p {
     margin:14px 0 0;padding:22px 12px;color:var(--secondary);text-align:center;
     border-radius:8px;background:var(--surface);font-size:13px
   }
   #rows>p {margin:12px}
-  #settings .bar button,[data-del] {color:var(--danger)}
+  #settings .bar button,[data-del] {color:var(--danger);font-weight:var(--normal-weight)}
   #panel .stat > span {white-space:normal;overflow-wrap:anywhere;flex:1;min-width:130px}
   #panel .stat button[data-person] {flex:1;min-width:140px}
   #panel .stat button[data-person] + button {flex-shrink:0}
@@ -420,7 +436,7 @@
   #panel .planDetails small,#panel .personMail small,#personProfile small,.planEmpty {opacity:1;color:var(--secondary)}
   #panel .planDetails .late {color:var(--danger)}
   #panel .contactStats div,#panel .profileNotes {background:var(--surface);color:var(--secondary);border-radius:var(--radius)}
-  #panel .contactStats strong {color:var(--accent)}
+  #panel .contactStats strong {color:var(--emphasis);font-weight:var(--strong-weight)}
   #panel .profileNotes {border-color:var(--accent)}
   #panel .personHead b,.mailAvatar {color:var(--mail-light)}
   .dark #panel .personHead b,.dark .mailAvatar {color:var(--mail-dark);background:color-mix(in srgb,var(--mail-dark) 16%,var(--paper))}
@@ -450,7 +466,7 @@
   #sortbar #advanced img {display:none}
 }
 #sortbar #clearView, #panel .panelBack {color:var(--accent)}
-#panel .panelBack {margin-right:10px;font-weight:400;font-size:13px;padding:3px 7px}
+#panel .panelBack {margin-right:10px;font-weight:var(--normal-weight);font-size:13px;padding:3px 7px}
 #statusLine {text-align:left;border-radius:0;min-height:0;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #statusLine:hover {color:var(--accent)}
 #notice {pointer-events:none}
@@ -493,7 +509,7 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
   #syncPane .sectionTitle h4 {margin:0}
   #syncPane table {border-collapse:collapse;width:100%;table-layout:fixed}
   #syncPane :is(th,td) {text-align:right;padding:9px 10px;border-bottom:1px solid var(--rule)}
-  #syncPane th {font-size:12px;font-weight:500;color:var(--secondary);background:var(--surface)}
+  #syncPane th {font-size:12px;font-weight:var(--medium-weight);color:var(--secondary);background:var(--surface)}
   #syncPane :is(th,td):first-child {width:57%;text-align:left}
   #syncPane td[colspan] {text-align:center;padding:18px;color:var(--secondary)}
   #syncPane .syncOwner {display:flex;gap:8px;align-items:center}
@@ -564,11 +580,11 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
   #profileInsights .sourceLink:hover {text-decoration:underline}
   #profileInsights .profileTopics {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
   #profileInsights .profileTopics button {border-radius:14px;background:var(--choice);padding:3px 10px}
-  #personProfile summary {padding:10px 0;color:var(--accent);font-weight:600;cursor:pointer;border-bottom:1px solid var(--rule)}
+  #personProfile summary {padding:10px 0;color:var(--accent);font-weight:var(--strong-weight);cursor:pointer;border-bottom:1px solid var(--rule)}
   #profileAnalysis:not(:empty) {padding:12px 0;border-bottom:1px solid var(--rule)}
   #profileAnalysis textarea {display:block;width:100%;margin:10px 0;resize:vertical}
   #profileAnalysis select {max-width:70%}
-  #personProfile #profileAI {color:var(--accent);font-weight:600}
+  #personProfile #profileAI {color:var(--accent);font-weight:var(--strong-weight)}
 }
 
 @media screen {
@@ -596,12 +612,12 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
   }
   #aiDesk .aiGrid button:enabled:hover {background:var(--hover);border-color:var(--accent)}
   #aiDesk .aiGrid img {width:21px;height:21px;flex:none}
-  #aiDesk .aiGrid small {display:block;font-weight:400;font-size:12px;color:var(--secondary);margin-top:5px}
+  #aiDesk .aiGrid small {display:block;font-weight:var(--normal-weight);font-size:12px;color:var(--secondary);margin-top:5px}
   #aiDesk .aiSection {margin-top:18px;border-top:1px solid var(--rule);padding-top:10px}
   #aiDesk h4,#aiForm .aiSection h4 {margin:0}
   #aiDesk .aiTabs {display:flex;gap:5px;margin:6px 0 10px}
   #aiDesk .aiTabs button {border:none;color:var(--secondary);min-height:28px}
-  #aiDesk .aiTabs button[aria-pressed=true] {background:var(--choice);color:var(--accent);font-weight:600}
+  #aiDesk .aiTabs button[aria-pressed=true] {background:var(--choice);color:var(--accent);font-weight:var(--strong-weight)}
   #aiFiles button {max-width:100%;margin:8px 6px 0 0;overflow-wrap:anywhere}
   #aiResults details {padding:10px 4px;border-top:1px solid var(--rule)}
   #aiResults summary {cursor:pointer}
@@ -618,7 +634,7 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
     width:auto;margin:0;padding:10px 5px;border-radius:0;background:transparent;
     border:0;border-bottom:2px solid transparent;color:var(--secondary)
   }
-  #tools #prefNav button[aria-pressed=true] {color:var(--accent);border-color:var(--accent);font-weight:600}
+  #tools #prefNav button[aria-pressed=true] {color:var(--accent);border-color:var(--accent);font-weight:var(--strong-weight)}
   #generalPane .preferences,#aiForm .aiScroll {max-height:calc(90vh - 188px);overflow:auto;scrollbar-gutter:stable}
   #aiForm .aiScroll {padding:0 7px 0 1px}
   #aiForm h4 {margin:13px 0 7px}
@@ -637,9 +653,102 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
   #aiForm :is(p,small) {font-size:12px;color:var(--secondary);line-height:1.6}
   #aiForm table {border-collapse:collapse;width:100%;margin:9px 0;table-layout:fixed}
   #aiForm :is(th,td) {text-align:center;border-bottom:1px solid var(--rule);padding:8px 4px}
-  #aiForm th {background:var(--surface);color:var(--secondary);font-weight:500}
+  #aiForm th {background:var(--surface);color:var(--secondary);font-weight:var(--medium-weight)}
   #aiForm :is(th,td):first-child {text-align:left;width:60%;overflow-wrap:anywhere}
   #aiForm td img {width:16px;height:16px;vertical-align:middle;margin-right:6px}
   #aiForm #testAI {margin-right:auto}
   @media(max-width:640px){.aiGrid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+}
+
+/* Text hierarchy follows the task. Leave authored email, signatures, rich text
+   and attachment contents outside these UI rules. */
+@media screen {
+  /* Navigate: highlight the current location, not every possible destination. */
+  #toolbar button:not(#write), #extraTools button, #deskTabs button,
+  #treeMenu button, #menu button, #appMenu button, #pages button,
+  .readerTools button, #format button, .mailExtra button {
+    font-weight:var(--normal-weight)
+  }
+  #common .caption,.mailSection,#menu b {font-weight:var(--medium-weight)}
+  #tree button.active,#common button.active,#title,.historyHead,
+  #pages span,#batch b,#panel #cmdResults button.chosen {font-weight:var(--strong-weight)}
+  #tree em {font-style:normal;color:var(--accent);font-weight:var(--medium-weight)}
+  #tree .badge {font-weight:var(--strong-weight)}
+  #sortbar #advanced:not(:hover) {color:var(--secondary)}
+  #sortbar:has(#clearView:not([hidden])) #advanced {color:var(--accent);font-weight:var(--strong-weight)}
+  #statusLine,#sort,#history time,#draftHint,.paperhead time {font-weight:var(--normal-weight)}
+  #statusLine,.paperhead time,#syncPane table,#aiLogs {font-variant-numeric:tabular-nums}
+  /* Confirm who is sending and receiving before writing or sending. */
+  #letter :is(.addressChip,.senderChip,#sender,#sender selectedcontent) {
+    color:var(--emphasis);font-weight:var(--medium-weight)
+  }
+  #letter .composeField input[name=subject] {font-weight:var(--strong-weight);color:var(--emphasis)}
+  #letter :is(.composeField,#from) > :is(label,span) {font-weight:var(--normal-weight)}
+  #letter .composeField:focus-within > :is(label,span),#from:focus-within > span {
+    color:var(--accent);font-weight:var(--medium-weight)
+  }
+  #attachmentTitle,.attachmentViewer h3 span,#hub section > b {font-weight:var(--strong-weight)}
+  .attachmentControls span,.attachmentInfo small {font-variant-numeric:tabular-nums}
+  /* Choose an account, review a value, confirm an action. */
+  .wizardTitle,dialog h3,#providers b,.msBrand b,#settings .bar > span,
+  #tools .localItem [data-open],#syncStage {
+    color:var(--emphasis);font-weight:var(--strong-weight)
+  }
+  #providers small,#tools .localItem small,.panelNote,#aiForm small,.hint,
+  .alertPreferences small,#panel .emptyState,.blank,.planEmpty {
+    color:var(--secondary);font-weight:var(--normal-weight);opacity:1
+  }
+  dialog :is(.fields,.deskForm,.preferences,.aiFields,.aiLimits) label:not(:has(input[type=checkbox],input[type=radio])) {
+    color:var(--secondary);font-weight:var(--normal-weight)
+  }
+  dialog :is(.fields,.deskForm,.preferences,.aiFields,.aiLimits) label:focus-within {
+    color:var(--accent)
+  }
+  dialog :is(.fields,.deskForm,.preferences,.aiFields,.aiLimits) :is(input,select,textarea) {
+    color:var(--ink);font-weight:var(--medium-weight)
+  }
+  dialog :is(.fields,.deskForm,.preferences) label:has(input:checked),
+  #aiForm label:has(input:checked),#aiForm tr:has(input:checked) td:first-child {
+    color:var(--emphasis);font-weight:var(--medium-weight)
+  }
+  #panel .panelNav button:not(:hover),#panel .panelBack:not(:hover),
+  #aiDesk .aiSection button:not(:hover),#aiDesk .aiTop button:not(:hover) {
+    color:var(--ink);font-weight:var(--normal-weight)
+  }
+  /* Schedule: dates with plans, active tasks, and overdue times take priority. */
+  #panel .calGrid button {font-weight:var(--normal-weight)}
+  #panel .calGrid button.outside:not(.today,[aria-pressed=true]) {color:var(--muted);opacity:1}
+  #panel .calGrid button:is(.today,[aria-pressed=true],:has(i)),.monthNav b,.planLegend b {
+    font-weight:var(--strong-weight)
+  }
+  #panel .planItem strong,#panel .personMail > span {font-weight:var(--medium-weight)}
+  #panel .planItem:not(.completed) strong {color:var(--emphasis);font-weight:var(--strong-weight)}
+  #panel .completed strong {opacity:1;color:var(--secondary);font-weight:var(--normal-weight)}
+  #panel .planDetails small,#panel .personMail small {font-weight:var(--normal-weight)}
+  #panel .planDetails .late {font-weight:var(--strong-weight)}
+  /* Contacts: find a name, verify the address, then read the next action. */
+  #panel .stat button[data-person] {display:grid;justify-content:stretch;text-align:left;gap:2px;color:var(--ink)}
+  #panel .stat button[data-person]:hover {color:var(--accent)}
+  #panel .stat button[data-person] small {font-weight:var(--normal-weight);overflow-wrap:anywhere}
+  #panel .personHead strong,#panel .stat button[data-person] strong {font-weight:var(--strong-weight)}
+  #personProfile .personHead strong,#personProfile .profileLine strong {color:var(--emphasis)}
+  #panel #personProfile .profileNotes,#profileInsights .profileOverview p {color:var(--ink)}
+  #profileInsights .followLine:has([data-follow]) > div > div,
+  #profileInsights .profileNotes {color:var(--emphasis);font-weight:var(--strong-weight)}
+  #profileInsights .sourceLink,#personProfile summary {font-weight:var(--normal-weight)}
+  /* Review AI output, delivery state and sync health. */
+  #aiDesk .aiGrid strong,#aiDesk .aiSubject span,#aiResults summary,
+  #panel .dispatchRow strong {color:var(--emphasis);font-weight:var(--strong-weight)}
+  #aiDesk .aiSubject strong,#aiLogs small,.dispatchState,#aiForm th,#syncPane th {
+    color:var(--secondary);font-weight:var(--normal-weight)
+  }
+  #aiDesk .aiGrid button:hover:enabled strong {color:var(--accent)}
+  #aiResults pre,#aiAnswer,#analysisResult {color:var(--ink);font-weight:var(--normal-weight)}
+  #syncPane td,#syncPane .storageRows b {color:var(--ink);font-weight:var(--medium-weight)}
+  #syncPane .syncOwner {color:var(--emphasis);font-weight:var(--strong-weight)}
+  #statusLine.needsAttention,#syncCount.needsAttention,#draftHint.needsAttention,
+  #aiAnswer.needsAttention,#aiLogs .needsAttention,.dispatchState.needsAttention,
+  #rows .hint.needsAttention,#err.error {
+    color:var(--danger);font-weight:var(--strong-weight)
+  }
 }

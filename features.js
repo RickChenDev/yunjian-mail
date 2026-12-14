@@ -27,6 +27,7 @@ function showStatus(s) {
   statusLine =
     s.text + "　" + s.count + " 封" + (s.errors ? "　异常 " + s.errors : "");
   $("#statusLine").textContent = statusLine;
+  $("#statusLine").classList.toggle("needsAttention", !!s.errors);
   if ($("#syncStage")) syncSummary(s.text, s.count, s.errors);
 }
 function exitView() {
@@ -163,6 +164,7 @@ function filters() {
 const mb = (n) => (Number(n) / 1e6).toFixed(1) + " MB";
 function syncSummary(text, count, errors) {
   $("#syncStage").textContent = text;
+  $("#syncCount").classList.toggle("needsAttention", !!errors);
   $("#syncCount").textContent = "本轮同步 " + count + " 封" + (errors ? " · 异常 " + errors : "");
 }
 async function library(op = "library") {
@@ -372,11 +374,13 @@ async function saveLetter() {
   dirty = false;
   try {
     await call("draftSave", p);
+    $("#draftHint").classList.remove("needsAttention");
     $("#draftHint").textContent =
       "已保存本地草稿 " + new Date().toLocaleTimeString();
   } catch (e) {
     dirty = true;
-    $("#draftHint").textContent = e.message;
+    $("#draftHint").classList.add("needsAttention");
+    $("#draftHint").textContent = "草稿保存失败 · " + e.message;
   }
 }
 function signature() {
@@ -386,6 +390,7 @@ async function beginLetter() {
   draftId = crypto.randomUUID();
   dirty = closing = false;
   $("#editor").innerHTML = "";
+  $("#draftHint").classList.remove("needsAttention");
   $("#draftHint").textContent = email === demo ? "示例模式，不保存草稿" : "编辑后自动保存到本地";
   $("#when").value = "";
   for (const chip of all("#letter .addressChip")) chip.remove();
@@ -477,16 +482,15 @@ async function showOutbox() {
       items
         .map(
           (m, i) =>
-            '<div class="stat"><span>' +
-            h(labels[m.state]) +
-            " · " +
-            h(m.subject || "无主题") +
-            "<br>" +
+            '<div class="stat dispatchRow"><span><span class="dispatchState' +
+            (["unknown","missed"].includes(m.state) ? " needsAttention" : "") + '">' +
+            h(labels[m.state]) + '</span> · <strong>' +
+            h(m.subject || "无主题") + '</strong><br><small>' +
             h(m.email) +
             (m.state !== "draft"
               ? " · " + new Date(m.time).toLocaleString()
               : "") +
-            "</span>" +
+            "</small></span>" +
             (m.state === "sending"
               ? ""
               : '<button data-task="' +
@@ -580,9 +584,9 @@ async function contactsUI(q = "") {
             '<div class="stat"><button data-person="' +
             i +
             '">' +
-            h((x.alias || x.name) + " " + x.address) +
-            "</button>" +
-            h([x.group, x.company, x.position].filter(Boolean).join(" · ")) +
+            "<strong>" + h(x.alias || x.name || x.address) + "</strong><small>" +
+            h([x.alias || x.name ? x.address : "", x.company, x.position, x.group].filter(Boolean).join(" · ")) +
+            "</small></button>" +
             '<button data-profile="' +
             i +
             '">画像</button>' +
@@ -1624,7 +1628,7 @@ async function aiHome() {
   display("all");
   $("#aiHistory").onclick=()=>{
     panel("调用记录", '<div id="aiLogs">'+(logs.map(l=>
-      `<div><strong>${h(aiNames[l.kind]||l.kind)}</strong><span>${l.automatic?"后台":"手动"} · ${h(l.status)}</span><small>${h(new Date(l.time).toLocaleString())}</small><span>${h(l.tokens)} Token</span></div>`
+      `<div><strong>${h(aiNames[l.kind]||l.kind)}</strong><span class="${l.status==="失败"?"needsAttention":""}">${l.automatic?"后台":"手动"} · ${h(l.status)}</span><small>${h(new Date(l.time).toLocaleString())}</small><span>${h(l.tokens)} Token</span></div>`
     ).join("")||'<p class="emptyState">暂无调用记录</p>')+'</div><div class="panelActions"><button id="clearAI">清除缓存和记录</button></div>');
     panelBack(aiHome);
     $("#clearAI").onclick=async()=>{
@@ -1793,6 +1797,7 @@ async function aiReview(kind, text, owner, m, back) {
       b = e.target;
     if (!$("#aiInput").value.trim()) { $("#aiInput").focus(); return notice("请先填写需要处理的内容"); }
     b.disabled = true;
+    out.classList.remove("needsAttention");
     out.textContent = "处理中…";
     $("#aiApply").replaceChildren();
     try {
@@ -1842,6 +1847,7 @@ async function aiReview(kind, text, owner, m, back) {
         }
       };
     } catch (ex) {
+      out.classList.add("needsAttention");
       out.textContent = ex.message;
     } finally {
       b.disabled = false;
