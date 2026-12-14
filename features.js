@@ -106,8 +106,8 @@ function filters() {
     '<form id="criteria" class="fields"><label>关键词<input name="q" value="' +
       h($("#search").value) +
       '"></label><label>邮箱<select name="owner">' +
-      ownerOptions(criteria.owner) +
-      '</select></label><label>文件夹<select name="box"></select></label><label>发件人<input name="sender"></label><label>标签<input name="tag"></label><label>起始日期<input type="date" name="from"></label><label>结束日期<input type="date" name="to"></label><label><input type="checkbox" name="unread">仅未读</label><label><input type="checkbox" name="attached">有附件</label><div class="panelActions"><button type="button" id="resetSearch">清空条件</button><button class="primary">查找</button></div></form>',
+      ownerOptions(archiveOpen ? criteria.owner : email) +
+      '</select></label><label>文件夹<select name="box"></select></label><div class="addressFilter"><select name="direction" aria-label="地址匹配方式"><option value="sender">发件人</option><option value="contact">往来联系人</option></select><input name="sender" aria-label="邮箱地址或发件人"></div><label>标签<input name="tag"></label><label>起始日期<input type="date" name="from"></label><label>结束日期<input type="date" name="to"></label><label><input type="checkbox" name="unread">仅未读</label><label><input type="checkbox" name="attached">有附件</label><div class="panelActions"><button type="button" id="resetSearch">清空条件</button><button class="primary">查找</button></div></form>',
   );
   const f = $("#criteria"),
     v = f.elements;
@@ -120,7 +120,14 @@ function filters() {
         )
         .join(""));
   v.owner.onchange();
-  for (const key of ["box", "sender", "tag"]) v[key].value = criteria[key] || "";
+  v.direction.value = criteria.contact ? "contact" : "sender";
+  v.sender.value = criteria.contact || criteria.sender || "";
+  v.direction.onchange = () => {
+    v.sender.placeholder = v.direction.value === "contact" ? "完整邮箱地址，包含双方往来" : "发件人姓名或邮箱";
+  };
+  v.direction.onchange();
+  v.box.value = criteria.box ?? "";
+  v.tag.value = criteria.tag || "";
   for (const key of ["unread", "attached"]) v[key].checked = !!criteria[key];
   if (criteria.after) v.from.value = localDay(criteria.after * 1000);
   if (criteria.before) v.to.value = localDay(criteria.before * 1000 - 1);
@@ -142,7 +149,7 @@ function filters() {
     criteria = {
       owner,
       box,
-      sender,
+      [v.direction.value]: sender.trim(),
       tag,
       unread: v.unread.checked,
       attached: v.attached.checked,

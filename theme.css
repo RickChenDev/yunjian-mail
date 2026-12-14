@@ -437,8 +437,9 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
   #panel .panelActions button {min-width:86px}
   #panel #criteria {grid-template-columns:1fr 1fr}
   #panel #criteria > :is(label:not(:has([type=checkbox])),.panelActions) {grid-column:1/-1}
+  #panel #criteria .addressFilter {display:grid;grid-column:1/-1;grid-template-columns:minmax(85px,28%) minmax(0,1fr);gap:10px}
+  #panel #criteria .addressFilter :is(input,select) {min-width:0;width:100%}
   #panel #criteria > label:has([type=checkbox]) {justify-content:start;gap:6px}
-  #panel #criteria > label:has([type=date]) {grid-column:auto;grid-template-columns:auto minmax(0,1fr)}
   #panel .chipbar:has(#fileQ,#cq) {padding-bottom:12px;border-bottom:1px solid var(--rule)}
   #panel :is(#fileSearch,#newPerson) {background:var(--primary);color:white;border-color:transparent}
   #syncPane {font-variant-numeric:tabular-nums}
@@ -476,8 +477,7 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
     #panel .panelNav {grid-auto-flow:row;grid-template-columns:repeat(2,1fr)}
     #syncPane .syncBanner {grid-template-columns:auto minmax(0,1fr)}
     #syncPane .syncActions {grid-column:1/-1;justify-content:flex-end}
-    #panel #criteria > label:has([type=date]) {grid-column:1/-1}
-  }
+    }
 }
 
 @media screen {

@@ -109,9 +109,13 @@ partial class MailWindow {
     static object FindMail(JObject p){
         var where=new List<string>{"1=1"};var args=new List<object>();
         void Add(string sql,object v){where.Add(sql);args.Add(v);}
-        if(!string.IsNullOrEmpty((string)p["contact"]))Add("rowid IN (SELECT mid FROM people WHERE address=lower(?))",p["contact"]);
+        if(!string.IsNullOrEmpty((string)p["contact"])){
+            EnsureContacts(db);
+            Add("rowid IN (SELECT mid FROM people WHERE address=lower(?))",p["contact"]);
+        }
         var query=((string)p["q"]??"").Trim();
-        if(query.Length>=3)Add("rowid IN (SELECT rowid FROM search WHERE search MATCH ?)","\""+query.Replace("\"","\"\"")+"\"");
+        var phrase="\""+query.Replace("\"","\"\"")+"\"";
+        if(query.Length>=3)Add("rowid IN (SELECT rowid FROM search WHERE search MATCH ?)",phrase);
         else if(query.Length>0)Add("instr(lower(subj||' '||sender||' '||rcpt||' '||files||' '||plain),lower(?))>0",query);
         foreach(var name in new[]{"owner","box","thread"})if(!string.IsNullOrEmpty((string)p[name]))Add(name+"=?",p[name]);
         if((bool?)p["attached"]==true)where.Add("files<>''");
@@ -122,7 +126,7 @@ partial class MailWindow {
         if(!string.IsNullOrWhiteSpace((string)p["tag"]))Add("instr(lower(json_extract(summary,'$.tag')),lower(?))>0",p["tag"]);
         if((bool?)p["inbox"]==true)where.Add("json_extract(summary,'$.inbox')=1");
         int skip=Math.Max(0,(int?)p["offset"]??0);
-        var common=query.Length>=3&&db.One("SELECT 1 FROM search WHERE search MATCH ? LIMIT 1 OFFSET 2048",args[0])!=null;
+        var common=query.Length>=3&&db.One("SELECT 1 FROM search WHERE search MATCH ? LIMIT 1 OFFSET 2048",phrase)!=null;
         var data=db.Rows("SELECT summary FROM mail "+(common?"INDEXED BY recent ":"")+"WHERE "+string.Join(" AND ",where)+" ORDER BY stamp DESC,rowid DESC LIMIT 51 OFFSET "+skip,args.ToArray());
         return new{rows=data.Take(50).Select(Obj).ToArray(),next=data.Count>50};
     }

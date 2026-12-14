@@ -539,7 +539,10 @@ async function showProfile(person) {
     $(id).disabled = !totals.length || (attached && !sum("attached"));
     $(id).onclick = () => {
       d.close();
-      criteria = { contact: address, attached };
+      const current = archiveOpen ? criteria.owner : email;
+      const owner = totals.some(t => t.owner === current) ? current
+        : totals.length === 1 ? totals[0].owner : "";
+      criteria = { contact: address, attached, owner };
       $("#search").value = "";
       archivePage();
     };
