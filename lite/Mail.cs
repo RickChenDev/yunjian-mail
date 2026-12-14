@@ -111,7 +111,7 @@ partial class MailWindow {
     void SyncIdle(bool enabled){
         live=enabled;idle?.Cancel();idle=new CancellationTokenSource();states.Clear();
         foreach(var a in accounts){
-            if(enabled&&(string)a["provider"]!="ms")_=Watch(a,idle.Token);
+            if(enabled&&SyncEnabled(Key(a))&&(string)a["provider"]!="ms")_=Watch(a,idle.Token);
             else Status(a,"poll");
         }
         Status(null,null);

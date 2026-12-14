@@ -44,7 +44,6 @@ function configureAlerts() {
   if (resume && stores.size) pollInboxes();
 }
 function observeInbox(owner, box, messages) {
-  if (!alertsEnabled) return;
   const validity = messages[0]?.valid;
   let history = inboxHistory.get(owner);
   const first =
@@ -65,9 +64,10 @@ function observeInbox(owner, box, messages) {
     const key = JSON.stringify([m.valid, m.id]);
     const date = +new Date(m.date) || 0;
     const newArrival = m.valid != null ? Number(m.id) > uid : date >= cutoff;
-    if (!first && !history.seen.has(key) && !m.read && newArrival)
+    if(!first&&!history.seen.has(key)&&newArrival)onArrival({...m,source:owner,box}).catch(e=>notice(e.message));
+    if (alertsEnabled&&organizer.accounts[owner]?.notify!==false&&!first && !history.seen.has(key) && !m.read && newArrival)
       fresh.push({
-        id: m.id,
+        id: m.id,vip:isVip(m.address),
         valid: m.valid,
         ...(prefs.showSender
           ? { sender: m.name || m.address, subject: m.subject }
@@ -78,13 +78,13 @@ function observeInbox(owner, box, messages) {
     if (m.valid != null)
       history.lastUid = Math.max(history.lastUid, Number(m.id) || 0);
   }
-  if (fresh.length) call("notifyMail", { owner, items: fresh.reverse() });
+  if (fresh.length) call("notifyMail", { owner, items: fresh.reverse(),vip:fresh.some(x=>x.vip) });
 }
 async function pollInboxes(target, uidNext) {
-  if (archiveOpen) return;
+
   await Promise.allSettled(
     synced()
-      .filter((a) => !target || a.email === target)
+      .filter((a) => organizer.accounts[a.email]?.sync!==false&&(!target || a.email === target))
       .map(async ({ email: owner }) => {
         if (runningChecks.has(owner)) {
           if (target) requestedAgain.add(owner);
@@ -99,7 +99,7 @@ async function pollInboxes(target, uidNext) {
           const list = state.folders.length
             ? state.folders
             : await getFolders(owner, false);
-          if (archiveOpen || state !== stores.get(owner)) return;
+          if (state !== stores.get(owner)) return;
           const box = list[0].id;
           const loading = state.requests.get(pageKey(box, 0));
           if (target && loading) {

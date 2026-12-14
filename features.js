@@ -205,3 +205,146 @@ function setupWriter(){
 window.addEventListener("DOMContentLoaded",async()=>{setupWriter();Object.assign(writer,await call("writerRead"))});
 window.onDesktopEvent((action,msg)=>{if(action==="outbox")notice(msg)});
 
+
+let organizer={accounts:{},rules:[],vip:[]},orderedRows=[],anchorIndex=0,dragSet=[];
+const selectedSet=new Set(),isVip=a=>organizer.vip.includes((a||"").toLowerCase());
+const routeOf=m=>({email:ownerOf(m),folder:m.box??folder,id:m.id,valid:m.valid});
+const uid=m=>JSON.stringify(routeOf(m));
+function bindRows(ordered){
+ orderedRows=ordered;
+ const buttons=all("#rows .row");
+ const batch=$("#batch");
+ for(const k of selectedSet)if(!ordered.some(m=>uid(m)===k))selectedSet.delete(k);
+ batch.hidden=!selectedSet.size;
+ if(!batch.hidden){
+  batch.innerHTML='<b>'+selectedSet.size+' 封</b>'+["已读","未读","星标","标签","移动","删除","取消"].map((n,i)=>'<button data-act="'+i+'">'+n+'</button>').join("");
+  all("#batch button").forEach(b=>b.onclick=()=>bulk(+b.dataset.act));
+ }
+ buttons.forEach((b,i)=>{
+  const m=ordered[i],key=uid(m),marked=selectedSet.has(key);
+  b.classList.toggle("marked",marked);b.classList.toggle("vip",isVip(m.address));
+  b.insertAdjacentHTML("afterbegin",'<input class="rowCheck" type="checkbox" aria-label="选择邮件" '+(marked?"checked":"")+'>');
+  b.onclick=e=>{
+    if(e.target.closest(".pin"))return annotate(m,{star:!metadata(m).star});
+    if(e.shiftKey){for(const item of ordered.slice(Math.min(anchorIndex,i),Math.max(anchorIndex,i)+1))selectedSet.add(uid(item))}
+    else if(e.ctrlKey||e.target.matches(".rowCheck")){marked?selectedSet.delete(key):selectedSet.add(key);anchorIndex=i}
+    else{selectedSet.clear();anchorIndex=i;return read(m)}
+    render()
+  };
+  b.draggable=ownerOf(m)!==demo;
+  b.ondragstart=e=>{dragSet=marked?ordered.filter(x=>selectedSet.has(uid(x))):[m];e.dataTransfer.setData("application/x-yunjian","move");e.dataTransfer.effectAllowed="move"};
+  b.ondragend=()=>{dragSet=[]};
+ });
+}
+function bindDrops(container,owner,boxes){
+ [...container.querySelectorAll("button")].forEach((b,i)=>{
+  const dest=boxes[i];if(!dest)return;
+  b.ondragover=e=>{if(dragSet.length&&dragSet.every(x=>ownerOf(x)===owner&&(x.box??folder)!==dest.id)){e.preventDefault();b.classList.add("dropHere")}};
+  b.ondragleave=()=>b.classList.remove("dropHere");
+  b.ondrop=e=>{e.preventDefault();b.classList.remove("dropHere");if(dragSet.length)bulk(4,[...dragSet],dest)};
+ });
+}
+async function bulk(action,items=orderedRows.filter(m=>selectedSet.has(uid(m))),dest){
+ if(action===6){selectedSet.clear();render();return}
+ if(!items.length)return;
+ const owner=ownerOf(items[0]),boxes=stores.get(owner)?.folders||[];
+ if(action>=4&&items.some(m=>ownerOf(m)===demo))return notice("示例邮件不能移动");
+ if(action===4&&!dest){
+  if(items.some(m=>ownerOf(m)!==owner))return notice("移动时请选择同一账号的邮件");
+  const d=panel("移动到",boxes.map((b,i)=>'<button data-box="'+i+'">'+h(b.name)+'</button>').join(""));
+  d.querySelectorAll("[data-box]").forEach(b=>b.onclick=()=>{d.close();bulk(4,items,boxes[b.dataset.box])});return
+ }
+ const tag=action===3?prompt("输入标签，留空清除"):null;if(action===3&&tag==null)return;
+ if(action>=4&&!confirm("将 "+items.length+" 封邮件移动到 "+(dest?.name||"已删除文件夹")+"？"))return;
+ const ops=items.map(m=>({m,p:routeOf(m)}));let failed=0;
+ for(const {m,p} of ops)try{
+  if(action<2)await flag(m,action===0);
+  if(action===2||action===3)await annotate(m,action===2?{star:true}:{tag});
+  if(action>=4){
+   const target=dest||(stores.get(p.email)?.folders||[]).find(f=>f.role==="\\Trash"||/^(trash|deleted items|已删除邮件|已删除|回收站)$/i.test(f.name));
+   if(!target||target.id===p.folder||dest&&owner!==p.email)throw Error("目标不可用");
+   await call("move",{...p,target:target.id});stores.get(p.email)?.pages.clear();rows=rows.filter(r=>uid(r)!==uid(m));
+  }
+  selectedSet.delete(uid(m));
+ }catch{failed++}
+ render();sidebar();notice("成功 "+(items.length-failed)+" 封，失败 "+failed+" 封");
+}
+document.addEventListener("keydown",e=>{
+ if(e.ctrlKey&&e.key.toLowerCase()==="a"&&!$("dialog[open]")&&!e.target.closest("input,textarea,[contenteditable],article")){
+  e.preventDefault();orderedRows.forEach(m=>selectedSet.add(uid(m)));render()
+ }
+});
+const saveOrg=()=>call("organizeSave",{options:organizer});
+async function organize(){
+ const tasks=await call("reminders");
+ const d=panel("邮件管理",'<div class="chipbar"><button id="rules">收信规则</button><button id="accountOptions">账号偏好</button><button id="fileHub">附件中心</button><button id="vipBtn">重要联系人</button></div><h4>快速筛选</h4><div class="chipbar">'+["今天","近 7 天","未读","带附件","全部历史"].map((v,i)=>'<button data-find="'+i+'">'+v+'</button>').join("")+'</div><h4>稍后处理 · '+tasks.length+'</h4>'+tasks.map((t,i)=>'<div class="stat"><button data-r="'+i+'">'+h(t.row.subject||"无主题")+'</button>'+new Date(t.when).toLocaleString()+'<button data-done="'+i+'">完成</button></div>').join(""));
+ $("#rules").onclick=rulesUI;$("#accountOptions").onclick=accountPrefs;$("#fileHub").onclick=()=>fileHub();
+ $("#vipBtn").onclick=async()=>{const v=prompt("重要联系人邮箱，逗号分隔",organizer.vip.join(", "));if(v!=null){organizer.vip=recipients(v.toLowerCase());await saveOrg();render()}};
+ d.querySelectorAll("[data-find]").forEach(b=>b.onclick=()=>{
+  const date=new Date();date.setHours(0,0,0,0);d.close();$("#search").value="";
+  criteria=[{after:+date/1000},{after:+date/1000-518400},{unread:true},{attached:true},{}][b.dataset.find];archivePage()
+ });
+ d.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{d.close();read(tasks[b.dataset.r].row)});
+ d.querySelectorAll("[data-done]").forEach(b=>b.onclick=async()=>{await call("remind",{key:tasks[b.dataset.done].key});organize()});
+}
+async function fileHub(offset=0,q=""){
+ const result=await call("search",{attached:true,q,offset});
+ const d=panel("附件中心",'<div class="chipbar"><input id="fileQ" placeholder="搜索附件名或邮件" value="'+h(q)+'"><button id="fileSearch">搜索</button><button id="filePrev" '+(!offset?"disabled":"")+'>上页</button><button id="fileNext" '+(!result.next?"disabled":"")+'>下页</button></div><div id="hub"></div>');
+ $("#fileSearch").onclick=()=>fileHub(0,$("#fileQ").value);
+ $("#filePrev").onclick=()=>fileHub(offset-50,q);$("#fileNext").onclick=()=>fileHub(offset+50,q);
+ const hub=$("#hub");
+ for(const r of result.rows){
+  if(!hub.isConnected)return;
+  const params=routeOf(r),body=await call("read",params);
+  const block=document.createElement("section");block.innerHTML="<b>"+h(r.subject||"无主题")+"</b> · "+h(r.source);
+  hub.append(block);attachFiles(body.files,params,block)
+ }
+}
+function accountPrefs(){
+ const d=panel("独立账号设置",'<div class="fields"><select id="orgOwner">'+ownerOptions(email)+'</select><label><input id="orgSync" type="checkbox">后台同步</label><label><input id="orgNotify" type="checkbox">来信通知</label><button id="orgSave" class="primary">保存</button></div><p>账号名称可在左侧右键修改。签名和发送延迟在发件箱中设置。</p>');
+ const sel=$("#orgOwner");sel.options[0].remove();
+ sel.onchange=()=>{const v=organizer.accounts[sel.value]||{};$("#orgSync").checked=v.sync!==false;$("#orgNotify").checked=v.notify!==false};sel.onchange();
+ $("#orgSave").onclick=async()=>{if(!sel.value)return;organizer.accounts[sel.value]={sync:$("#orgSync").checked,notify:$("#orgNotify").checked};await saveOrg();d.close()};
+}
+function mailExtras(m,owner,box){
+ if(owner===demo)return;
+ const el=document.createElement("div");el.className="chipbar mailExtra";
+ el.innerHTML='<button>查看会话</button><button>稍后提醒</button>';$("#mailBody").before(el);
+ el.children[0].onclick=async()=>{
+  const thread=await call("threadKey",{email:owner,folder:box,id:m.id,valid:m.valid});
+  if(!thread)return notice("该邮件尚未完成历史同步");
+  criteria={thread,owner};$("#search").value="";archivePage();
+ };
+ el.children[1].onclick=()=>{
+  const d=panel("稍后提醒",'<input id="rtime" type="datetime-local"><button id="saveR">保存</button>');
+  $("#saveR").onclick=async()=>{const when=+new Date($("#rtime").value);if(!(when>Date.now()))return alert("请选择未来时间");const key=uid(m);await call("remind",{key,message:{key,when,row:{...m,source:owner,box}}});d.close()}
+ }
+}
+function matchesRule(rule,m,body){
+ const str=rule.field==="sender"?[m.address,m.name].join(" "):rule.field==="to"?(body.to||m.recipients||""):rule.field==="body"?body.text||body.html:rule.field==="file"?body.files?.map(f=>f.name).join(" "):m.subject;
+ return !!str&&String(str).toLowerCase().includes(rule.word.toLowerCase())
+}
+async function onArrival(m){
+ const p=routeOf(m),rules=organizer.rules.filter(x=>x.enabled&&x.owner===p.email&&Date.parse(m.date)>=x.since);
+ if(!rules.length||!await call("rulesReady",p))return;
+ const body=await call("read",p);
+ for(const r of rules)if(matchesRule(r,m,body)){
+  if(r.target){if(r.target!==p.folder){await call("move",{...p,target:r.target});stores.get(p.email)?.pages.clear()}break}
+  await annotate(m,{tag:r.tag})
+ }
+}
+function rulesUI(){
+ const d=panel("收信规则",'<p>仅对完成首次同步后收到的新邮件执行。新规则默认关闭。</p>'+organizer.rules.map((r,i)=>'<div class="stat">'+h(r.owner+" · "+r.word+" → "+(r.tag||"移动文件夹"))+'<button data-enable="'+i+'">'+(r.enabled?"停用":"启用")+'</button><button data-rm="'+i+'">移除</button></div>').join("")+'<form class="fields" id="ruleF"><select name="owner">'+ownerOptions(email)+'</select><select name="field"><option value="sender">发件人</option><option value="to">收件人</option><option value="subject">主题</option><option value="body">正文</option><option value="file">附件名</option></select><input required name="word" placeholder="包含关键词"><select name="target"></select><input name="tag" placeholder="标签名称"><button id="tryRule" type="button">模拟匹配当前页</button><button class="primary">添加规则</button></form>');
+ const f=$("#ruleF"),v=f.elements;v.owner.options[0].remove();
+ v.owner.onchange=()=>v.target.innerHTML='<option value="">添加本地标签</option>'+(stores.get(v.owner.value)?.folders||[]).map(x=>'<option value="'+h(x.id)+'">移动到 '+h(x.name)+'</option>').join("");v.owner.onchange();
+ $("#tryRule").onclick=async()=>{const rule=Object.fromEntries(new FormData(f));let count=0;for(const m of orderedRows.filter(m=>ownerOf(m)===rule.owner))if(matchesRule(rule,m,await call("read",routeOf(m))))count++;alert("匹配 "+count+" 封，未执行任何修改")};
+ f.onsubmit=async e=>{e.preventDefault();const rule=Object.fromEntries(new FormData(f));if(!rule.owner||(!rule.target&&!rule.tag.trim())||!rule.word.trim())return alert("请选择邮箱并填写关键词和操作");organizer.rules.push({...rule,enabled:false});await saveOrg();rulesUI()};
+ d.querySelectorAll("[data-enable]").forEach(b=>b.onclick=async()=>{const r=organizer.rules[b.dataset.enable];if(!r.enabled&&r.target&&!confirm("启用后将自动移动服务器上的新邮件，是否确认？"))return;r.enabled=!r.enabled;r.since=Date.now();await saveOrg();rulesUI()});
+ d.querySelectorAll("[data-rm]").forEach(b=>b.onclick=async()=>{organizer.rules.splice(+b.dataset.rm,1);await saveOrg();rulesUI()})
+}
+window.addEventListener("DOMContentLoaded",async()=>{
+ $("#organize").onclick=organize;
+ Object.assign(organizer,await call("organize"));
+ setInterval(async()=>{for(const m of await call("reminders"))if(!m.fired&&m.when<=Date.now()){await call("alertReminder");await call("remind",{key:m.key,message:{...m,fired:true}})}},30000)
+})
+

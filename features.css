@@ -19,3 +19,12 @@ body:not(.separate){grid-template-rows:0 42px minmax(0,1fr) 22px}
 #letter .bar{flex-wrap:wrap}.inlineReply{padding:10px}.inlineReply input{flex:1}
 #undo{position:fixed;bottom:32px;left:45%;background:#244666;color:white;padding:9px 14px;z-index:1000}
 #undo button{display:inline;color:#fff;text-decoration:underline}
+
+#batch:not([hidden]){display:flex;align-items:center;gap:3px;flex-wrap:wrap;padding:6px;background:#deeeff}
+#batch button,.mailExtra button{font-size:12px;padding:3px;color:#145b90}
+.row .rowCheck{position:absolute;width:13px;height:13px;left:2px;top:8px;opacity:0}
+.row:hover .rowCheck,.row.marked .rowCheck{opacity:1}
+.row.marked,.dropHere{background:#cce5ff!important;color:#173857!important}
+.row.vip{border-left:3px solid #eca025}
+.mailExtra{margin:2px 10px}#hub section{border-bottom:1px solid #bed1e3;padding:9px 0}
+#toolbar{overflow-x:auto;white-space:nowrap}#toolbar button{flex-shrink:0}

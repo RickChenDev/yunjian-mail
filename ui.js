@@ -377,6 +377,7 @@ function sidebar() {
   );
   const activeAccount = $("#accounts > button.active");
   decorateFolders(email, $("#folders"), folders);
+  bindDrops($("#folders"),email,folders);
   drawPins();
   if (activeAccount) activeAccount.after($("#folders"));
   else $("#tree").append($("#folders"));
@@ -430,13 +431,14 @@ function sidebar() {
       list.append(btn);
     }
     decorateFolders(a.email, list, c.folders);
+    bindDrops(list,a.email,c.folders);
     b.after(list);
   });
   toggleTools();
   $("#write").disabled = !email && !synced().length;
 }
 function home() {
-  archiveOpen=false;
+  archiveOpen=false;selectedSet.clear();criteria={};
   filter = "";
   active = null;
   selected = null;
@@ -701,7 +703,7 @@ function paintPage(result, index) {
   render();
 }
 async function load(id, index = 0, force = false) {
-  archiveOpen=false;
+  archiveOpen=false;selectedSet.clear();criteria={};
   filter = "";
   active = null;
   const n = ++epoch,
@@ -1207,13 +1209,7 @@ function render() {
       )
       .join("") || "<p>没有匹配的邮件</p>";
   const ordered = [...groups.values()].flat();
-  all(".row").forEach(
-    (b, i) =>
-      (b.onclick = (e) =>
-        e.target.closest(".pin")
-          ? annotate(ordered[i], { star: !metadata(ordered[i]).star })
-          : read(ordered[i])),
-  );
+  bindRows(ordered);
 }
 
 async function flag(m, value) {
@@ -1312,6 +1308,7 @@ async function read(m) {
   el.scrollTop = 0;
   wireReader(m, content, owner, box);
   inlineReply(m,content,owner);
+  mailExtras(m,owner,box);
   if (document.body.dataset.layout === "list") perform("popup");
 
   attachFiles(content.files, {

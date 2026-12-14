@@ -12,7 +12,7 @@ partial class MailWindow{
     static void Forget(string owner){
         db.Atomic(()=>{
             db.Rows("DELETE FROM mail WHERE owner=?",owner);
-            db.Set("folders:"+owner,null);
+            db.Set("folders:"+owner,null);db.Set("ready:"+owner,null);
             foreach(string k in db.Rows("SELECT k FROM kv WHERE instr(k,?)>0",Pack(owner)))db.Set(k,null);
         });
     }

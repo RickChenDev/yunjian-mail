@@ -21,6 +21,8 @@ partial class MailWindow{
         await Check("!!document.querySelector('.row') && (document.querySelector('.row').click(),true)");
         await Check("!!document.querySelector('#mailBody') && !document.querySelector('#translate')");
         using(var picture=File.Create(Path.Combine(Base,"../reader-lite.png")))await Web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,picture);
+        await Check("(document.querySelector('.rowCheck').click(),!document.querySelector('#batch').hidden)");
+        await Check("(bulk(6),matchesRule({field:'subject',word:'Test'},{subject:'a test'},{}))");
         await Check("(document.querySelector('#write').click(),document.querySelector('#compose').open)");
         await Check("!!document.querySelector('#editor') && !!document.querySelector('#delay')");
         var p=new JObject{{"subject","Test"},{"to",new JArray("demo@example.org")},{"files",new JArray()},{"text","Hello"}};
@@ -48,6 +50,6 @@ partial class MailWindow{
         await Check("window.hit");
         await Check("(library(),true)");
         await Check("document.querySelector('#panel').open && (document.querySelector('#panel').close(),true)");
-        File.AppendAllText(log,"PASS drafts, scheduled send cancellation, encrypted search, sync panel,  loopback IMAP + SMTP, MIME, DPAPI, WebView2, Compose");
+        File.AppendAllText(log,"PASS multi-select, rule match, drafts, scheduled send cancellation, encrypted search, sync panel,  loopback IMAP + SMTP, MIME, DPAPI, WebView2, Compose");
     }
 }

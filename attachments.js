@@ -1,5 +1,4 @@
-function attachFiles(files, params) {
-  const root = document.querySelector("#attachments");
+function attachFiles(files, params,root=document.querySelector("#attachments")) {
   if (!root || !files?.length) return;
   const make = (parent, tag, label, cls) => {
     const el = document.createElement(tag);

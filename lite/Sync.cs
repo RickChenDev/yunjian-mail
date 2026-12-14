@@ -37,6 +37,7 @@ partial class MailWindow{
             db.Set("paused","1");throw new IOException("磁盘可用空间不足 5 GB");
         }
     }
+    static bool SyncEnabled(string owner)=>(bool?)Obj(db.Get("organize"))?["accounts"]?[owner]?["sync"]!=false;
     void Schedule(){
         if(Test||Audit||!running.IsCompleted||db.Get("paused")=="1"||accounts.Count==0||DateTime.Now<due)return;
         syncing=new CancellationTokenSource();
@@ -49,6 +50,7 @@ partial class MailWindow{
             try{
                 CheckSpace(ct);
                 var owner=Key(a);
+                if(!Audit&&!SyncEnabled(owner))continue;
                 Signal("连接 "+owner);
                 var ms=(string)a["provider"]=="ms";
                 using var c=ms?null:new ImapClient();
@@ -71,6 +73,7 @@ partial class MailWindow{
                     catch(Exception ex){Fail(ex);errors++;Signal("文件夹同步失败 · "+ex.GetType().Name);if(Audit||(!ms&&!c.IsConnected)||db.Get("paused")=="1")break;}
                 }
                 if(!Audit&&folders.Count>0&&errors==0){
+                    db.Set("ready:"+owner,"1");
                     var known=folders.Select(f=>(string)f["id"]).ToHashSet();
                     foreach(var old in db.Rows("SELECT DISTINCT box FROM mail WHERE owner=?",owner))
                         if(!known.Contains(old))db.Rows("DELETE FROM mail WHERE owner=? AND box=?",owner,old);
