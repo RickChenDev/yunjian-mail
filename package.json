@@ -1,6 +1,6 @@
 {
   "name": "yunjian-mail",
-  "version": "1.6.2",
+  "version": "1.6.3",
   "description": "云笺邮箱 Windows 原生轻量版",
   "scripts": {
     "build": "powershell.exe -NoProfile -File lite/build.ps1",

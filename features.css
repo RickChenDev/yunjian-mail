@@ -72,9 +72,6 @@ body:not(.separate) {
   #toolbar button {
     padding-inline: 4px;
   }
-  #workchat {
-    display: none;
-  }
 }
 
 #compose {
@@ -298,11 +295,6 @@ mark {
 #toolbar #search {
   width: clamp(106px, 13vw, 300px);
 }
-@media (max-width: 1250px) {
-  #toolbar #workchat {
-    display: none;
-  }
-}
 @media (max-width: 1080px) {
   #toolbar button img {
     display: none;
@@ -358,7 +350,6 @@ mark {
   margin-left: auto;
 }
 @media (max-width: 1330px) {
-  #toolbar #workchat,
   #toolbar [data-do="print"] {
     display: none;
   }

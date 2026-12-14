@@ -245,6 +245,7 @@ function quickCommands() {
     ["待办", () => planner("todo")],
     ["联系人画像 · 通讯录", () => contactsUI()],
     ["账号分组与颜色", () => workspaceSettings(email)],
+    ["筛选", filters],
     ["自定义工具栏", customizeTools],
     ["发件人头像与企业标识", iconSettings],
     ["设置", preferences],

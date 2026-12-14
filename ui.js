@@ -843,7 +843,6 @@ let filter = "",
   active = null;
 const localNotes = {},
   expanded = new Set();
-$("#workchat").onclick = () => call("workchat");
 const ownerOf = (m) => m.source || email;
 const metaKey = (m) => JSON.stringify([m.box ?? folder, m.id, m.valid]);
 function metadata(m) {

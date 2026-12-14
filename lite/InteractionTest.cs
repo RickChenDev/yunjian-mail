@@ -24,6 +24,7 @@ partial class MailWindow {
         await Check("demo","tap('#demo')","$('.row') && !$('#moreTools').hidden");
         await Check("overflow","tap('#moreTools')","$('#extraTools button') && $('#toolbar').scrollWidth<=$('#toolbar').clientWidth");
         await Check("overflow link","all('#extraTools button').find(b=>b.textContent==='添加邮箱').click()","!$('#home').hidden && !orderedRows.length");
+        await Check("toolbar placement","","!$('#workchat') && !$('#toolbar #advanced') && !!$('#sortbar #advanced') && $('#clearView').hidden");
         await Check("read","tap('#demo');tap('.row')","!!active");
         await Check("html quote","","quotedText({html:'<style>bad</style><p>Hello<br>world</p>'})==='Hello\\nworld'");
         await Check("reply focus","tap('#toolbar [data-do=reply]')","document.activeElement===$('#editor') && $('#editor').textContent.includes('原始邮件')");
@@ -43,11 +44,12 @@ partial class MailWindow {
           info.accounts=[{email:'demo@example.invalid',address:'demo@example.invalid'}];resetCache();openBox(combined)","rows.length===sample.length");
         await Check("enter",@"const input=$('#search');input.value='demo';input.oninput();
           input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))","archiveOpen && rows.length===1 && queries===1");
+        await Check("compact filters","$('#column').style.width='250px'","$('#sortbar').scrollWidth<=$('#sortbar').clientWidth && $('#title').offsetWidth>45 && $('#clearView').offsetWidth>0");
         await Check("same inbox","tap('#combined')","!archiveOpen && !$('#search').value && rows.length===sample.length");
-        await Check("dates","filters();const f=$('#criteria').elements;f.from.value='2026-10-20';f.to.value='2026-10-01';$('#criteria').requestSubmit()","$('#panel').open && noticeNode.textContent.includes('结束日期')");
+        await Check("dates","tap('#advanced');const f=$('#criteria').elements;f.from.value='2026-10-20';f.to.value='2026-10-01';$('#criteria').requestSubmit()","$('#panel').open && noticeNode.textContent.includes('结束日期')");
         await Check("valid search","$('#criteria').elements.to.value='2026-11-01';$('#criteria').requestSubmit()","archiveOpen && queries===2");
-        await Check("restore conditions","filters()","$('#criteria').elements.to.value==='2026-11-01'");
-        await Check("exit","tap('#resetSearch')","!archiveOpen && !filter && !criteria.before");
+        await Check("restore conditions","tap('#advanced')","$('#criteria').elements.to.value==='2026-11-01'");
+        await Check("exit","$('#panel').close();tap('#clearView')","!archiveOpen && !filter && !criteria.before && $('#clearView').hidden && rows.length===sample.length");
         await Check("cancel debounce","$('#search').value='example';searchInput();home()","!email && !archiveOpen && queries===2");
         File.AppendAllText(log,"PASS\n");
     }
