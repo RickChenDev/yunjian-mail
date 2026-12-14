@@ -12,10 +12,11 @@ partial class MailWindow {
     static string location=>Path.Combine(Data,"library.path");
     static string root;
     static Database db;
+    static string LibraryPath()=>File.Exists(location)?File.ReadAllText(location):Path.Combine(Test?Data:Base,"YunjianMail");
     static void InitStore(){
-        root=File.Exists(location)?File.ReadAllText(location):Test?Path.Combine(Data,"library"):
-            Directory.Exists(@"E:\")?@"E:\YunjianMail":Path.Combine(Data,"library");
-        db=new Database(root);
+        root=LibraryPath();
+        try{db=new Database(root);}
+        catch(UnauthorizedAccessException e){throw new IOException("无法写入邮件库 "+root+"。请将程序完整解压到当前用户可写的目录后再启动。",e);}
         File.WriteAllText(location,root);
     }
     sealed class Database:IDisposable{

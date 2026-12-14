@@ -59,8 +59,12 @@ partial class MailWindow{
         if(db.One("SELECT count(*) FROM mail WHERE owner=?",Key(other))!="1")throw new Exception("delta insert");
         await GraphFolder(other,"fixture",true,default);
         if(db.One("SELECT count(*) FROM mail WHERE owner=?",Key(other))!="0"||db.One("SELECT count(*) FROM mail WHERE owner='test'")!="1")throw new Exception("delta removal isolation");
+        if(root!=Path.Combine(Data,"YunjianMail"))throw new Exception("default library");
+        var fixtureId=Guid.NewGuid().ToString("N");
+        Store(LocalFile(fixtureId),new byte[]{42});
         var folder=Path.Combine(Data,"migration");
         MoveLibrary(folder);
+        if(LibraryPath()!=folder||LocalFile(fixtureId)!=Path.Combine(folder,"Database",fixtureId+".mail")||LoadFile(LocalFile(fixtureId))[0]!=42)throw new Exception("library path or imported mail");
         if(db.One("SELECT count(*) FROM mail")!="1"||db.Get("draft:fixture")==null)throw new Exception("migration");
         var lookup=JObject.Parse("{'email':'test','folder':'inbox','valid':'42','id':2}");
         if((string)((JObject)await Cached(new JObject{{"email","test"}},"read",lookup))["subject"]!="Test")throw new Exception("offline");
@@ -74,6 +78,6 @@ partial class MailWindow{
         if(!denied||await Ask("summary","fixture","demo",false)!="模拟结果"||await Ask("summary","fixture","demo",false)!="模拟结果")throw new Exception("AI access/cache");
         denied=false;try{await Ask("translate","fixture","demo",false);}catch{denied=true;}
         if(!denied)throw new Exception("budget");
-        File.AppendAllText(log,"PASS Graph delta, migration, offline, reindex, AI mock/consent/budget/cache,  update fixture, theme, OTP, multi-select, rule match, drafts, scheduled send cancellation, encrypted search, sync panel,  loopback IMAP + SMTP, MIME, DPAPI, WebView2, Compose");
+        File.AppendAllText(log,"PASS install-relative library, saved path, imported mail, Graph delta, migration, offline, reindex, AI mock/consent/budget/cache,  update fixture, theme, OTP, multi-select, rule match, drafts, scheduled send cancellation, encrypted search, sync panel,  loopback IMAP + SMTP, MIME, DPAPI, WebView2, Compose");
     }
 }

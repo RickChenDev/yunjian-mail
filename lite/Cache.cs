@@ -96,7 +96,7 @@ partial class MailWindow{
             }
         }catch(Exception ex){File.WriteAllText(report,Audit?ex.GetType().Name:ex.ToString());Environment.ExitCode=1;}
         finally{
-            if(Bench&&!Audit&&root==Path.Combine(Data,"library")&&Guid.TryParse(Path.GetFileName(Data),out _))
+            if(Bench&&!Audit&&root==Path.Combine(Data,"YunjianMail")&&Guid.TryParse(Path.GetFileName(Data),out _))
                 File.Delete(Path.Combine(root,"Database","mail.db"));
         }
     }

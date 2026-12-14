@@ -210,6 +210,8 @@ partial class MailWindow{
         lock(old){
             if(old.One("PRAGMA wal_checkpoint(TRUNCATE)")!="0")throw new IOException("邮件库正在使用中");
             File.Copy(Path.Combine(root,"Database","mail.db"),Path.Combine(next,"mail.db"));
+            foreach(var file in Directory.GetFiles(ImportDir,"*.mail"))
+                File.Copy(file,Path.Combine(next,Path.GetFileName(file)));
             var copy=new Database(dest);
             try{
                 if(copy.One("PRAGMA integrity_check")!="ok"||copy.One("SELECT count(*) FROM mail")!=old.One("SELECT count(*) FROM mail")||copy.One("SELECT count(*) FROM kv")!=old.One("SELECT count(*) FROM kv"))

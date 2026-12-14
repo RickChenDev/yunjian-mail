@@ -45,7 +45,13 @@ partial class MailWindow {
             recipients=m.To.Mailboxes.Concat(m.Cc.Mailboxes).Select(x=>x.Address).ToArray(),reply=m.ReplyTo.Mailboxes.FirstOrDefault()?.Address,
             files=parts.Select((part,id)=>new{id,name=Path.GetFileName((part as MimePart)?.FileName??"附件.eml"),size=Bytes(part).Length}).ToArray()};
     }
-    static string LocalFile(string id)=>Path.Combine(Data,Guid.Parse(id).ToString("N")+".mail");
+    static string ImportDir=>Path.Combine(root,"Database");
+    static string LocalFile(string id){
+        var name=Guid.Parse(id).ToString("N")+".mail";
+        var current=Path.Combine(ImportDir,name);
+        var legacy=Path.Combine(Data,name);
+        return !File.Exists(current)&&File.Exists(legacy)?legacy:current;
+    }
     object Imports(string op,JObject p){
         var id=(string)p["id"];
         if(op=="removeImport"){File.Delete(LocalFile(id));return true;}
@@ -69,7 +75,7 @@ partial class MailWindow {
             var key=Guid.NewGuid().ToString("N");Store(LocalFile(key),bytes);added.Add(key);
         }catch{failed++;}
         var items=new List<object>();
-        foreach(var f in Directory.GetFiles(Data,"*.mail")){
+        foreach(var f in Directory.GetFiles(ImportDir,"*.mail").Concat(Directory.GetFiles(Data,"*.mail").Where(x=>!File.Exists(Path.Combine(ImportDir,Path.GetFileName(x)))))){
             using var m=MimeMessage.Load(new MemoryStream(LoadFile(f)));
             items.Add(new{id=Path.GetFileNameWithoutExtension(f),sender=m.From.ToString(),subject=m.Subject});
         }

@@ -1,6 +1,7 @@
 $ErrorActionPreference="Stop"
 Set-Location "$PSScriptRoot/.."
 $root="dist/Yunjian-Lite"
+if(Test-Path "$root/YunjianMail"){throw "构建目录含本机邮件库，已停止打包。请使用干净的构建目录。"}
 $web="$root/ui"
 $nuget="dist/tools/nuget.exe"
 New-Item -ItemType Directory -Force $web,"dist/tools","$root/licenses"|Out-Null
