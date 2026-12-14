@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'self' about:; connect-src 'self'; worker-src 'self'"
+    />
+    <title>云笺邮箱</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="classic.css" />
+    <script defer src="attachments.js"></script>
+    <script defer src="body.js"></script>
+    <script defer src="separate.js"></script>
+  </head>
+  <body class="separate">
+    <div id="windowbar">✉　云笺邮箱</div>
+    <article>
+      <div class="mailTitle"></div>
+      <div class="paper">
+        <div class="paperhead">
+          <div class="readerTools">
+            <button id="translate">翻译</button
+            ><button id="closeWindow">关闭</button>
+          </div>
+          <b id="senderInfo"></b>
+        </div>
+        <div id="attachments"></div>
+        <div id="translated" hidden></div>
+        <div class="bodytext" id="mailBody"></div>
+      </div>
+    </article>
+  </body>
+</html>

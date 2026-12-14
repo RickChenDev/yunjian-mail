@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>云笺 · 桌面邮箱</title>
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'self' about:; connect-src 'self'; worker-src 'self'"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="attachments.js"></script>
+    <script defer src="body.js"></script>
+    <script defer src="ui.js"></script>
+    <script defer src="main-menu.js"></script>
+    <script defer src="inbox-alerts.js"></script>
+    <script defer src="tree-menu.js"></script>
+    <link rel="stylesheet" href="classic.css" />
+  </head>
+  <body>
+    <div id="windowbar">✉　云笺邮箱</div>
+    <header id="toolbar">
+      <button id="refresh"><i data-i="inbox"></i>收取</button>
+      <button id="write"><i data-i="feather"></i>写邮件</button>
+      <button data-do="reply"><i data-i="reply"></i>回复</button>
+      <button data-do="all"><i data-i="reply-all"></i>回复全部</button>
+      <button data-do="forward"><i data-i="forward"></i>转发</button>
+      <button data-do="trash"><i data-i="x"></i>删除</button>
+      <button data-do="print"><i data-i="printer"></i>打印预览</button>
+      <button id="workchat" title="打开本机企业微信">
+        <i data-i="messages-square"></i>企业微信
+      </button>
+      <button data-do="translate"><i data-i="languages"></i>翻译</button>
+      <div id="actions">
+        <input type="search" id="search" placeholder="搜索本页邮件" />
+      </div>
+      <button id="addmore" title="添加邮箱">
+        <i data-i="plus"></i>添加邮箱
+      </button>
+      <button
+        id="appMenuButton"
+        aria-label="主菜单"
+        title="主菜单"
+        aria-haspopup="menu"
+        aria-expanded="false"
+      >
+        <i data-i="list"></i>
+      </button>
+    </header>
+    <div id="appMenu" popover="auto">
+      <div id="menuMain" role="menu"></div>
+      <div id="menuSub" role="menu" hidden></div>
+    </div>
+    <aside>
+      <div id="common">
+        <div class="caption">
+          <i data-i="folder"></i>常用文件夹<button id="plus" title="添加邮箱">
+            <i data-i="plus"></i>
+          </button>
+        </div>
+        <button id="combined" hidden><i data-i="inbox"></i>全部收件箱</button>
+        <button data-filter="unread"><i data-i="mail"></i>所有未读</button>
+        <button data-filter="star"><i data-i="star"></i>置顶邮件</button>
+        <button data-filter="tag"><i data-i="bookmark"></i>标签邮件</button>
+        <button data-filter="note"><i data-i="notebook-pen"></i>记事</button>
+      </div>
+      <div id="tree">
+        <div id="accounts"></div>
+        <div id="folders"></div>
+      </div>
+      <footer>
+        <button id="manage"><i data-i="settings"></i>账户管理</button>
+      </footer>
+    </aside>
+    <main>
+      <section id="home">
+        <div class="center">
+          <div class="wizardTitle"><i data-i="mail"></i>添加邮箱</div>
+          <p>选择邮箱服务，完成授权后即可收发邮件。</p>
+          <div id="providers"></div>
+          <div class="wizardFoot">
+            <button id="demo">体验示例邮箱<i data-i="arrow-right"></i></button
+            ><button id="goBack" class="standard" hidden>返回邮箱</button>
+          </div>
+        </div>
+      </section>
+      <section id="desk" hidden>
+        <div id="column">
+          <div id="sortbar">
+            <b id="title">邮件</b><button id="sort">日期 ↓</button>
+          </div>
+          <div id="rows"></div>
+          <div id="pages">
+            <button id="prev">上一页</button><span></span
+            ><button id="next">下一页</button>
+          </div>
+        </div>
+        <article></article>
+        <section id="history" hidden></section>
+      </section>
+    </main>
+    <dialog id="tools"></dialog>
+    <dialog id="add"></dialog>
+    <dialog id="settings"></dialog>
+    <dialog id="compose">
+      <form id="letter">
+        <h3>写邮件<button type="button" class="close">×</button></h3>
+        <div class="bar">
+          <button class="primary" id="send"><i data-i="send"></i>发送</button>
+          <button type="button" id="pick">
+            <i data-i="paperclip"></i>添加附件
+          </button>
+          <button type="button" class="standard close">取消</button>
+        </div>
+        <div id="from"></div>
+        <label class="composeField"
+          ><span>收件人</span
+          ><input required name="to" placeholder="多个地址用逗号隔开"
+        /></label>
+        <label class="composeField"
+          ><span>主题</span><input name="subject" placeholder="邮件主题"
+        /></label>
+        <div id="files"></div>
+        <textarea
+          aria-label="邮件正文"
+          name="body"
+          placeholder="写下正文…"
+        ></textarea>
+      </form>
+    </dialog>
+    <div id="notice" hidden></div>
+  </body>
+</html>

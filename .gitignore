@@ -1,0 +1,17 @@
+node_modules/
+models/Xenova/
+dist/
+release/
+out/
+test-profile-*/
+order-test-*/
+*-fixture.cjs
+.env*
+*.log
+*.eml
+*.zip
+*.pem
+*.key
+*.pfx
+/*.png
+!/yunjian.png
