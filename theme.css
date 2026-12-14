@@ -435,10 +435,8 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
     margin-top:4px;padding-top:14px;
   }
   #panel .panelActions button {min-width:86px}
-  #panel #criteria {grid-template-columns:1fr 1fr}
+  #panel #criteria {grid-template-columns:1fr 1fr auto}
   #panel #criteria > :is(label:not(:has([type=checkbox])),.panelActions) {grid-column:1/-1}
-  #panel #criteria .addressFilter {display:grid;grid-column:1/-1;grid-template-columns:minmax(85px,28%) minmax(0,1fr);gap:10px}
-  #panel #criteria .addressFilter :is(input,select) {min-width:0;width:100%}
   #panel #criteria > label:has([type=checkbox]) {justify-content:start;gap:6px}
   #panel .chipbar:has(#fileQ,#cq) {padding-bottom:12px;border-bottom:1px solid var(--rule)}
   #panel :is(#fileSearch,#newPerson) {background:var(--primary);color:white;border-color:transparent}

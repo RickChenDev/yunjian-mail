@@ -75,12 +75,15 @@ partial class MailWindow{
         await Check("($('#personFiles').click(),true)");
         await Check("(rows.length===1 && criteria.attached && ($('#advanced').click(),true))");
         await Check("$('#criteria').elements.owner.value==='work@example.org' && $('#criteria').elements.sender.value==='team0@example.com' && $('#criteria').elements.attached.checked && $('#criteria').elements.from.offsetTop < $('#criteria').elements.to.offsetTop");
+        await Check("!$('#criteria [name=direction]') && $('#criteria').elements.sender.offsetLeft===$('#criteria').elements.tag.offsetLeft && $('#criteria').elements.bothWays.checked");
         await Picture("contact-filter");
         await Check("($('#criteria').elements.owner.value='', $('#criteria').elements.attached.checked=false,$('#criteria').requestSubmit(),true)");
         await Check("rows.length===2 && criteria.contact==='team0@example.com' && !criteria.owner");
-        await Check("($('#advanced').click(),$('#criteria').elements.direction.value='sender',$('#criteria').requestSubmit(),true)");
+        await Check("($('#advanced').click(),$('#criteria').elements.bothWays.checked=false,$('#criteria').requestSubmit(),true)");
         await Check("rows.length===1 && !criteria.contact && criteria.sender==='team0@example.com'");
-        await Check("($('#advanced').click(),$('#criteria').elements.direction.value='contact',$('#criteria').elements.q.value='摄影棚',$('#criteria').requestSubmit(),true)");
+        await Check("($('#advanced').click(),!$('#criteria').elements.bothWays.checked)");
+        await Picture("sender-filter");
+        await Check("($('#criteria').elements.bothWays.checked=true,$('#criteria').elements.q.value='摄影棚',$('#criteria').requestSubmit(),true)");
         await Check("rows.length===1 && rows[0].id===9");
         db.Rows("DELETE FROM mail WHERE owner=?","work@example.org");
         if(db.One("SELECT count(*) FROM people WHERE address=?","team0@example.com")!="1")throw new Exception("delete trigger");
