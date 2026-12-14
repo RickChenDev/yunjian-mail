@@ -415,3 +415,67 @@
 #notice {pointer-events:none}
 #rows {min-height:0}
 body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px}
+
+/* Utility dialogs use the same toolbar, section and action spacing. */
+@media screen {
+  #panel:has(#syncPane,.panelNav,#fileQ,#criteria,#ruleF) {width:min(640px,94vw)}
+  #panel .panelNav {
+    display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;
+    margin:-16px calc(-1 * var(--gutter)) 16px;padding:8px 12px;
+    border-bottom:1px solid var(--rule);background:var(--surface);
+  }
+  #panel :is(.panelNav,.sectionTitle) button {
+    gap:7px;color:var(--accent);border:0;background:transparent;padding:4px 7px;
+  }
+  #panel :is(.panelNav,.sectionTitle) button:enabled:hover {background:var(--hover)}
+  #panel :is(.panelNav,.sectionTitle) img {width:16px;height:16px;filter:var(--blue)}
+  #panel .panelNote {font-size:12px;color:var(--secondary);line-height:1.65;margin:10px 0}
+  #panel .panelActions {
+    display:flex;justify-content:flex-end;gap:8px;border-top:1px solid var(--rule);
+    margin-top:4px;padding-top:14px;
+  }
+  #panel .panelActions button {min-width:86px}
+  #panel #criteria {grid-template-columns:1fr 1fr}
+  #panel #criteria > :is(label:not(:has([type=checkbox])),.panelActions) {grid-column:1/-1}
+  #panel #criteria > label:has([type=checkbox]) {justify-content:start;gap:6px}
+  #panel #criteria > label:has([type=date]) {grid-column:auto;grid-template-columns:auto minmax(0,1fr)}
+  #panel .chipbar:has(#fileQ,#cq) {padding-bottom:12px;border-bottom:1px solid var(--rule)}
+  #panel :is(#fileSearch,#newPerson) {background:var(--primary);color:white;border-color:transparent}
+  #syncPane {font-variant-numeric:tabular-nums}
+  #syncPane .syncBanner {
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;
+    padding:14px;background:var(--pane);border:1px solid var(--rule);border-radius:var(--radius);
+  }
+  #syncPane .syncBanner img {width:23px;height:23px;filter:var(--blue)}
+  #syncPane .syncBanner small {display:block;margin-top:4px}
+  #syncPane .syncActions {display:flex;gap:8px}
+  #syncPane .sectionTitle {display:flex;align-items:center;justify-content:space-between;margin:14px 0 6px}
+  #syncPane .sectionTitle h4 {margin:0}
+  #syncPane table {border-collapse:collapse;width:100%;table-layout:fixed}
+  #syncPane :is(th,td) {text-align:right;padding:9px 10px;border-bottom:1px solid var(--rule)}
+  #syncPane th {font-size:12px;font-weight:500;color:var(--secondary);background:var(--surface)}
+  #syncPane :is(th,td):first-child {width:57%;text-align:left}
+  #syncPane td[colspan] {text-align:center;padding:18px;color:var(--secondary)}
+  #syncPane .syncOwner {display:flex;gap:8px;align-items:center}
+  #syncPane .syncOwner img {flex:none;width:16px;height:16px}
+  #syncPane .syncOwner img:not(.serviceIcon) {filter:var(--blue)}
+  #syncPane .storageRows > div {
+    display:grid;grid-template-columns:90px minmax(0,1fr) 112px;align-items:center;
+    gap:12px;padding:7px 0;border-top:1px solid var(--rule);
+  }
+  #syncPane .storageRows span {color:var(--secondary)}
+  #syncPane .storageRows input {width:100%;min-width:0;font-size:12px;background:var(--surface)}
+  #syncPane .storageRows input:not(:focus) {text-overflow:ellipsis}
+  @media(max-height:700px) {
+    #syncPane .syncBanner {padding:10px}
+    #syncPane .storageRows > div {padding-block:5px}
+    #syncPane .sectionTitle {margin-top:8px}
+  }
+  #syncPane[aria-busy=true] {cursor:progress}
+  @media(max-width:640px) {
+    #panel .panelNav {grid-auto-flow:row;grid-template-columns:repeat(2,1fr)}
+    #syncPane .syncBanner {grid-template-columns:auto minmax(0,1fr)}
+    #syncPane .syncActions {grid-column:1/-1;justify-content:flex-end}
+    #panel #criteria > label:has([type=date]) {grid-column:1/-1}
+  }
+}

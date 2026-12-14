@@ -50,6 +50,8 @@ partial class MailWindow {
         await View("todo",close+"planner('todo')","#planList");
         await View("contact",close+"$('.mailAvatar').click()","#personProfile");
         await View("library",close+"library()","#panel[open]");
+        const string fixture="window.syncSample={stage:'同步 team@example.com / 收件箱',syncedCount:42,errors:0,bytes:74100000,cached:4,root:'C:/Users/Example/Documents/Yunjian-Lite/Mail Archive/2026/YunjianMail',stats:[{owner:'team@example.com',count:1680,bytes:37400000},{owner:'Outlook · an-unusually-long-address-for-testing@example.com',count:70,bytes:1300000}]};drawLibrary(syncSample)";
+        await View("library-data",fixture,"#syncPane");
         await View("ai",close+"aiSettings()","#aiForm");
         await View("outbox",close+"showOutbox()","#panel[open]");
         await View("manager",close+"$('#organize').click()","#rules");
@@ -80,7 +82,8 @@ partial class MailWindow {
         await View("narrow","prefs.layout='bottom';applyPrefs();$('#demo').click()",".row");
         await View("bottom","$('.row').click()","#mailBody");
         await View("list","prefs.layout='list';applyPrefs()",".row");
-        await View("narrow-settings","preferences()",".preferences");
+        await View("library-paused","drawLibrary({...syncSample,paused:true})","#syncPane");
+        await View("narrow-settings",close+"preferences()",".preferences");
         await View("narrow-compose",close+"$('#write').click()","#editor");
         await Web.ExecuteScriptAsync(close);
         using var reader=new MailWindow(JObject.Parse("{'sender':'林夏 <team@example.com>','subject':'项目设计评审','text':'你好，请查收项目安排。','files':[]}"));

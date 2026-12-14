@@ -1,6 +1,10 @@
-# 云笺邮箱 1.6.3 · Windows x64 轻量版
+# 云笺邮箱 1.6.4 · Windows x64 轻量版
 
 完整解压压缩包，双击 YunjianLite.exe。请保留旁边的 DLL、ui 和 licenses 目录。运行需要系统已有 Microsoft Edge WebView2 Runtime 与 .NET Framework 4.8。程序不打包浏览器、Node.js 或翻译模型，也不在启动时下载它们。当前可执行文件未签名。
+
+## v1.6.4 工具窗口
+
+- 同步中心按同步状态、账号统计和本地存储分区，数据目录可选中复制。统一邮件管理、发件箱、AI 助手的导航以及筛选、规则表单。
 
 ## v1.6.3 邮件列表筛选
 

@@ -27,6 +27,7 @@ function showStatus(s) {
   statusLine =
     s.text + "　" + s.count + " 封" + (s.errors ? "　异常 " + s.errors : "");
   $("#statusLine").textContent = statusLine;
+  if ($("#syncStage")) syncSummary(s.text, s.count, s.errors);
 }
 function exitView() {
   clearTimeout(searchTimer);
@@ -106,7 +107,7 @@ function filters() {
       h($("#search").value) +
       '"></label><label>邮箱<select name="owner">' +
       ownerOptions(criteria.owner) +
-      '</select></label><label>文件夹<select name="box"></select></label><label>发件人<input name="sender"></label><label>标签<input name="tag"></label><label>起始日期<input type="date" name="from"></label><label>结束日期<input type="date" name="to"></label><label><input type="checkbox" name="unread">仅未读</label><label><input type="checkbox" name="attached">有附件</label><button class="primary">查找</button><button type="button" id="resetSearch">清空条件</button></form>',
+      '</select></label><label>文件夹<select name="box"></select></label><label>发件人<input name="sender"></label><label>标签<input name="tag"></label><label>起始日期<input type="date" name="from"></label><label>结束日期<input type="date" name="to"></label><label><input type="checkbox" name="unread">仅未读</label><label><input type="checkbox" name="attached">有附件</label><div class="panelActions"><button type="button" id="resetSearch">清空条件</button><button class="primary">查找</button></div></form>',
   );
   const f = $("#criteria"),
     v = f.elements;
@@ -153,65 +154,64 @@ function filters() {
   };
 }
 const mb = (n) => (Number(n) / 1e6).toFixed(1) + " MB";
+function syncSummary(text, count, errors) {
+  $("#syncStage").textContent = text;
+  $("#syncCount").textContent = "本轮同步 " + count + " 封" + (errors ? " · 异常 " + errors : "");
+}
 async function library(op = "library") {
+  const current = $("#panel[open] .panelContent");
   const s = await call(op);
-  const d = panel(
-    "同步中心",
-    "<p>" +
-      h(s.stage) +
-      " · 本轮 " +
-      s.syncedCount +
-      " 封</p><p>加密邮件库　" +
-      mb(s.bytes) +
-      " · 附件缓存 " +
-      s.cached +
-      " 个</p><p>" +
-      h(s.root) +
-      "</p>" +
-      s.stats
-        .map(
-          (x) =>
-            '<div class="stat">' +
-            h(x.owner) +
-            "<span>" +
-            x.count +
-            " 封 · 正文 " +
-            mb(x.bytes) +
-            "</span></div>",
-        )
-        .join("") +
-      '<div class="chipbar">' +
-      [
-        [s.paused ? "resume" : "pause", s.paused ? "继续同步" : "暂停同步"],
-        ["resume", "立即同步"],
-        ["purge", "清理附件缓存"],
-        ["reindex", "重建索引"],
-        ["relocate", "迁移数据目录"],
-        ["library", "刷新状态"],
-      ]
-        .map(
-          ([key, name]) =>
-            '<button data-op="' + key + '">' + name + "</button>",
-        )
-        .join("") +
-      "</div><p>同步所有文件夹及历史正文。附件按需下载。剩余空间不足 5 GB 时自动暂停。</p>",
-  );
-  d.querySelectorAll("[data-op]").forEach(
-    (b) =>
-      (b.onclick = async () => {
-        if (
-          b.dataset.op === "purge" &&
-          !confirm("清除已下载的附件缓存？服务器文件不受影响。")
-        )
-          return;
-        b.disabled = true;
-        try {
-          await library(b.dataset.op);
-        } finally {
-          b.disabled = false;
-        }
-      }),
-  );
+  if (current !== $("#panel[open] .panelContent")) return;
+  drawLibrary(s);
+}
+function drawLibrary(s) {
+  const stats = s.stats.map(x => `
+    <tr><td><span class="syncOwner">${accountIcon(x.owner) || icon("mail")}<span title="${h(x.owner)}">${h(x.owner)}</span></span></td>
+    <td>${Number(x.count).toLocaleString()}</td><td>${mb(x.bytes)}</td></tr>`).join("");
+  const d = panel("同步中心", `
+    <section id="syncPane">
+      <div class="syncBanner">
+        ${icon("folder-sync")}
+        <div aria-live="polite"><strong id="syncStage"></strong><small id="syncCount"></small></div>
+        <div class="syncActions">
+          ${s.paused ? "" : '<button data-op="pause">暂停同步</button>'}
+          <button data-op="resume" class="primary">${s.paused ? "继续同步" : "立即同步"}</button>
+        </div>
+      </div>
+      <div class="sectionTitle"><h4>账号同步情况</h4>
+        <button data-op="library">${icon("refresh-cw")}刷新状态</button>
+      </div>
+      <table><thead><tr><th>邮箱账号</th><th>本地邮件（封）</th><th>正文大小</th></tr></thead>
+        <tbody>${stats || '<tr><td colspan="3">暂无本地邮件</td></tr>'}</tbody></table>
+      <h4>本地存储</h4>
+      <div class="storageRows">
+        <div><span>加密邮件库</span><b>${mb(s.bytes)}</b><button data-op="reindex">重建索引</button></div>
+        <div><span>附件缓存</span><b>${s.cached} 个</b><button data-op="purge">清理附件缓存</button></div>
+        <div><span>数据目录</span><input aria-label="数据目录" readonly value="${h(s.root)}" title="${h(s.root)}"><button data-op="relocate">迁移数据目录</button></div>
+      </div>
+      <p class="panelNote">同步所有文件夹的历史正文，附件按需下载。剩余空间不足 5 GB 时自动暂停。</p>
+    </section>`);
+  syncSummary(s.paused ? "已暂停同步" : s.stage, s.syncedCount, s.errors);
+  const pane = $("#syncPane");
+  const path = pane.querySelector("input");
+  path.onblur = () => { path.scrollLeft = 0; };
+  path.onfocus = () => path.select();
+  const actions = pane.querySelectorAll("[data-op]");
+  for (const b of actions) b.onclick = async () => {
+    if (b.dataset.op === "purge" && !confirm("清除已下载的附件缓存？服务器文件不受影响。")) return;
+    actions.forEach(btn => btn.disabled = true);
+    pane.setAttribute("aria-busy", "true");
+    try {
+      await library(b.dataset.op);
+    } finally {
+      pane.removeAttribute("aria-busy");
+      actions.forEach(btn => btn.disabled = false);
+    }
+  };
+}
+function panelNav(entries) {
+  return '<div class="panelNav">' + entries.map(([id, glyph, label]) =>
+    '<button id="' + id + '">' + icon(glyph) + label + '</button>').join("") + '</div>';
 }
 window.addEventListener("DOMContentLoaded", () => {
   $("#aiHub").onclick = aiSettings;
@@ -401,7 +401,8 @@ async function showOutbox() {
     };
   const d = panel(
     "草稿与发件箱",
-    '<p>关闭云笺后定时任务暂停。错过时间的邮件需要重新确认。</p><div class="chipbar"><button id="contactsBtn">通讯录</button><button id="signBtn">签名和发送设置</button></div>' +
+    panelNav([["contactsBtn","users","通讯录"],["signBtn","settings","签名和发送设置"]]) +
+    '<h4>本地草稿与发送队列</h4><p class="panelNote">退出云笺后定时任务暂停。错过时间的邮件需要重新确认。</p>' +
       items
         .map(
           (m, i) =>
@@ -1022,7 +1023,8 @@ async function organize() {
   const tasks = await call("reminders");
   const d = panel(
     "邮件管理",
-    '<div class="chipbar"><button id="rules">收信规则</button><button id="accountOptions">账号偏好</button><button id="fileHub">附件中心</button><button id="vipBtn">重要联系人</button></div><h4>快速筛选</h4><div class="chipbar">' +
+    panelNav([["rules","list-filter","收信规则"],["accountOptions","settings","账号偏好"],["fileHub","paperclip","附件中心"],["vipBtn","star","重要联系人"]]) +
+    '<h4>快速筛选</h4><div class="chipbar">' +
       ["今天", "近 7 天", "未读", "带附件", "全部历史"]
         .map((v, i) => '<button data-find="' + i + '">' + v + "</button>")
         .join("") +
@@ -1048,7 +1050,7 @@ async function organize() {
   for (const [id, show] of [["rules", rulesUI], ["accountOptions", accountPrefs], ["fileHub", fileHub]]) {
     $("#" + id).onclick = async () => {
       await show();
-      if (d.open && !$("#accountOptions")) panelBack(organize);
+      if (d.open && !$("#accountOptions") && !$(".panelBack")) panelBack(organize);
     };
   }
   $("#vipBtn").onclick = async () => {
@@ -1103,6 +1105,8 @@ async function fileHub(offset = 0, q = "") {
       (!result.next ? "disabled" : "") +
       '>下页</button></div><div id="hub"></div>',
   );
+  panelBack(organize);
+  $("#fileQ").onkeydown = e => { if (e.key === "Enter" && !e.isComposing) $("#fileSearch").click(); };
   $("#fileSearch").onclick = () => fileHub(0, $("#fileQ").value);
   $("#filePrev").onclick = () => fileHub(offset - 50, q);
   $("#fileNext").onclick = () => fileHub(offset + 50, q);
@@ -1239,9 +1243,9 @@ function rulesUI() {
             '">移除</button></div>',
         )
         .join("") +
-      '<form class="fields" id="ruleF"><select name="owner">' +
+      '<form class="fields" id="ruleF"><label>邮箱账号<select name="owner">' +
       ownerOptions(email) +
-      '</select><select name="field"><option value="sender">发件人</option><option value="to">收件人</option><option value="subject">主题</option><option value="body">正文</option><option value="file">附件名</option></select><input required name="word" placeholder="包含关键词"><select name="target"></select><input name="tag" placeholder="标签名称"><button id="tryRule" type="button">模拟匹配当前页</button><button class="primary">添加规则</button></form>',
+      '</select></label><label>匹配字段<select name="field"><option value="sender">发件人</option><option value="to">收件人</option><option value="subject">主题</option><option value="body">正文</option><option value="file">附件名</option></select></label><label>包含关键词<input required name="word" placeholder="输入要匹配的文字"></label><label>执行操作<select name="target"></select></label><label>标签名称<input name="tag" placeholder="标签名称"></label><div class="panelActions"><button id="tryRule" type="button">模拟匹配当前页</button><button class="primary">添加规则</button></div></form>',
   );
   const f = $("#ruleF"),
     v = f.elements;
@@ -1530,7 +1534,8 @@ async function aiSettings() {
   const { config: c, usage, logs, hasKey } = await call("aiConfig");
   const d = panel(
     "AI 助手",
-    '<div class="chipbar"><button id="aiReports">摘要、分类和日报</button><button id="askSearch">AI 搜索</button><button id="aiHistory">调用记录</button></div><p>默认关闭。启用后，手动任务需确认发送内容。已授权的后台任务会将新收件的主题和正文节选发送至下方接口。不会自动上传附件。</p><form id="aiForm" class="fields"><label><input type="checkbox" name="enabled" ' +
+    panelNav([["aiReports","notebook-pen","摘要、分类和日报"],["askSearch","search","AI 搜索"],["aiHistory","clock","调用记录"]]) +
+    '<p class="panelNote">默认关闭。启用后，手动任务需确认发送内容。已授权的后台任务会将新收件的主题和正文节选发送至下方接口。不会自动上传附件。</p><form id="aiForm" class="fields"><label><input type="checkbox" name="enabled" ' +
       (c.enabled ? "checked" : "") +
       '>启用 AI</label><label>接口地址<input type="url" name="endpoint" placeholder="https://…/v1" value="' +
       h(c.endpoint || "") +

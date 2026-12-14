@@ -39,6 +39,10 @@ partial class MailWindow {
         await Check("duration",@"editPlan({kind:'event'});const f=$('#planEdit').elements;
           f.start.value='2026-12-14T08:00';f.end.value='2026-12-14T09:30';f.end.onchange();
           f.start.value='2026-12-14T11:00';f.start.onchange()","$('#planEdit').elements.end.value==='2026-12-14T12:30'");
+        await Check("sync center","$('#panel').close();tap('#library')","!!$('#syncPane') && !!$('[data-op=library]')");
+        await Check("pause local sync","tap('[data-op=pause]')","!$('[data-op=pause]') && $('[data-op=resume]').textContent==='继续同步'");
+        await Check("resume local sync","tap('[data-op=resume]')","!!$('[data-op=pause]')");
+        await Check("sync refresh","tap('[data-op=library]')","!!$('#syncStage') && !!$('#syncPane input[readonly]')");
         await Check("fixture",@"$('#panel').close();window.queries=0;
           window.mail=async(op,p)=>({value:op==='folders'?[{id:1,name:'收件箱'}]:op==='list'?sample:op==='search'?(queries++,sample.slice(0,1)):[]});
           info.accounts=[{email:'demo@example.invalid',address:'demo@example.invalid'}];resetCache();openBox(combined)","rows.length===sample.length");
