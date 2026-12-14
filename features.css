@@ -432,3 +432,456 @@ mark {
     display: inline;
   }
 }
+
+/* Local workspace */
+#deskTabs,
+.plannerTop,
+.monthNav,
+.planFilters,
+.planLegend,
+.planItem,
+.personHead,
+#panel .deskForm fieldset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#deskTabs {
+  padding: 7px 6px;
+  gap: 3px;
+  border-bottom: 1px solid #809eb538;
+}
+#deskTabs button {
+  padding: 6px 3px;
+  justify-content: center;
+  flex: 1;
+  width: auto;
+  font-weight: 600;
+  border-radius: 6px;
+  background: #ffffff95;
+}
+#toolbar .toolHidden {
+  display: none !important;
+}
+body:not(.dark) #toolbar {
+  background: #f5f9fe;
+  border-color: #c9d8e7;
+}
+body:not(.dark) #toolbar #write {
+  background: #2268b0;
+  color: white;
+}
+body:not(.dark) #toolbar #write img {
+  filter: brightness(0) invert(1);
+}
+#toolbar button {
+  border-radius: 6px;
+}
+body:not(.dark) #toolbar button:not(:disabled):hover {
+  background: #e1edfb;
+  border-color: #c6d9ed;
+}
+body:not(.dark) #toolbar #write:hover {
+  background: #16518d;
+}
+#toolbar #commands {
+  display: flex;
+}
+#toolbar #search {
+  width: 100%;
+  min-width: 0;
+}
+#toolbar #actions {
+  flex: 1;
+  min-width: 90px;
+  max-width: 340px;
+}
+#toolbar #addmore {
+  margin-left: auto;
+}
+@media (max-width: 1330px) {
+  #toolbar #workchat,
+  #toolbar [data-do="print"] {
+    display: none;
+  }
+}
+@media (max-width: 1120px) {
+  #toolbar #addmore,
+  #toolbar [data-do="all"] {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  #toolbar [data-do="forward"] {
+    display: none;
+  }
+}
+body:not(.dark) > aside {
+  background: #f0f5fb;
+  border-color: #c8d7e6;
+}
+body:not(.dark) #desk article {
+  background: #eef3f8;
+}
+#accounts .mailAccount,
+.row,
+.mailAvatar,
+.personHead b {
+  --mail-tone: var(--mail-light);
+}
+.dark #accounts .mailAccount,
+.dark .row,
+.dark .mailAvatar,
+.dark .personHead b {
+  --mail-tone: var(--mail-dark);
+}
+#accounts .mailAccount,
+.row {
+  box-shadow: inset 3px 0 var(--mail-tone);
+}
+.mailSection {
+  padding: 12px 10px 5px;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.78;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#rows .row:has(.mailAvatar) {
+  padding-left: 55px;
+}
+.mailAvatar,
+.personHead b {
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--mail-tone) 14%, white);
+  color: var(--mail-light) !important;
+  border-radius: 50%;
+  font-weight: 600;
+}
+.mailAvatar {
+  position: absolute;
+  left: 21px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 28px;
+  height: 28px;
+  overflow: hidden;
+}
+.mailAvatar:hover {
+  outline: 2px solid var(--mail-tone);
+}
+.mailAvatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: none;
+}
+#rows .row .hoverRow {
+  border-radius: 5px;
+  box-shadow: 0 1px 6px #19365930;
+  gap: 9px;
+}
+#rows .row .hoverRow span {
+  color: #204b78;
+}
+.dark #rows .row .hoverRow span {
+  color: var(--ink);
+}
+.mailExtra {
+  flex-wrap: wrap;
+}
+#panel:has(#personProfile, #planList, #planEdit, #cmdResults, .deskForm) {
+  border-radius: 12px;
+  overflow: hidden;
+}
+#panel .deskForm {
+  display: grid;
+  gap: 14px;
+}
+#panel .deskForm > label {
+  display: grid;
+  grid-template-columns: 94px 1fr;
+  align-items: center;
+  gap: 8px;
+}
+#panel .deskForm input:not([type="radio"], [type="checkbox"]),
+#panel .deskForm textarea,
+#panel .deskForm select,
+#panel #cmdInput,
+#panel #planSearch,
+#panel #planFilter {
+  padding: 8px;
+  border-radius: 6px;
+  border: 1px solid #90abc8;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+}
+#panel .deskForm textarea {
+  min-height: 85px;
+  resize: vertical;
+}
+#panel .deskForm fieldset {
+  border: 1px solid #91aac650;
+  flex-wrap: wrap;
+  padding: 12px;
+}
+#panel .deskForm fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 106px;
+}
+#panel .deskForm i,
+.planItem i,
+.calGrid i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #327ccf;
+}
+#cmdResults {
+  margin-top: 8px;
+  max-height: 45vh;
+  overflow: auto;
+}
+#panel #cmdResults button,
+#panel .personMail,
+#panel [data-linked] {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 6px;
+}
+#panel #cmdResults .chosen,
+#panel .calGrid button[aria-pressed="true"] {
+  background: #2166b0 !important;
+  color: white !important;
+}
+.plannerTop,
+.monthNav,
+.planLegend {
+  margin: 0 0 10px;
+}
+.plannerTop button:first-child,
+.monthNav button:last-child,
+.planLegend > :last-child {
+  margin-left: auto;
+}
+.monthNav button:first-child {
+  margin-left: 0;
+}
+.monthNav b {
+  min-width: 100px;
+  text-align: center;
+}
+.calGrid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  text-align: center;
+}
+#panel .calGrid button {
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  border: 0;
+  border-radius: 7px;
+  padding: 4px;
+  height: 39px;
+  background: #739dcc0d;
+}
+.calGrid small {
+  padding-bottom: 5px;
+}
+.calGrid .outside {
+  opacity: 0.48;
+}
+.calGrid .today {
+  outline: 1px solid #3985d8;
+  outline-offset: -2px;
+  font-weight: bold;
+}
+.calGrid span {
+  display: flex;
+  gap: 3px;
+  height: 6px;
+}
+.calGrid i {
+  width: 6px;
+  height: 6px;
+  background: #64b1fa;
+}
+.calGrid .taskDot {
+  background: #f39b34;
+}
+.planLegend {
+  margin: 12px 0 6px;
+  font-size: 13px;
+}
+#panel #planFilter {
+  width: 125px;
+}
+.planItem,
+.personMail {
+  border-top: 1px solid #819eb536;
+  padding: 7px 2px;
+}
+#panel button.planDetails,
+#panel .personMail {
+  display: grid;
+  justify-items: start;
+  text-align: left;
+  border: 0;
+  background: transparent;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+  white-space: normal;
+}
+#panel .planDetails strong,
+#panel .personMail span,
+.personHead div {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.planDetails small,
+.personMail small,
+#personProfile small,
+.planEmpty {
+  opacity: 0.8;
+}
+.completed strong {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+#panel .late {
+  color: #dc654d;
+}
+.planEmpty {
+  text-align: center;
+  padding: 18px;
+}
+.personHead {
+  margin: 2px 0 15px;
+  gap: 14px;
+}
+.personHead strong {
+  font-size: 19px;
+}
+.personHead b {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  font-size: 22px;
+}
+.contactStats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 14px;
+}
+.contactStats div {
+  background: #659ddd1a;
+  border-radius: 8px;
+  display: grid;
+  text-align: center;
+  padding: 11px;
+  font-size: 12px;
+  gap: 5px;
+}
+.contactStats strong {
+  font-size: 21px;
+}
+.profileNotes {
+  white-space: pre-wrap;
+  padding: 12px;
+  border-left: 3px solid #558bd5;
+  background: #659ddd13;
+}
+#personProfile h4 {
+  margin: 8px 0;
+}
+
+#panel .planItem input[type="checkbox"],
+#panel .deskForm input:is([type="checkbox"], [type="radio"]) {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0 4px;
+  padding: 0;
+  accent-color: #2268b0;
+}
+#panel .deskForm > label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+}
+#panel .planItem .planDetails {
+  grid-template-columns: minmax(0, 1fr);
+  text-align: left;
+  justify-content: start;
+}
+#panel .planItem .planDetails small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#panel .planItem i {
+  margin: 0 7px;
+}
+#panel .planItem .origin {
+  flex-shrink: 0;
+}
+#panel .plannerTop {
+  margin-top: -8px;
+}
+#panel .personMail + .personMail {
+  margin-top: 5px;
+}
+#panel .planLegend h4 {
+  flex-shrink: 0;
+}
+#panel .planLegend > span {
+  overflow-wrap: anywhere;
+}
+#panel .planLegend small {
+  flex-shrink: 0;
+}
+#panel .planFilters {
+  margin-bottom: 8px;
+}
+#panel .personHead b {
+  line-height: 1;
+}
+#panel .deskForm > label {
+  margin: 0;
+}
+#panel .panelContent:has(#planList, #personProfile) {
+  padding: 14px 18px;
+}
+#panel .plannerTop button:first-child {
+  margin: 0 auto 0 0;
+}
+#panel .calGrid button.today.outside {
+  opacity: 1;
+}
+#panel .planLegend .calKey {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.calKey i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #327ccf;
+}
+.calKey i:last-child {
+  background: #e29134;
+}

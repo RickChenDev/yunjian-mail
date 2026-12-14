@@ -302,6 +302,9 @@ accountList.addEventListener("pointerdown", (event) => {
     if (accountList.hasPointerCapture(event.pointerId)) accountList.releasePointerCapture(event.pointerId);
     if (e?.type !== "pointerup" || !source.isConnected || to === from) return;
     const keys = buttons.map(b => b.dataset.owner);
+    const moved = treeFor(keys[from]);
+    moved.group = treeFor(keys[to]).group || "";
+    localStorage.setItem("mail-tree", JSON.stringify([...treeData]));
     keys.splice(to, 0, keys.splice(from, 1)[0]);
     saveOrder(keys);
     sidebar();
@@ -323,7 +326,7 @@ accountList.addEventListener("pointerdown", (event) => {
 });
 
 function sidebar() {
-  const accounts = orderedAccounts();
+  const accounts = groupAccounts(orderedAccounts());
   if (email === demo) accounts.unshift({email: demo, label: "示例邮箱"});
   $("#tree").append($("#folders"));
   $("#combined").title = "每个同步账号最近 50 封邮件";
@@ -434,6 +437,7 @@ function sidebar() {
     bindDrops(list,a.email,c.folders);
     b.after(list);
   });
+  paintAccounts(accounts);
   badges();
   toggleTools();
   $("#write").disabled = !email && !synced().length;

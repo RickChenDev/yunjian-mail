@@ -45,7 +45,9 @@ async function archivePage(index = 0) {
     offset: index * 50,
   });
   if (current !== epoch) return;
-  $("#title").textContent = "搜索结果 · 全部已同步邮件";
+  $("#title").textContent = criteria.contact
+    ? "往来 · " + criteria.contact
+    : "搜索结果 · 全部已同步邮件";
   $("article").innerHTML = '<div class="blank">选择一封邮件</div>';
   page = index;
   $("#rows").scrollTop = 0;
@@ -424,19 +426,36 @@ async function showOutbox() {
 }
 const saveWriter = () => call("writerSave", { settings: writer });
 async function contactsUI(q = "") {
-  const list = await call("contacts");
-  const people = writer.contacts
-    .concat(
-      list
-        .filter((a) => !writer.contacts.some((x) => x.address === a))
-        .map((address) => ({ address, name: "", group: "近期联系人" })),
-    )
-    .filter((x) =>
-      Object.values(x).join(" ").toLowerCase().includes(q.toLowerCase()),
-    );
-  const d = panel(
-    "通讯录",
-    '<div class="chipbar"><input id="cq" placeholder="名字、地址或分组" value="' +
+  const d = panel("联系人", '<span id="dirLoad">正在读取本地联系人…</span>');
+  const marker = $("#dirLoad"),
+    directory = await call("directory");
+  if (!marker.isConnected || !d.open) return;
+  const byAddress = new Map();
+  for (const p of [
+    ...writer.contacts,
+    ...directory.saved,
+    ...directory.people,
+  ]) {
+    const key = p.address.toLowerCase();
+    if (!byAddress.has(key))
+      byAddress.set(key, {
+        address: p.address,
+        name: "",
+        group: "",
+        alias: "",
+        company: "",
+        position: "",
+      });
+    const entry = byAddress.get(key);
+    for (const field of ["name", "group", "alias", "company", "position"])
+      if (!entry[field] && p[field]) entry[field] = p[field];
+  }
+  const people = [...byAddress.values()].filter((x) =>
+    Object.values(x).join(" ").toLowerCase().includes(q.trim().toLowerCase()),
+  );
+  panel(
+    "联系人 · " + people.length,
+    '<div class="chipbar"><input id="cq" placeholder="姓名、地址、公司或职位" value="' +
       h(q) +
       '"><button id="findPeople">查询</button><button id="newPerson">新建</button></div>' +
       people
@@ -445,16 +464,30 @@ async function contactsUI(q = "") {
             '<div class="stat"><button data-person="' +
             i +
             '">' +
-            h(x.name + " " + x.address) +
+            h((x.alias || x.name) + " " + x.address) +
             "</button>" +
-            h(x.group) +
+            h([x.group, x.company, x.position].filter(Boolean).join(" · ")) +
+            '<button data-profile="' +
+            i +
+            '">画像</button>' +
             '<button data-edit="' +
             i +
             '">编辑</button></div>',
         )
         .join(""),
   );
+  d.querySelectorAll("[data-profile]").forEach(
+    (b) => (b.onclick = () => showProfile(people[b.dataset.profile])),
+  );
   $("#findPeople").onclick = () => contactsUI($("#cq").value);
+  $("#cq").onkeydown = (e) => {
+    if (e.key === "Enter" && !e.isComposing) $("#findPeople").click();
+  };
+  if (!people.length)
+    d.querySelector(".panelContent").insertAdjacentHTML(
+      "beforeend",
+      "<p>未找到联系人，可新建或等待邮件同步完成。</p>",
+    );
   function person(x = {}) {
     panel(
       "编辑联系人",
@@ -1055,6 +1088,7 @@ function mailExtras(m, owner, box) {
   $("#mailBody").before(el);
   el.insertAdjacentHTML("beforeend", "<button>AI 摘要与回复</button>");
   el.lastElementChild.onclick = () => messageAI(m, owner);
+  addProfileButton(el, m, owner);
   if (owner === demo) {
     el.children[0].hidden = el.children[1].hidden = true;
     return;
@@ -1071,21 +1105,22 @@ function mailExtras(m, owner, box) {
     $("#search").value = "";
     archivePage();
   };
-  el.children[1].onclick = () => {
-    const d = panel(
-      "稍后提醒",
-      '<input id="rtime" type="datetime-local"><button id="saveR">保存</button>',
-    );
-    $("#saveR").onclick = async () => {
-      const when = +new Date($("#rtime").value);
-      if (!(when > Date.now())) return alert("请选择未来时间");
-      const key = uid(m);
-      await call("remind", {
-        key,
-        message: { key, when, row: { ...m, source: owner, box } },
-      });
-      d.close();
-    };
+  el.children[1].onclick = () => remindRow(m, owner, box);
+}
+function remindRow(m, owner, box) {
+  const d = panel(
+    "稍后提醒",
+    '<input id="rtime" type="datetime-local"><button id="saveR">保存</button>',
+  );
+  $("#saveR").onclick = async () => {
+    const when = +new Date($("#rtime").value);
+    if (!(when > Date.now())) return alert("请选择未来时间");
+    const key = uid(m);
+    await call("remind", {
+      key,
+      message: { key, when, row: { ...m, source: owner, box } },
+    });
+    d.close();
   };
 }
 function matchesRule(rule, m, body) {
@@ -1249,17 +1284,24 @@ function highlight(root, q) {
 function decorateList(ordered) {
   all(".row").forEach((b, i) => {
     const m = ordered[i];
+    paintSender(b, m);
     if (archiveOpen) highlight(b, $("#search").value.trim());
     const actions = document.createElement("aside");
     actions.className = "hoverRow";
     actions.innerHTML =
       '<span title="切换已读">' +
       (m.read ? "未读" : "已读") +
-      '</span><span title="移动到已删除">删除</span>';
+      "</span>" +
+      (ownerOf(m) === demo
+        ? ""
+        : '<span>稍后提醒</span><span>移动</span><span title="移动到已删除">删除</span>');
     actions.onclick = (e) => {
       e.stopPropagation();
       if (e.target === actions.firstChild) flag(m, !m.read);
-      else bulk(5, [m]);
+      else if (e.target === actions.children[1])
+        remindRow(m, ownerOf(m), m.box ?? folder);
+      else if (e.target === actions.children[2]) bulk(4, [m]);
+      else if (e.target === actions.children[3]) bulk(5, [m]);
     };
     b.append(actions);
   });

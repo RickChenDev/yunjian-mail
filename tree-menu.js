@@ -363,6 +363,7 @@ function accountMenu(e, a) {
       );
     }),
     null,
+    action("分组与颜色…", () => workspaceSettings(owner)),
     action("设置…", () => {
       settings();
       $("#treeForm input").value = t.name || "";

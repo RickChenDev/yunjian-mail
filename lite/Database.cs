@@ -49,6 +49,7 @@ partial class MailWindow {
             Rows("PRAGMA synchronous=NORMAL");
             Rows("CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY,v TEXT)");
             Rows("CREATE TABLE IF NOT EXISTS mail(k TEXT UNIQUE,owner TEXT,box TEXT,remote TEXT,stamp INTEGER,summary TEXT,body TEXT,files TEXT,subj TEXT,sender TEXT,rcpt TEXT,plain TEXT,thread TEXT)");
+            InitPeople(this);
             Rows("CREATE INDEX IF NOT EXISTS bybox ON mail(owner,box,stamp DESC)");
             Rows("CREATE INDEX IF NOT EXISTS recent ON mail(stamp)");
             Rows("CREATE VIRTUAL TABLE IF NOT EXISTS search USING fts5(subj,sender,rcpt,plain,files,content='mail',content_rowid='rowid',tokenize='trigram')");
@@ -108,6 +109,7 @@ partial class MailWindow {
     static object FindMail(JObject p){
         var where=new List<string>{"1=1"};var args=new List<object>();
         void Add(string sql,object v){where.Add(sql);args.Add(v);}
+        if(!string.IsNullOrEmpty((string)p["contact"]))Add("rowid IN (SELECT mid FROM people WHERE address=lower(?))",p["contact"]);
         var query=((string)p["q"]??"").Trim();
         if(query.Length>=3)Add("rowid IN (SELECT rowid FROM search WHERE search MATCH ?)","\""+query.Replace("\"","\"\"")+"\"");
         else if(query.Length>0)Add("instr(lower(subj||' '||sender||' '||rcpt||' '||files||' '||plain),lower(?))>0",query);

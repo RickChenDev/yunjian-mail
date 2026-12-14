@@ -1,0 +1,539 @@
+// Dates are shown in the user's local time. Persisted instants use epoch milliseconds.
+const two = (n) => String(n).padStart(2, "0");
+function localDay(value) {
+  const d = new Date(value);
+  return [d.getFullYear(), two(d.getMonth() + 1), two(d.getDate())].join("-");
+}
+function localMinute(value) {
+  const d = new Date(value);
+  return localDay(d) + "T" + two(d.getHours()) + ":" + two(d.getMinutes());
+}
+const planStamp = (value) => localMinute(value).replace("T", " ");
+const planClock = (value) => localMinute(value).slice(-5);
+function dayIncludes(item, day) {
+  return (
+    localDay(item.start) <= day &&
+    localDay(Math.max(item.start, item.end - 1)) >= day
+  );
+}
+function linkedRow(m, owner, box) {
+  return {
+    source: owner,
+    box,
+    id: m.id,
+    valid: m.valid,
+    subject: m.subject,
+    address: m.address,
+    name: m.name,
+    read: m.read,
+    date: m.date,
+    recipients: m.recipients,
+  };
+}
+async function openLinked(row) {
+  if (!stores.has(row.source) && row.source !== demo)
+    return notice("此账号已移除或尚未同步");
+  if (row.source === demo)
+    row = {
+      ...(sample.find((m) => m.id === row.id) || row),
+      source: demo,
+      box: row.box,
+    };
+  $("#panel").close();
+  if (email !== row.source) await openBox(row.source, row.box);
+  if (email === row.source) await read(row, true);
+}
+const addMinutes = (n) => Math.ceil((Date.now() + n * 60000) / 60000) * 60000;
+async function planner(
+  mode = "month",
+  day = localDay(Date.now()),
+  filterBy = "open",
+  query = "",
+) {
+  const host = panel(
+    mode === "month" ? "日历" : "待办",
+    '<span id="agendaLoad">正在读取本地日程…</span>',
+  );
+  const marker = $("#agendaLoad"),
+    items = await call("plans");
+  if (!marker.isConnected || !host.open) return;
+  const calendar = mode === "month",
+    today = localDay(Date.now());
+  const pick = new Date(day + "T12:00:00");
+  let html =
+    '<div class="plannerTop"><button id="switchPlan">' +
+    (calendar ? "待办列表" : "月历") +
+    '</button><button id="newTodo">＋ 待办</button><button id="newEvent" class="primary">＋ 日程</button></div>';
+  if (calendar) {
+    html +=
+      '<div class="monthNav"><button id="prevMonth" aria-label="上月">‹</button><b>' +
+      pick.getFullYear() +
+      " 年 " +
+      (pick.getMonth() + 1) +
+      ' 月</b><button id="nextMonth" aria-label="下月">›</button><button id="toToday">今天</button></div><div class="calGrid">' +
+      Array.from("一二三四五六日")
+        .map((n) => "<small>" + n + "</small>")
+        .join("");
+    const date = new Date(pick);
+    date.setDate(1);
+    date.setDate(1 - ((date.getDay() + 6) % 7));
+    for (let i = 0; i < 42; i++, date.setDate(date.getDate() + 1)) {
+      const k = localDay(date),
+        lines = items.filter((t) => !t.done && dayIncludes(t, k));
+      html +=
+        '<button data-day="' +
+        k +
+        '" aria-pressed="' +
+        (k === day) +
+        '" class="' +
+        (date.getMonth() === pick.getMonth() ? "" : "outside ") +
+        (k === today ? "today" : "") +
+        '" title="' +
+        k +
+        " · " +
+        lines.length +
+        ' 项">' +
+        date.getDate() +
+        "<span>" +
+        (lines.some((t) => t.kind === "event") ? "<i></i>" : "") +
+        (lines.some((t) => t.kind === "todo") ? "<i class=taskDot></i>" : "") +
+        "</span></button>";
+    }
+    html +=
+      '</div><div class="planLegend"><b>' +
+      day +
+      '</b><span class="calKey"><i></i>日程　<i></i>待办</span></div>';
+  } else {
+    html +=
+      '<div class="planFilters"><select id="planFilter">' +
+      Object.entries({
+        open: "未完成",
+        today: "今天",
+        late: "已逾期",
+        done: "已完成",
+        all: "全部待办",
+      })
+        .map(
+          ([k, n]) =>
+            '<option value="' +
+            k +
+            '" ' +
+            (filterBy === k ? "selected" : "") +
+            ">" +
+            n +
+            "</option>",
+        )
+        .join("") +
+      '</select><input id="planSearch" type="search" placeholder="查找待办、备注或联系人" value="' +
+      h(query) +
+      '"></div>';
+  }
+  marker.parentNode.innerHTML = html + '<div id="planList"></div>';
+  const refresh = () => planner(mode, day, filterBy, query);
+  const create = (kind) =>
+    editPlan(
+      { kind },
+      day,
+      kind === "todo" && !calendar ? () => planner("todo") : null,
+    );
+  $("#newTodo").onclick = () => create("todo");
+  $("#newEvent").onclick = () => create("event");
+  $("#switchPlan").onclick = () => planner(calendar ? "todo" : "month", day);
+  if (calendar) {
+    const shift = (n) =>
+      planner(
+        mode,
+        localDay(new Date(pick.getFullYear(), pick.getMonth() + n, 1)),
+      );
+    $("#prevMonth").onclick = () => shift(-1);
+    $("#nextMonth").onclick = () => shift(1);
+    $("#toToday").onclick = () => planner();
+    all("[data-day]").forEach(
+      (b) => (b.onclick = () => planner(mode, b.dataset.day)),
+    );
+  }
+  function draw() {
+    const q = $("#planSearch")?.value.trim().toLowerCase() || "";
+    query = q;
+    const matches = items.filter((t) => {
+      if (calendar) return dayIncludes(t, day);
+      if (
+        t.kind !== "todo" ||
+        ![t.title, t.notes, t.contact].join(" ").toLowerCase().includes(q)
+      )
+        return false;
+      return {
+        open: !t.done,
+        today: localDay(t.start) === today,
+        late: !t.done && t.start < Date.now(),
+        done: t.done,
+        all: true,
+      }[filterBy];
+    });
+    const list = $("#planList");
+    list.innerHTML = matches.length
+      ? ""
+      : '<p class="planEmpty">' +
+        (calendar ? "当天没有安排" : "没有匹配的待办") +
+        "</p>";
+    for (const item of matches) {
+      const line = document.createElement("div");
+      line.className = "planItem" + (item.done ? " completed" : "");
+      const todo = item.kind === "todo",
+        late = todo && !item.done && item.start < Date.now();
+      line.innerHTML =
+        (todo
+          ? '<input type="checkbox" aria-label="完成待办" ' +
+            (item.done ? "checked" : "") +
+            ">"
+          : "<i></i>") +
+        '<button class="planDetails"><strong>' +
+        h(item.title) +
+        '</strong><small class="' +
+        (late ? "late" : "") +
+        '">' +
+        (late ? "已逾期 · " : "") +
+        (calendar && day === localDay(item.start)
+          ? planClock(item.start)
+          : planStamp(item.start)) +
+        (todo
+          ? ""
+          : " – " +
+            (localDay(item.end) === localDay(item.start)
+              ? planClock(item.end)
+              : planStamp(item.end))) +
+        h(item.place ? " · " + item.place : "") +
+        h(item.contact ? " · " + item.contact : "") +
+        "</small></button>" +
+        (item.row ? '<button class="origin">原邮件</button>' : "");
+      line.querySelector(".planDetails").onclick = () =>
+        editPlan(item, day, refresh);
+      if (item.row)
+        line.querySelector(".origin").onclick = () => openLinked(item.row);
+      if (todo)
+        line.querySelector("input").onchange = async (e) => {
+          await call("savePlan", {
+            id: item.id,
+            plan: { ...item, done: e.target.checked },
+          });
+          refresh();
+        };
+      list.append(line);
+    }
+  }
+  if (!calendar) {
+    $("#planFilter").onchange = (e) => {
+      filterBy = e.target.value;
+      draw();
+    };
+    $("#planSearch").oninput = draw;
+  }
+  draw();
+}
+function editPlan(item, day = localDay(Date.now()), back) {
+  const todo = item.kind === "todo";
+  const start =
+    item.start ??
+    (day === localDay(Date.now()) ? addMinutes(30) : +new Date(day + "T09:00"));
+  const d = panel(
+    (item.id ? "编辑" : "新建") + (todo ? "待办" : "日程"),
+    '<form id="planEdit" class="deskForm"><label>标题<input name="title" required maxlength="180" value="' +
+      h(item.title || "") +
+      '"></label><label>' +
+      (todo ? "截止时间" : "开始时间") +
+      '<input name="start" type="datetime-local" required value="' +
+      localMinute(start) +
+      '"></label>' +
+      (todo
+        ? ""
+        : '<label>结束时间<input name="end" type="datetime-local" required value="' +
+          localMinute(item.end ?? start + 3600000) +
+          '"></label><label>地点<input name="place" maxlength="160" value="' +
+          h(item.place || "") +
+          '"></label>') +
+      '<label>桌面提醒<select name="lead"><option value="-1">不提醒</option><option value="0">准时</option><option value="15">提前 15 分钟</option><option value="60">提前 1 小时</option><option value="1440">提前 1 天</option></select></label>' +
+      '<label>关联联系人<input name="contact" type="email" value="' +
+      h(item.contact || "") +
+      '"></label><label>备注<textarea name="notes" maxlength="2000">' +
+      h(item.notes || "") +
+      "</textarea></label>" +
+      (item.row
+        ? "<small>来自邮件 · " + h(item.row.subject) + "</small>"
+        : "") +
+      '<small>仅保存到本机。提醒需要云笺运行，不会发送邀请。</small><div class="chipbar">' +
+      (item.id ? '<button type="button" id="removePlan">删除</button>' : "") +
+      '<button class="primary">保存</button></div></form>',
+  );
+  const form = $("#planEdit");
+  form.elements.lead.value = String(item.lead ?? -1);
+  if (!todo)
+    form.elements.start.onchange = () => {
+      if (form.elements.start.value)
+        form.elements.end.value = localMinute(
+          +new Date(form.elements.start.value) + 3600000,
+        );
+    };
+  form.elements.title.focus();
+  if (item.id)
+    $("#removePlan").onclick = async () => {
+      if (!confirm("删除本机的这条记录？关联邮件将保留。")) return;
+      await call("removePlan", { id: item.id });
+      back();
+    };
+  const id = item.id || crypto.randomUUID();
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const values = Object.fromEntries(new FormData(form));
+    const start = +new Date(values.start),
+      end = todo ? start : +new Date(values.end);
+    if (!todo && end <= start) return alert("结束时间须晚于开始时间");
+    const alarm = values.lead < 0 ? 0 : start - Number(values.lead) * 60000;
+    if (alarm && alarm <= Date.now() && alarm !== item.alarm)
+      return alert("提醒时间已过，请选择未来时间或不提醒");
+    await call("savePlan", {
+      id,
+      plan: { ...item, ...values, start, end, alarm, done: !!item.done },
+    });
+    if (back) back();
+    else planner("month", localDay(start));
+  };
+}
+$("#monthView").onclick = () => planner();
+$("#todoView").onclick = () => planner("todo");
+$("#peopleView").onclick = () => contactsUI();
+
+function contactList(m, owner) {
+  const own = String(accountAddress(owner)).toLowerCase();
+  if ((m.address || "").toLowerCase() !== own)
+    return m.address ? [{ address: m.address, name: m.name }] : [];
+  return [...new Set(m.recipients || [])]
+    .filter((a) => typeof a === "string" && a.includes("@"))
+    .map((address) => ({ address }));
+}
+function profileForRow(m, owner) {
+  const people = contactList(m, owner);
+  if (!people.length) return notice("该邮件缺少联系人地址");
+  if (people.length === 1) return showProfile(people[0]);
+  const d = panel(
+    "选择联系人",
+    people
+      .map(
+        (p, i) =>
+          '<button data-address="' + i + '">' + h(p.address) + "</button>",
+      )
+      .join(""),
+  );
+  d.querySelectorAll("[data-address]").forEach(
+    (b) => (b.onclick = () => showProfile(people[b.dataset.address])),
+  );
+}
+function addProfileButton(el, m, owner) {
+  function add(label, run) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.onclick = run;
+    el.append(b);
+  }
+  const people = contactList(m, owner);
+  if (people.length) add("联系人画像", () => profileForRow(m, owner));
+  for (const [kind, label] of [
+    ["todo", "转待办"],
+    ["event", "建日程"],
+  ]) {
+    add(label, () =>
+      editPlan({
+        kind,
+        title: (m.subject || "无主题").slice(0, 180),
+        contact: people.length === 1 ? people[0].address : "",
+        row: linkedRow(m, owner, m.box ?? folder),
+      }),
+    );
+  }
+}
+async function showProfile(person) {
+  const address = person.address.trim().toLowerCase();
+  const d = panel(
+    "联系人画像",
+    '<p id="contactLoading">正在整理本地邮件，首次建立联系人索引可能需要一些时间…</p>',
+  );
+  const loading = $("#contactLoading");
+  const [profile, plans] = await Promise.all([
+    call("profile", { address }),
+    call("plans"),
+  ]);
+  if (!loading.isConnected || !d.open) return;
+  const { totals, recent, fields } = profile;
+  const saved = writer.contacts.find(
+    (x) => x.address.toLowerCase() === address,
+  );
+  const name =
+    fields.alias ||
+    saved?.name ||
+    person.name ||
+    recent.find((x) => !x.outgoing)?.row?.name ||
+    address.split("@")[0];
+  const sum = (k) => totals.reduce((n, t) => n + t[k], 0);
+  const dates = totals.map((t) => t.first).filter(Boolean);
+  const related = plans.filter(
+    (t) => !t.done && t.contact?.toLowerCase() === address,
+  );
+  const recentDate = totals[0]?.last;
+  const domain = address.split("@")[1] || "";
+  const date = (n) => (n ? localDay(n * 1000) : "暂无");
+  const heading =
+    '<div class="personHead"><b></b><div><strong>' +
+    h(name) +
+    "</strong><div>" +
+    h(address) +
+    "</div><small>" +
+    h(
+      [fields.company, fields.position, saved?.group]
+        .filter(Boolean)
+        .join(" · ") || domain,
+    ) +
+    "</small></div></div>";
+  const stats =
+    '<div class="contactStats">' +
+    [
+      ["收到", sum("received")],
+      ["发出", sum("sent")],
+      ["带附件", sum("attached")],
+      ["关联账号", totals.length],
+    ]
+      .map(([label, n]) => "<div><strong>" + n + "</strong>" + label + "</div>")
+      .join("") +
+    "</div>";
+  loading.parentNode.innerHTML =
+    '<section id="personProfile">' +
+    heading +
+    '<div class="chipbar"><button id="personWrite" class="primary">写邮件</button><button id="personTask">＋ 待办</button><button id="personEvent">＋ 日程</button><button id="personEdit">编辑资料</button></div>' +
+    (fields.notes
+      ? '<p class="profileNotes">' + h(fields.notes) + "</p>"
+      : "") +
+    stats +
+    "<p>首次往来　" +
+    date(dates.length ? Math.min(...dates) : 0) +
+    "　　最近往来　" +
+    date(recentDate) +
+    "</p>" +
+    "<small>按本机已同步的邮件副本统计，含抄送。同一封邮件跨文件夹可能重复。</small>" +
+    totals
+      .map(
+        (t) =>
+          '<div class="planLegend"><span>' +
+          h(t.owner) +
+          "</span><small>收 " +
+          t.received +
+          " · 发 " +
+          t.sent +
+          "</small></div>",
+      )
+      .join("") +
+    (related.length
+      ? "<h4>关联日程与待办</h4>" +
+        related
+          .map(
+            (t, i) =>
+              '<button data-linked="' +
+              i +
+              '">' +
+              h(planStamp(t.start) + "　" + t.title) +
+              "</button>",
+          )
+          .join("")
+      : "") +
+    '<div class="planLegend"><h4>最近往来</h4><div class="chipbar"><button id="personAll">查看全部</button><button id="personFiles">带附件</button></div></div>' +
+    (recent
+      .map(
+        (x, i) =>
+          '<button class="personMail" data-recent="' +
+          i +
+          '"><span>' +
+          h(
+            (x.outgoing ? "发出 · " : "收到 · ") + (x.row.subject || "无主题"),
+          ) +
+          "</span><small>" +
+          h(x.row.source + "　" + (x.row.date ? planStamp(x.row.date) : "")) +
+          "</small>" +
+          (x.files
+            ? "<small>" + h(x.files.replaceAll("\n", " · ")) + "</small>"
+            : "") +
+          "</button>",
+      )
+      .join("") || "<p>还没有同步到该联系人的往来邮件。</p>") +
+    "</section>";
+  const badge = $("#personProfile .personHead b");
+  badge.textContent = Array.from(name)[0]?.toUpperCase() || "?";
+  applyTone(badge, mailTone(domain, false));
+  $("#personWrite").onclick = () => {
+    d.close();
+    compose();
+    $("#letter").elements.to.value = address;
+  };
+  $("#personWrite").disabled = !synced().length || email === demo;
+  $("#personTask").onclick = () =>
+    editPlan({ kind: "todo", title: "跟进 " + name, contact: address });
+  $("#personEvent").onclick = () =>
+    editPlan({
+      kind: "event",
+      title: "与 " + name + " 会面",
+      contact: address,
+    });
+  $("#personEdit").onclick = () => {
+    panel(
+      "编辑本地联系人资料",
+      '<form id="profileForm" class="deskForm"><small>' +
+        h(address) +
+        " · 清空各项后保存即可移除本地画像备注。</small>" +
+        [
+          ["alias", "显示名称"],
+          ["company", "公司"],
+          ["position", "职位"],
+        ]
+          .map(
+            ([k, n]) =>
+              "<label>" +
+              n +
+              '<input maxlength="100" name="' +
+              k +
+              '" value="' +
+              h(fields[k] || "") +
+              '"></label>',
+          )
+          .join("") +
+        '<label>备注<textarea name="notes" maxlength="2000">' +
+        h(fields.notes) +
+        '</textarea></label><button class="primary">保存</button></form>',
+    );
+    $("#profileForm").onsubmit = async (e) => {
+      e.preventDefault();
+      await call("profile", {
+        address,
+        fields: Object.fromEntries(new FormData(e.target)),
+      });
+      showProfile(person);
+    };
+  };
+  all("#personProfile [data-recent]").forEach(
+    (b) => (b.onclick = () => openLinked(recent[b.dataset.recent].row)),
+  );
+  all("#personProfile [data-linked]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const item = related[b.dataset.linked];
+        editPlan(item, localDay(item.start), () => showProfile(person));
+      }),
+  );
+  for (const [id, attached] of [
+    ["#personAll", false],
+    ["#personFiles", true],
+  ]) {
+    $(id).disabled = !totals.length || (attached && !sum("attached"));
+    $(id).onclick = () => {
+      d.close();
+      criteria = { contact: address, attached };
+      $("#search").value = "";
+      archivePage();
+    };
+  }
+}
