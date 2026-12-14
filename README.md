@@ -1,4 +1,16 @@
-# 云笺邮箱 · 本地开发版 1.5.1
+# 云笺邮箱 · 轻量版 1.5.1
+
+**在一个 Windows 窗口里收取、阅读和回复多个邮箱的邮件。** 云笺提供中文三栏界面，支持 Outlook 个人账户、Microsoft 365、QQ 邮箱、网易 163、企微邮箱、Gmail 和自定义 IMAP/SMTP 邮箱。
+
+[下载 Windows x64 轻量版 v1.5.1](https://github.com/cyd142526/yunjian-mail/releases/download/v1.5.1/Yunjian-Lite-1.5.1-Windows-x64.zip) · [版本与校验文件](https://github.com/cyd142526/yunjian-mail/releases) · [完整使用手册](docs/guide.md) · [反馈问题](https://github.com/cyd142526/yunjian-mail/issues)
+
+**轻量版程序解压后约 12.4 MB**，采用 C#、WinForms 和系统 WebView2。首次运行不会下载 Electron 或模型。运行环境为 Windows x64、.NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。系统共享组件、用户数据和邮箱缓存单独计量。
+
+![云笺轻量版的示例收件箱](docs/reader-lite.png)
+
+> 从 [v1.0.0 完整版](https://github.com/cyd142526/yunjian-mail/releases/tag/v1.0.0) 升级时，请重新添加账号。轻量版使用单独的数据目录。旧版的本地标签、记事和配置不会自动迁移。需要离线英译中、手机扫码或 Gmail API 时可继续使用旧版。
+
+## v1.5.1 功能介绍
 
 ### 可选 AI 邮件助手
 
@@ -20,19 +32,9 @@
 
 打开「同步中心」查看进度、暂停、继续或迁移邮件库，点击「筛选」跨文件夹查找历史邮件。首次使用默认将邮件库保存在 YunjianLite.exe 同目录下的 YunjianMail 文件夹。请将程序解压至可写目录，升级时保留该文件夹，勿将其随程序分享。已有邮件库继续沿用原路径，可在同步中心选择程序目录进行迁移。账号凭据与密钥仍由当前 Windows 用户保管。全量正文同步与附件缓存分开，关通知仍可收取。IMAP 对账 UID 与标志，只取新正文。Outlook 使用增量链接。
 
-**在一个 Windows 窗口里收取、阅读和回复多个邮箱的邮件。** 云笺提供中文三栏界面，支持 Outlook 个人账户、Microsoft 365、QQ 邮箱、网易 163、企微邮箱、Gmail 和自定义 IMAP/SMTP 邮箱。
-
-[下载旧版 v1.0.1](https://github.com/cyd142526/yunjian-mail/releases/download/v1.0.1/Yunjian-Lite-1.0.1-Windows-x64.zip) · [版本与校验文件](https://github.com/cyd142526/yunjian-mail/releases) · [完整使用手册](docs/guide.md) · [反馈问题](https://github.com/cyd142526/yunjian-mail/issues)
-
-**本地开发版程序解压后约 12.4 MB**，采用 C#、WinForms 和系统 WebView2。首次运行不会下载 Electron 或模型。运行环境为 Windows x64、.NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。系统共享组件、用户数据和邮箱缓存单独计量。
-
-![云笺轻量版的示例收件箱](docs/reader-lite.png)
-
-> 从 [v1.0.0 完整版](https://github.com/cyd142526/yunjian-mail/releases/tag/v1.0.0) 升级时，请重新添加账号。轻量版使用单独的数据目录。旧版的本地标签、记事和配置不会自动迁移。需要离线英译中、手机扫码或 Gmail API 时可继续使用旧版。
-
 ## 第一次使用
 
-1. 打开本机交付目录 v1.5.1，解压 Yunjian-Lite-1.5.1-Windows-x64.zip。GitHub 上的版本独立维护，当前没有发布本地开发版。
+1. 从 [GitHub Releases](https://github.com/cyd142526/yunjian-mail/releases/tag/v1.5.1) 下载 Yunjian-Lite-1.5.1-Windows-x64.zip，完整解压到当前用户可写的文件夹。
 2. 通过托盘菜单彻底退出之前的云笺轻量版，打开 Yunjian-Lite 文件夹的 YunjianLite.exe。保留同目录全部文件，避免覆盖旧版。本版未签名。
 3. 点击「先用示例邮件体验」可以先试用界面。示例邮箱不会发送邮件。
 4. 点击「添加邮箱」，按下表选择服务。登录成功后，在左侧选择「全部收件箱」，或展开单个账号的文件夹。
@@ -127,9 +129,9 @@ npm start
 | [body.js](body.js)、[attachments.js](attachments.js) | 正文显示和附件预览 |
 | [build.ps1](lite/build.ps1) | 打包、第三方许可和体积检查 |
 
-## 本地版数据和验证
+## 轻量版数据和验证
 
-本机使用 SQLCipher 加密 SQLite 数据和 FTS5 索引，密钥通过 Windows DPAPI 保存在用户配置中。请勿手动删除配置目录或将密钥提交到仓库。迁移同步目录后原文件保留为备份。账号移除会取消待发任务并清理该账号的缓存、草稿和授权配置。完整使用手册见 [本地版说明](lite/README.md)。
+本机使用 SQLCipher 加密 SQLite 数据和 FTS5 索引，密钥通过 Windows DPAPI 保存在用户配置中。请勿手动删除配置目录或将密钥提交到仓库。迁移同步目录后原文件保留为备份。账号移除会取消待发任务并清理该账号的缓存、草稿和授权配置。完整使用手册见 [轻量版说明](lite/README.md)。
 
 - 数据库与同步实现位于 `lite/Database.cs`、`lite/Sync.cs` 与 `lite/Cache.cs`。
 - 发件队列、桌面交互和 AI 分别由 Outbox、Desktop 和 Assistant 处理。工具界面位于 features.js。
