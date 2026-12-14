@@ -114,23 +114,29 @@ function renderInsights({address,name,fields,evidence,person}) {
     if (fields[k] && k==="phone") details.push(label+" · "+h(fields[k]));
     else if (!fields[k] && hint) details.push(label+"线索 · "+h(hint.value)+" "+source(hint.msg));
   }
-  root.innerHTML = [
-    '<div class="profileOverview"><div class="profileLine"><strong>沟通概览</strong><button id="profileAI">AI 深度分析</button></div>',
-    last ? '<div>'+source(last,day(last))+" "+(last.outgoing?"我方发出":"对方来信")+" · "+h(last.subject||"无主题")+'</div>' : "<p>还没有同步到可分析的往来邮件。</p>",
-    '<p>'+hints.join("　·　")+'</p>',
-    details.length ? '<p>'+details.join("<br>")+'</p>' : "",
-    fields.business ? '<p>业务重点 · '+h(fields.business)+'</p>' : "",
-    topics.size ? '<div class="profileTopics">'+[...topics].map(([label,msg])=>source(msg,label)).join("")+'</div>' : "",
-    last ? '<small>近 30 天 '+current+' 封，上个 30 天 '+previous+' 封。基于最近 '+evidence.length+' 封本地邮件节选，按会话估算回复时间。</small>' : "",
-    "</div><div id=profileAnalysis></div>",
-    progress.length ? '<h4>业务进展摘录</h4>'+progress.map(({msg,text})=>'<div class="profileLine followLine"><div><small>'+day(msg)+(msg.outgoing?" · 我方":" · 对方")+'</small><div>'+h(text)+'</div></div>'+source(msg)+'</div>').join("") : "",
-    fields.next ? "<h4>下一步跟进</h4><div class=profileNotes>"+h(fields.next)+"</div>" : "",
-    actions.length ? '<h4>可能需要跟进</h4><small>根据各会话最新邮件提取，请核对是否已经处理。</small>'+actions.slice(0,4).map(({msg,label,text})=>
-      '<div class="profileLine followLine"><div><small>'+label+' · '+day(msg)+'</small><div>'+h(text)+'</div></div>'+source(msg)+task(msg)+'</div>').join("") : "",
+  $("#profileLatest").innerHTML =
+    '<div class="profileOverview"><div class="profileLine"><strong>最近沟通</strong><button id="profileAI">AI 深度分析</button></div>' +
+    (last ? '<p>'+source(last,last.subject||"无主题")+'</p><small>'+day(last)+' · '+(last.outgoing?"我方发出":"对方来信")+'</small>'
+      : '<p>还没有同步到往来邮件。</p>') +
+    '</div><div id="profileAnalysis"></div>';
+  const items = actions.map(({msg,label,text}) =>
+    '<div class="profileLine followLine"><div><small>'+label+' · '+day(msg)+'</small><div>'+h(text)+'</div></div>'+source(msg)+task(msg)+'</div>');
+  $("#profileRequests").innerHTML = items.length
+    ? '<h4>可能需要跟进</h4><small>从邮件中提取，确认后可转为待办。</small>' + items.slice(0,3).join("") +
+      (items.length > 3 ? '<details><summary>另有 '+(items.length-3)+' 条线索</summary>'+items.slice(3).join("")+'</details>' : "")
+    : !fields.next && !$("#personProfile [data-linked]") ? '<p class="planEmpty">暂无跟进事项。需要回访时，点击「新建待办」。</p>' : "";
+  $("#profileFacts").innerHTML = [
+    '<h4>联系信息</h4><p>邮箱　'+h(address)+'</p>',
+    ...details.map(line => '<p>'+line+'</p>'),
+    fields.business ? '<p>业务重点　'+h(fields.business)+'</p>' : "",
+    hints.length ? '<h4>往来特点</h4><p>'+hints.join("　·　")+'</p>' : "",
     peers.size ? '<div class="profileTopics">共同收件人　'+[...peers].slice(0,5).map(([a,msg])=>source(msg,a)).join("")+'</div>' : "",
-    messages.length ? '<details><summary>沟通时间轴 · 最近 '+Math.min(20,messages.length)+' 封</summary>'+messages.slice(0,20).map(m=>
-      '<div class="profileLine followLine"><div><small>'+day(m)+' · '+(m.outgoing?"我方":"对方")+' · '+h(m.row.source)+'</small><div>'+h(m.subject||"无主题")+'</div><small>'+h(m.text.slice(0,100))+'</small></div>'+source(m)+'</div>').join("")+"</details>" : ""
+    last ? '<small>近 30 天 '+current+' 封，上个 30 天 '+previous+' 封。基于最近 '+evidence.length+' 封本地邮件节选估算。</small>' : ""
   ].join("");
+  $("#profileHistory").innerHTML =
+    (topics.size ? '<div class="profileTopics">常谈主题　'+[...topics].map(([label,msg])=>source(msg,label)).join("")+'</div>' : "") +
+    (progress.length ? '<details><summary>业务进展摘录 · '+progress.length+'</summary>'+progress.map(({msg,text})=>
+      '<div class="profileLine followLine"><div><small>'+day(msg)+(msg.outgoing?" · 我方":" · 对方")+'</small><div>'+h(text)+'</div></div>'+source(msg)+'</div>').join("")+'</details>' : "");
   root.onclick = e => {
     const b=e.target.closest("button");
     if (!b) return;

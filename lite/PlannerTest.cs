@@ -39,7 +39,14 @@ partial class MailWindow{
         await Check("($('#personEdit').click(),$('#profileForm').elements.company.value='示例设计工作室',$('#profileForm').requestSubmit(),true)");
         await Check("$('#personProfile').textContent.includes('示例设计工作室')");
         await Check("$('#profileInsights').textContent.includes('潜在客户') && $('#profileInsights').textContent.includes('样品已收到') && $('#profileInsights').textContent.includes('电话线索') && $('#profileInsights').textContent.includes('我方待核对') && $('#profileInsights').textContent.includes('other@example.org') && !!$('[data-follow]')");
+        await Check("!!$('[data-follow]').offsetWidth && !$('.personMail').offsetWidth && !$('#profileFacts').offsetWidth");
         await Picture("profile");
+        await Check("($('[data-view=mail]').click(),!!$('.personMail').offsetWidth && !$('#profileLatest').offsetWidth)");
+        await Picture("profile-mail");
+        await Check("($('[data-view=info]').click(),!!$('#profileFacts').offsetWidth && !$('.personMail').offsetWidth)");
+        await Picture("profile-info");
+        await Check("($('[data-view=follow]').click(),!!$('#profileAI').offsetWidth)");
+
         db.Set("assistant",Pack(JObject.Parse("{'enabled':true,'endpoint':'https://example.invalid/v1','model':'fixture','limit':5,'tokens':50000,'grants':{}}")));
         await Check("($('#profileAI').click(),true)");
         await Check("$('#profileAnalysis textarea').value.includes('拍摄方案') && !$('#profileAnalysis textarea').value.includes('摄影棚')");

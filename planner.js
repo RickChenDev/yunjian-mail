@@ -371,7 +371,7 @@ async function showProfile(person) {
   ]);
   if (!loading.isConnected || !d.open) return;
   const { totals, evidence, fields } = profile;
-  const recent = evidence.slice(0, 12);
+  const recent = evidence.slice(0, 20);
   const saved = writer.contacts.find(
     (x) => x.address.toLowerCase() === address,
   );
@@ -415,11 +415,27 @@ async function showProfile(person) {
   loading.parentNode.innerHTML =
     '<section id="personProfile">' +
     heading +
-    '<div class="chipbar"><button id="personWrite" class="primary">写邮件</button><button id="personTask">＋ 待办</button><button id="personEvent">＋ 日程</button><button id="personEdit">编辑资料</button></div>' +
-    (fields.notes
-      ? '<p class="profileNotes">' + h(fields.notes) + "</p>"
+    '<div class="chipbar"><button id="personWrite" class="primary">写邮件</button><button id="personTask">新建待办</button><button id="personEvent">新建日程</button><button id="personEdit">编辑资料</button></div>' +
+    '<div id="profileInsights"><nav aria-label="联系人画像"><button data-view="follow" aria-pressed="true">跟进</button><button data-view="mail" aria-pressed="false">往来邮件</button><button data-view="info" aria-pressed="false">联系人资料</button></nav>' +
+    '<section data-page="follow"><div id="profileLatest"></div>' +
+    (fields.next ? '<h4>下一步</h4><div class="profileNotes">'+h(fields.next)+'</div>' : "") +
+    (related.length
+      ? "<h4>已安排的日程与待办</h4>" +
+        related
+          .map(
+            (t, i) =>
+              '<button data-linked="' +
+              i +
+              '">' +
+              h(planStamp(t.start) + "　" + t.title) +
+              "</button>",
+          )
+          .join("")
       : "") +
-    '<div id="profileInsights"></div><details class="profileNumbers"><summary>往来统计</summary>' +
+    '<div id="profileRequests"></div></section>' +
+    '<section data-page="info" hidden><div id="profileFacts"></div>' +
+    (fields.notes ? '<h4>备注</h4><p class="profileNotes">'+h(fields.notes)+'</p>' : "") +
+    '<details class="profileNumbers"><summary>往来统计</summary>' +
     stats +
     "<p>首次往来　" +
     date(dates.length ? Math.min(...dates) : 0) +
@@ -440,20 +456,8 @@ async function showProfile(person) {
       )
       .join("") +
     "</details>" +
-    (related.length
-      ? "<h4>关联日程与待办</h4>" +
-        related
-          .map(
-            (t, i) =>
-              '<button data-linked="' +
-              i +
-              '">' +
-              h(planStamp(t.start) + "　" + t.title) +
-              "</button>",
-          )
-          .join("")
-      : "") +
-    '<div class="planLegend"><h4>最近往来</h4><div class="chipbar"><button id="personAll">查看全部</button><button id="personFiles">带附件</button></div></div>' +
+    '</section><section data-page="mail" hidden><div id="profileHistory"></div>' +
+    '<div class="planLegend"><h4>最近往来</h4><div class="chipbar"><button id="personAll">查看全部</button><button id="personFiles">带附件的邮件</button></div></div>' +
     (recent
       .map(
         (x, i) =>
@@ -466,13 +470,19 @@ async function showProfile(person) {
           "</span><small>" +
           h(x.row.source + "　" + (x.row.date ? planStamp(x.row.date) : "")) +
           "</small>" +
+          (x.excerpt ? "<small class=mailExcerpt>" + h(x.excerpt.slice(0,100)) + "</small>" : "") +
           (x.files
             ? "<small>" + h(x.files.replaceAll("\n", " · ")) + "</small>"
             : "") +
           "</button>",
       )
       .join("") || "<p>还没有同步到该联系人的往来邮件。</p>") +
-    "</section>";
+    "</section></div></section>";
+  const views = all("#profileInsights [data-view]");
+  for (const tab of views) tab.onclick = () => {
+    for (const button of views) button.setAttribute("aria-pressed", String(button === tab));
+    for (const page of all("#profileInsights [data-page]")) page.hidden = page.dataset.page !== tab.dataset.view;
+  };
   renderInsights({address, name, fields, evidence, person});
   const badge = $("#personProfile .personHead b");
   badge.textContent = Array.from(name)[0]?.toUpperCase() || "?";

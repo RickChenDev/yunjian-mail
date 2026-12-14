@@ -767,3 +767,23 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
   #unreadTotal::before {display:inline-block;margin-right:6px}
   #common [data-filter=unread]::after {margin-left:auto}
 }
+
+@media screen {
+  #personProfile {overflow-wrap:anywhere}
+  #personProfile > .chipbar {display:flex;flex-wrap:wrap;gap:8px}
+  #personEdit {margin-left:auto}
+  #profileInsights nav {display:flex;gap:16px;margin:14px 0;border-bottom:1px solid var(--rule)}
+  #profileInsights nav button {border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 4px;background:transparent;color:var(--secondary)}
+  #profileInsights nav button[aria-pressed=true],#profileInsights nav button:hover {color:var(--accent);border-color:currentColor;font-weight:var(--strong-weight)}
+  #profileLatest .profileOverview .sourceLink {padding:0;white-space:normal;text-align:left;overflow-wrap:anywhere}
+  #profileInsights [data-linked] {display:block;width:100%;text-align:left;margin-bottom:5px;white-space:normal}
+  #profileInsights .profileTopics button {max-width:100%;overflow-wrap:anywhere;white-space:normal}
+  #profileInsights .personMail {width:100%;grid-template-columns:minmax(0,1fr)}
+  #profileInsights .personMail small {max-width:100%;overflow-wrap:anywhere}
+  #profileInsights .mailExcerpt {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  #profileInsights .followLine:last-child {border:0}
+  @media (max-width:540px) {
+    #profileInsights .followLine {flex-wrap:wrap;justify-content:flex-start}
+    #profileInsights .followLine > div {flex-basis:100%}
+  }
+}
