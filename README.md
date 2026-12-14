@@ -1,6 +1,12 @@
-# 云笺邮箱 · 轻量版 1.7.4（本地预览）
+# 云笺邮箱 · 轻量版 1.7.4
 
-## 1.7.0 联系人画像
+## v1.7.4 更新
+
+- 收件箱突出未读主题，写信时逐个显示收发地址。浅色和深色模式都加强了异常状态提示。
+- 点击附件卡片即可预览支持的文件类型，也可单独另存为。
+- 在「设置」中配置 AI 服务和账号授权，在「AI 助手」里查看处理结果。
+
+## 联系人画像
 
 打开联系人画像，本地分析最近 120 封邮件节选，显示签名线索、业务主题、联系频率、共同收件人、时间轴和可能需要跟进的请求。可查看原邮件并转为待办。编辑资料可填写或纠正电话、业务关系、业务重点和下一步安排。签名和会话匹配可能有误，统计仅代表已同步的邮件样本。
 
@@ -8,9 +14,9 @@ AI 深度分析需配置接口，每次选择一个账号，预览并确认后�
 
 **在一个 Windows 窗口里收取、阅读和回复多个邮箱的邮件。** 云笺提供中文三栏界面，支持 Outlook 个人账户、Microsoft 365、QQ 邮箱、网易 163、企微邮箱、Gmail 和自定义 IMAP/SMTP 邮箱。
 
-[下载 Windows x64 轻量版 v1.5.1](https://github.com/RickChenDev/yunjian-mail/releases/download/v1.5.1/Yunjian-Lite-1.5.1-Windows-x64.zip) · [版本与校验文件](https://github.com/RickChenDev/yunjian-mail/releases) · [完整使用手册](docs/guide.md) · [反馈问题](https://github.com/RickChenDev/yunjian-mail/issues)
+[下载 Windows x64 轻量版 v1.7.4](https://github.com/RickChenDev/yunjian-mail/releases/download/v1.7.4/Yunjian-Lite-1.7.4-Windows-x64.zip) · [版本与校验文件](https://github.com/RickChenDev/yunjian-mail/releases) · [完整使用手册](docs/guide.md) · [反馈问题](https://github.com/RickChenDev/yunjian-mail/issues)
 
-**轻量版程序解压后约 12.4 MB**，采用 C#、WinForms 和系统 WebView2。首次运行不会下载 Electron 或模型。运行环境为 Windows x64、.NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。系统共享组件、用户数据和邮箱缓存单独计量。
+**轻量版程序解压后约 12.63 MB**，采用 C#、WinForms 和系统 WebView2。首次运行不会下载 Electron 或模型。运行环境为 Windows x64、.NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。系统共享组件、用户数据和邮箱缓存单独计量。
 
 ![云笺轻量版的示例收件箱](docs/reader-lite.png)
 
@@ -43,9 +49,9 @@ AI 深度分析需配置接口，每次选择一个账号，预览并确认后�
 - 画像按邮箱地址匹配，基于已同步的邮件副本。发件地址与登录地址相同的邮件按收件人、抄送人归为发出，其余邮件按发件人归为收到。别名、草稿和跨文件夹副本可能影响统计。首次打开会在本机建立索引。资料和安排保存在加密邮件库中，移除邮箱后手动保存的资料和安排仍会保留。画像不调用外部 AI。
 - 右键账号选择「分组与颜色」，输入工作、个人或自定义名称。按 Ctrl+K 搜索命令，自定义工具栏、发件人头像和企业标识。标识由本机按域名匹配，不能用来判断邮件真实性。
 
-当前公开下载仍为 v1.5.1。开发版使用独立测试参数 --desk-test 检查日历、待办、联系人和命令面板。
+可使用独立测试参数 `--desk-test` 检查日历、待办、联系人和命令面板。
 
-## v1.5.1 功能介绍
+## 邮箱基础功能
 
 ### 可选 AI 邮件助手
 
@@ -69,7 +75,7 @@ AI 深度分析需配置接口，每次选择一个账号，预览并确认后�
 
 ## 第一次使用
 
-1. 从 [GitHub Releases](https://github.com/RickChenDev/yunjian-mail/releases/tag/v1.5.1) 下载 Yunjian-Lite-1.5.1-Windows-x64.zip，完整解压到当前用户可写的文件夹。
+1. 从 [GitHub Releases](https://github.com/RickChenDev/yunjian-mail/releases/tag/v1.7.4) 下载 Yunjian-Lite-1.7.4-Windows-x64.zip，完整解压到当前用户可写的文件夹。
 2. 通过托盘菜单彻底退出之前的云笺轻量版，打开 Yunjian-Lite 文件夹的 YunjianLite.exe。保留同目录全部文件，避免覆盖旧版。本版未签名。
 3. 点击「先用示例邮件体验」可以先试用界面。示例邮箱不会发送邮件。
 4. 点击「添加邮箱」，按下表选择服务。登录成功后，在左侧选择「全部收件箱」，或展开单个账号的文件夹。
@@ -78,7 +84,7 @@ AI 深度分析需配置接口，每次选择一个账号，预览并确认后�
 在下载目录打开 PowerShell，计算压缩包的摘要并与同一版本的 `SHA256SUMS.txt` 核对。
 
 ```powershell
-Get-FileHash .\Yunjian-Lite-1.5.1-Windows-x64.zip -Algorithm SHA256
+Get-FileHash .\Yunjian-Lite-1.7.4-Windows-x64.zip -Algorithm SHA256
 ```
 
 ## 邮箱接入
