@@ -190,7 +190,7 @@ function folderMenu(e, owner, f) {
     action("导入邮件到本地…", () => importLocal("pick")),
   ]);
 }
-function organize(owner, alias) {
+function organizeFolders(owner, alias) {
   const t = treeFor(owner),
     list = stores.get(owner).folders;
   if (!list.length) return notice("请先收取邮件");
@@ -314,8 +314,8 @@ function accountMenu(e, a) {
           ),
         ),
       ),
-      action("整理文件夹…", () => organize(owner, false)),
-      action("文件夹映射…", () => organize(owner, true)),
+      action("整理文件夹…", () => organizeFolders(owner, false)),
+      action("文件夹映射…", () => organizeFolders(owner, true)),
       null,
       action("新建本地文件夹…", () => newVirtual(owner, false)),
       action("新建搜索文件夹…", () => newVirtual(owner, true)),

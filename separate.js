@@ -19,15 +19,23 @@ async function openMessageLink(e) {
   }
   await window.mail("external", { url });
 }
+function applyReaderTheme() {
+  let settings = {};
+  try { settings = JSON.parse(localStorage.getItem("view-settings") || "{}") || {}; } catch {}
+  const { theme = "system", font = 100, density = "normal" } = settings;
+  document.body.classList.toggle("dark", theme === "dark" || (theme === "system" && readerDark.matches));
+  document.body.dataset.font = font;
+  document.body.dataset.density = density;
+  document.body.style.setProperty("--bodySize", font * 0.15 + "px");
+  $("#mailBody iframe")?.refit?.();
+}
+const readerDark = matchMedia("(prefers-color-scheme: dark)");
+readerDark.addEventListener("change", applyReaderTheme);
+window.addEventListener("storage", e => { if (e.key === "view-settings" || !e.key) applyReaderTheme(); });
+applyReaderTheme();
 $("#closeWindow").onclick = () => window.close();
 document.addEventListener("click", openMessageLink);
 window.mail("popupContent", {}).then(({ value: m }) => {
-  const theme=JSON.parse(localStorage.getItem("view-settings")||"{}").theme||"system";
-  document.body.classList.toggle("dark",theme==="dark"||theme==="system"&&matchMedia("(prefers-color-scheme:dark)").matches);
-  const font =
-    JSON.parse(localStorage.getItem("view-settings") || "{}").font || 100;
-  document.body.dataset.font = font;
-  document.body.style.setProperty("--bodySize", font * 0.15 + "px");
   $(".mailTitle").textContent = m.subject;
   document.title = m.subject + " · 云笺邮箱";
   $("#senderInfo").textContent = m.sender;

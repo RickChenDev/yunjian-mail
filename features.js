@@ -386,7 +386,8 @@ async function showOutbox() {
         )
         .join(""),
   );
-  $("#contactsBtn").onclick = contactsUI;
+  if (!items.length) d.querySelector(".panelContent").insertAdjacentHTML("beforeend", '<p class="emptyState">这里会显示已保存的草稿和待发送的邮件。</p>');
+  $("#contactsBtn").onclick = () => contactsUI();
   $("#signBtn").onclick = writerSettings;
   d.querySelectorAll("[data-task]").forEach(
     (b) =>
@@ -986,6 +987,7 @@ async function organize() {
         )
         .join(""),
   );
+  if (!tasks.length) d.querySelector(".panelContent").insertAdjacentHTML("beforeend", '<p class="emptyState">暂无稍后提醒。在邮件上选择「稍后提醒」即可添加。</p>');
   $("#rules").onclick = rulesUI;
   $("#accountOptions").onclick = accountPrefs;
   $("#fileHub").onclick = () => fileHub();
@@ -1045,6 +1047,7 @@ async function fileHub(offset = 0, q = "") {
   $("#filePrev").onclick = () => fileHub(offset - 50, q);
   $("#fileNext").onclick = () => fileHub(offset + 50, q);
   const hub = $("#hub");
+  if (!result.rows.length) hub.innerHTML = '<p class="emptyState">没有找到带附件的邮件。</p>';
   for (const r of result.rows) {
     if (!hub.isConnected) return;
     const params = routeOf(r),
@@ -1064,6 +1067,7 @@ function accountPrefs() {
       '</select><label><input id="orgSync" type="checkbox">后台同步</label><label><input id="orgNotify" type="checkbox">来信通知</label><button id="orgSave" class="primary">保存</button></div><p>账号名称可在左侧右键修改。签名和发送延迟在发件箱中设置。</p>',
   );
   const sel = $("#orgOwner");
+  if(!synced().length){ d.querySelector(".panelContent").innerHTML='<p class="emptyState">添加邮箱后可设置各账号的同步和通知选项。</p>';return; }
   sel.options[0].remove();
   sel.onchange = () => {
     const v = organizer.accounts[sel.value] || {};
@@ -1089,6 +1093,8 @@ function mailExtras(m, owner, box) {
   el.insertAdjacentHTML("beforeend", "<button>AI 摘要与回复</button>");
   el.lastElementChild.onclick = () => messageAI(m, owner);
   addProfileButton(el, m, owner);
+  const glyphs = ["message-square", "clock", "sparkles", "contact", "list-plus", "calendar-plus"];
+  [...el.children].forEach((b,i)=>{ if(glyphs[i]) b.insertAdjacentHTML("afterbegin",icon(glyphs[i])); });
   if (owner === demo) {
     el.children[0].hidden = el.children[1].hidden = true;
     return;
@@ -1179,6 +1185,7 @@ function rulesUI() {
   );
   const f = $("#ruleF"),
     v = f.elements;
+  if(!synced().length){ f.innerHTML='<p class="emptyState">添加邮箱后可设置收信规则。</p>';return; }
   v.owner.options[0].remove();
   v.owner.onchange = () =>
     (v.target.innerHTML =

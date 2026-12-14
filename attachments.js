@@ -67,7 +67,9 @@ function attachFiles(files, params,root=document.querySelector("#attachments")) 
       const dialog = make(document.body, "dialog", null, "attachmentViewer");
       const head = make(dialog, "h3");
       make(head, "span", f.name).title = f.name;
-      make(head, "button", "×", "close").onclick = () => dialog.close();
+      const dismiss = make(head, "button", "×", "close");
+      dismiss.setAttribute("aria-label", "关闭预览");
+      dismiss.onclick = () => dialog.close();
       const controls = make(dialog, "div", null, "attachmentControls");
       const tools = make(controls, "div");
       save(controls);

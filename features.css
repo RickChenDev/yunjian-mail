@@ -182,8 +182,8 @@ body:not(.separate) {
 }
 .row.marked,
 .dropHere {
-  background: #cce5ff !important;
-  color: #173857 !important;
+  background: #cce5ff;
+  color: #173857;
 }
 .row.vip {
   border-left: 3px solid #eca025;
@@ -203,127 +203,6 @@ body:not(.separate) {
   flex-shrink: 0;
 }
 
-body.dark {
-  color-scheme: dark;
-  --ink: #d6e5f2;
-  --secondary: #afc2d4;
-  --line: #465c70;
-  --rule: #394c60;
-  --pane: #202f40;
-  --paper: #192633;
-  --hover: #334c65;
-  --bar: linear-gradient(#344e66, #263b50);
-  --title: linear-gradient(#324d68, #253b53);
-  --choice: linear-gradient(#355c82, #25486a);
-  --button: linear-gradient(#38536b, #293f55);
-  color: var(--ink);
-  background: #142230;
-}
-.dark
-  :is(
-    #column,
-    .row,
-    .paper,
-    #home,
-    #menu,
-    #treeMenu,
-    #panel,
-    #settings,
-    #tools,
-    #compose,
-    #add,
-    #editor,
-    #options,
-    #qr,
-    .access,
-    #letter #editor,
-    #letter .bar,
-    .preferences,
-    .dialogFoot,
-    #appMenu,
-    #menuMain,
-    #menuSub,
-    #history,
-    .paperhead,
-    .wizardTitle,
-    #draftHint,
-    #format,
-    #signature,
-    #providers button,
-    #batch,
-    #hub,
-    dialog,
-    .panelContent,
-    #statusLine,
-    .caption,
-    .mailTitle,
-    .hint,
-    .groupday,
-    #sortbar,
-    #pages,
-    #toolbar,
-    aside,
-    footer,
-    article,
-    .preview,
-    input,
-    select,
-    textarea
-  ) {
-  background: var(--paper) !important;
-  color: var(--ink) !important;
-  border-color: var(--line) !important;
-}
-.dark
-  :is(
-    button,
-    span,
-    small,
-    b,
-    label,
-    h3,
-    p,
-    .row > span,
-    .row small,
-    #mailBody,
-    #from,
-    #letter .composeField,
-    .paperhead,
-    .mailTitle
-  ) {
-  color: var(--ink);
-}
-.dark
-  :is(
-    button,
-    .row,
-    .groupday,
-    .dialogFoot,
-    footer,
-    #sortbar,
-    #toolbar,
-    #statusLine,
-    #pages,
-    .chipbar button,
-    #panel button:not(.primary, .close)
-  ) {
-  background-color: #22384c !important;
-  border-color: #42556a !important;
-}
-.dark button:hover,
-.dark .row:hover,
-.dark .row.active,
-.dark button.active,
-.dark .marked {
-  background: #33597a !important;
-}
-.dark input,
-.dark textarea {
-  box-shadow: none;
-}
-.dark #mailBody iframe {
-  background: white;
-}
 body[data-density="compact"] .row {
   padding-block: 3px;
 }
@@ -463,27 +342,6 @@ mark {
 #toolbar .toolHidden {
   display: none !important;
 }
-body:not(.dark) #toolbar {
-  background: #f5f9fe;
-  border-color: #c9d8e7;
-}
-body:not(.dark) #toolbar #write {
-  background: #2268b0;
-  color: white;
-}
-body:not(.dark) #toolbar #write img {
-  filter: brightness(0) invert(1);
-}
-#toolbar button {
-  border-radius: 6px;
-}
-body:not(.dark) #toolbar button:not(:disabled):hover {
-  background: #e1edfb;
-  border-color: #c6d9ed;
-}
-body:not(.dark) #toolbar #write:hover {
-  background: #16518d;
-}
 #toolbar #commands {
   display: flex;
 }
@@ -515,13 +373,6 @@ body:not(.dark) #toolbar #write:hover {
   #toolbar [data-do="forward"] {
     display: none;
   }
-}
-body:not(.dark) > aside {
-  background: #f0f5fb;
-  border-color: #c8d7e6;
-}
-body:not(.dark) #desk article {
-  background: #eef3f8;
 }
 #accounts .mailAccount,
 .row,
@@ -556,7 +407,7 @@ body:not(.dark) #desk article {
   display: grid;
   place-items: center;
   background: color-mix(in srgb, var(--mail-tone) 14%, white);
-  color: var(--mail-light) !important;
+  color: var(--mail-light);
   border-radius: 50%;
   font-weight: 600;
 }
@@ -660,8 +511,8 @@ body:not(.dark) #desk article {
 }
 #panel #cmdResults .chosen,
 #panel .calGrid button[aria-pressed="true"] {
-  background: #2166b0 !important;
-  color: white !important;
+  background: #2166b0;
+  color: white;
 }
 .plannerTop,
 .monthNav,

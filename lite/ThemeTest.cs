@@ -1,0 +1,100 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+using Microsoft.Web.WebView2.Core;
+using Newtonsoft.Json.Linq;
+
+partial class MailWindow {
+    async Task TestTheme(){
+        var folder=Path.Combine(Base,"../ui-checks");
+        Directory.CreateDirectory(folder);
+        var log=Path.Combine(folder,"screens.log");
+        File.WriteAllText(log,"");
+        async Task View(string name,string action,string target,CoreWebView2 web=null){
+            web=web??Web;
+            string js="(()=>{try{"+action+";return true}catch(e){return e.message}})()";
+            string result=await web.ExecuteScriptAsync(js);
+            if(result!="true")throw new Exception(name+" "+result);
+            await Task.Delay(320);
+            string check=@"(()=>{
+                const el=document.querySelector('"+target+@"');
+                if(!el?.offsetWidth)return 'missing';
+                const root=getComputedStyle(document.body);
+                if(!root.getPropertyValue('--top'))return 'theme missing';
+                const overflow=[...document.querySelectorAll('#toolbar,dialog[open],.panelContent,.preferences,#letter .bar,.mailExtra,#deskTabs,#providers, #panel form')].filter(x=>x.offsetWidth && x.scrollWidth>x.clientWidth+2).map(x=>x.id||x.className);
+                return {width:innerWidth,height:innerHeight,overflow,bg:root.backgroundColor};
+            })()";
+            var notes=await web.ExecuteScriptAsync(check);
+            File.AppendAllText(log,name+" "+notes+"\n");
+            if(notes.StartsWith("\""))throw new Exception(name+" "+notes);
+            using var file=File.Create(Path.Combine(folder,name+".png"));
+            await web.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,file);
+        }
+        await Task.Delay(820);
+        const string close="document.querySelectorAll('dialog[open]').forEach(d=>d.close());";
+        await View("home","prefs.theme='light';setTheme()","#providers");
+        await View("login","add('work')","#add");
+        await View("outlook",close+"add('ms')","#desktop");
+        await View("accounts",close+"$('#manage').click()","#settings");
+        await View("inbox",close+"$('#demo').click()",".row");
+        await View("reader","$('.row').click()",".mailExtra");
+        await View("message-menu","$('#more').click()","#menu");
+        await View("folder-menu","$('#menu').hidePopover();const b=$('#folders button');folderMenu({currentTarget:b,preventDefault(){},stopPropagation(){},clientX:72,clientY:303},demo,folders[0])","#treeMenu > div");
+        await Web.ExecuteScriptAsync("$('#treeMenu').hidePopover()");
+        await View("menu","$('#appMenuButton').click()","#menuMain");
+        await View("settings","$('#appMenu').hidePopover();preferences()",".preferences");
+        await View("compose",close+"$('#write').click()","#editor");
+        await View("commands",close+"quickCommands()","#cmdResults");
+        await View("search",close+"filters()","#criteria");
+        await View("calendar",close+"planner()","#planList");
+        await View("todo",close+"planner('todo')","#planList");
+        await View("contact",close+"$('.mailAvatar').click()","#personProfile");
+        await View("library",close+"library()","#panel[open]");
+        await View("ai",close+"aiSettings()","#aiForm");
+        await View("outbox",close+"showOutbox()","#panel[open]");
+        await View("manager",close+"$('#organize').click()","#rules");
+        await View("file-hub","$('#fileHub').click()","#fileQ");
+        await View("rules",close+"info.accounts=[{email:demo,address:demo,provider:'other'}];rulesUI()","#ruleF");
+        await View("account-prefs",close+"accountPrefs()","#orgOwner");
+        await Web.ExecuteScriptAsync("info.accounts=[]");
+        await View("toolbar",close+"customizeTools()","#toolDefaults");
+        await View("account-colors",close+"workspaceSettings(email)","#wsAccount");
+        await View("sender-icons",close+"iconSettings()","#showFaces");
+        await View("contact-list",close+"contactsUI()","#newPerson");
+        await View("contact-edit","$('#newPerson').click()","#person");
+        await View("signature",close+"writerSettings()","#panel[open]");
+        await View("event",close+"editPlan({kind:'event'})","#planEdit");
+        await View("task",close+"editPlan({kind:'todo'})","#planEdit");
+        await View("dark",close+"prefs.theme='dark';applyPrefs()","#mailBody");
+        await View("dark-compose","$('#write').click()","#editor");
+        await View("dark-settings",close+"preferences()",".preferences");
+        await View("dark-calendar",close+"planner()","#planList");
+        await View("dark-contact",close+"$('.mailAvatar').click()","#personProfile");
+        await View("attachment",close+"const f={name:'会议纪要.txt',size:32};prefetchedFiles.set(f,new TextEncoder().encode('项目评审 · 下周安排'));attachFiles([f],{});$('.showAttachment').click()",".attachmentStage");
+        await View("dark-ai",close+"aiSettings()","#aiForm");
+        await View("dark-login",close+"add('qq')","#add");
+        await View("dark-home",close+"home()","#providers");
+        Width=1420;
+        await View("wide","$('#demo').click()",".row");
+        Width=980;Height=640;
+        await View("narrow","prefs.layout='bottom';applyPrefs();$('#demo').click()",".row");
+        await View("bottom","$('.row').click()","#mailBody");
+        await View("list","prefs.layout='list';applyPrefs()",".row");
+        await View("narrow-settings","preferences()",".preferences");
+        await View("narrow-compose",close+"$('#write').click()","#editor");
+        await Web.ExecuteScriptAsync(close);
+        using var reader=new MailWindow(JObject.Parse("{'sender':'林夏 <team@example.com>','subject':'项目设计评审','text':'你好，请查收项目安排。','files':[]}"));
+        reader.Show(this);
+        for(int i=0;i<40;i++){
+            await Task.Delay(125);
+            if(reader.Web!=null&&await reader.Web.ExecuteScriptAsync("!!document.querySelector('#senderInfo')?.textContent")=="true")break;
+        }
+        await View("separate-dark","","body.dark #mailBody",reader.Web);
+        await Web.ExecuteScriptAsync("prefs.theme='light';applyPrefs()");
+        await Task.Delay(300);
+        await View("separate-light","","body:not(.dark) #mailBody",reader.Web);
+        reader.Close();
+        if(File.ReadAllText(log).Contains("\"overflow\":[\""))throw new Exception("Horizontal overflow, see screens.log");
+        File.AppendAllText(log,"PASS");
+    }
+}

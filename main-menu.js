@@ -196,11 +196,11 @@ function dialogOptions(values, chosen) {
 function preferences() {
   const d = tools(
     "设置",
-    '<div class="preferences"><label>主题<select id="opttheme">'+dialogOptions({system:"跟随系统",light:"浅色",dark:"深色"},prefs.theme)+'</select></label><label>列表密度<select id="optdensity">'+dialogOptions({compact:"紧凑",normal:"标准",roomy:"宽松"},prefs.density)+'</select></label><label>界面布局<select id="optlayout">' +
+    '<div class="preferences"><h4>外观与布局</h4><label>主题<select id="opttheme">'+dialogOptions({system:"跟随系统",light:"浅色",dark:"深色"},prefs.theme)+'</select></label><label>列表密度<select id="optdensity">'+dialogOptions({compact:"紧凑",normal:"标准",roomy:"宽松"},prefs.density)+'</select></label><label>界面布局<select id="optlayout">' +
       dialogOptions(layouts, prefs.layout) +
       '</select></label><label>邮件文字大小<select id="optfont">' +
       dialogOptions(sizes, prefs.font) +
-      "</select></label>" +
+      "</select></label><h4>常规</h4>" +
       [
         ["updates","启动时检查 GitHub 更新"],["common", "显示常用文件夹"],
         ["history", "显示往来邮件边栏"],
@@ -431,7 +431,7 @@ function menuItems() {
       action("快捷键", () =>
         tools(
           "快捷键",
-          '<div class="preview">Ctrl + Alt + M　唤出云笺<br>Ctrl + R　回复 · Ctrl + Shift + F　转发<br>Ctrl + N　写邮件<br>Ctrl + F　搜索本页邮件<br>F5　收取邮件<br>Alt + M　主菜单<br>Esc　关闭菜单或弹窗</div>',
+          '<div class="preview">Ctrl + K　快速命令<br>Ctrl + Alt + M　唤出云笺<br>Ctrl + R　回复 · Ctrl + Shift + F　转发<br>Ctrl + N　写邮件<br>Ctrl + F　搜索本页邮件<br>F5　收取邮件<br>Alt + M　主菜单<br>Esc　关闭菜单或弹窗</div>',
         ),
       ),
       action("体验示例邮箱", () => openBox(demo)),

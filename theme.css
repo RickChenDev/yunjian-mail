@@ -1,0 +1,391 @@
+/* Both WebView windows share these layout layers and the same screen palette.
+   Keep message HTML in its isolated frame, with print styling from the layout sheets. */
+@import url("style.css") layer(layout);
+@import url("classic.css") layer(layout);
+@import url("features.css") layer(layout);
+
+@media screen {
+  :root {
+    --ink:#192d46;
+    --secondary:#566b84;
+    --muted:#667a91;
+    --accent:#185ab4;
+    --primary:#2265c7;
+    --primary-hover:#174fa4;
+    --line:#c9d5e3;
+    --rule:#dfe7f0;
+    --pane:#f3f7fc;
+    --paper:#fff;
+    --surface:#f8fafd;
+    --canvas:#edf2f8;
+    --hover:#e7eef8;
+    --choice:#dceaff;
+    --danger:#b63442;
+    --warning-bg:#ffedf0;
+    --focus:#3981e638;
+    --shadow:0 16px 52px #17345b28,0 2px 8px #14283f12;
+    --menu-shadow:0 6px 22px #132e5024,0 1px 4px #132e5012;
+    --blue:brightness(0) saturate(100%) invert(32%) sepia(42%) saturate(1704%) hue-rotate(179deg);
+    --radius:7px;
+    --control:32px;
+    --gutter:18px;
+    --top:50px;
+    font:13px/1.55 "Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+    color-scheme:light;
+  }
+  body.dark {
+    color-scheme:dark;
+    --ink:#e1eaf6;
+    --secondary:#b4c3d8;
+    --muted:#a0b2cc;
+    --accent:#94c2ff;
+    --primary:#2165c6;
+    --primary-hover:#1856af;
+    --line:#42536b;
+    --rule:#314158;
+    --pane:#172333;
+    --paper:#1c2a3e;
+    --surface:#22324a;
+    --canvas:#101a29;
+    --hover:#2b405b;
+    --choice:#234571;
+    --danger:#ffacb5;
+    --warning-bg:#4d2736;
+    --focus:#64a7ff50;
+    --shadow:0 16px 52px #0006;
+    --menu-shadow:0 8px 28px #0006;
+    --blue:brightness(0) saturate(100%) invert(78%) sepia(19%) saturate(1125%) hue-rotate(182deg);
+  }
+  body {
+    --bar:var(--paper);
+    --button:var(--paper);
+    --title:var(--surface);
+    background:var(--canvas);
+    color:var(--ink);
+    accent-color:var(--primary);
+  }
+  body:not(.separate){grid-template-rows:0 var(--top) minmax(0,1fr) 25px}
+
+  :where(body,dialog,aside,article,section,div,textarea){scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+  :where(button,select,input,textarea){font-family:inherit}
+  button {border-radius:var(--radius);color:inherit;line-height:1.45}
+  button:disabled {opacity:.48}
+  button:hover:enabled {background:var(--hover)}
+  :is(button,summary,[tabindex]):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+  :is(input:not([type=checkbox],[type=radio],[type=color],[type=range]),select,textarea) {
+    color:var(--ink);background:var(--paper);border:1px solid var(--line);
+    border-radius:var(--radius);padding:6px 10px;box-shadow:none;min-height:var(--control);
+  }
+  :is(input,textarea)::placeholder {color:var(--muted)}
+  :is(input,select,textarea):focus {outline:0;border-color:var(--accent);box-shadow:0 0 0 3px var(--focus)}
+  :is(input,select,textarea):disabled {opacity:.65}
+  input:is([type=checkbox],[type=radio]) {flex:none;width:16px;height:16px;min-height:0;margin:0;box-shadow:none;cursor:pointer}
+  select option {background:var(--paper);color:var(--ink)}
+  summary,a,#credentialPage,#reg,#demo,#detail,.altlogin {color:var(--accent)}
+  small, .hint,.blank,em,.arrow,.mailSection,dialog p,dialog small {color:var(--secondary)}
+  hr {border:0;border-top:1px solid var(--rule)}
+  mark {background:#ffe39b;color:#453110;border-radius:2px}
+  :where(.standard,.primary,#pick,.file,#files button,#settings .bar button,.readerTools button,
+      #panel button:not(.close),.chipbar button,.attachmentControls button,.inlineReply button) {
+    display:inline-flex;align-items:center;justify-content:center;min-height:var(--control);
+    border:1px solid var(--line);background:var(--paper);color:var(--ink);
+    border-radius:var(--radius);padding:5px 12px;box-shadow:none;font-weight:500;
+  }
+  :where(.standard,#pick,.file,#files button,#settings .bar button,.readerTools button,
+      #panel button:not(.close),.chipbar button,.attachmentControls button,.inlineReply button):enabled:hover {
+    color:var(--accent);border-color:var(--accent);background:var(--hover)
+  }
+  :is(body, #panel, #tools, #settings, #compose, #add, #toolbar) button:is(.primary,#write) {
+    color:white;background:var(--primary);border-color:transparent;justify-content:center;font-weight:600
+  }
+  :is(body, #panel, #tools, #settings, #compose, #add, #toolbar) button:is(.primary,#write):hover:enabled {background:var(--primary-hover);color:white;border-color:transparent}
+  :is(.primary,#write) img {filter:brightness(0) invert(1)}
+  #removePlan,#clearAI,#settings [data-remove],#tools [data-remove],#toolbar [data-do=trash]:hover:enabled {color:var(--danger)}
+  #toolbar {
+    height:var(--top);background:var(--paper);border-bottom:1px solid var(--rule);
+    align-items:center;gap:3px;padding:0 10px;scrollbar-width:thin
+  }
+  #toolbar button {height:34px;font-size:13px;gap:6px;padding:0 9px;border:0;white-space:nowrap}
+  #toolbar img,aside img,.readerTools img,.paperhead img,#letter .bar img,#settings .bar img {width:16px;height:16px;filter:var(--blue)}
+  #toolbar #write img {filter:brightness(0) invert(1)}
+  #toolbar button:hover:enabled,#toolbar #appMenuButton[aria-expanded=true] {background:var(--hover);color:var(--accent)}
+  #toolbar #actions {margin:0 4px 0 auto;min-width:130px;max-width:360px}
+  #toolbar #search {
+    width:100%;min-height:32px;height:32px;font-size:13px;border-radius:8px;
+    background:var(--surface);border:1px solid var(--rule);padding-left:32px
+  }
+  #toolbar #actions {position:relative}
+  #actions::before {
+    content:"";position:absolute;left:10px;width:15px;height:15px;pointer-events:none;
+    background:var(--muted);mask:url(node_modules/lucide-static/icons/search.svg) center/contain no-repeat;
+  }
+  #toolbar #search:focus {border-color:var(--accent);box-shadow:0 0 0 3px var(--focus);background:var(--paper)}
+  #toolbar #addmore,#toolbar #commands,#toolbar #appMenuButton {margin-left:0}
+  #toolbar #actions[hidden] + #addmore {margin-left:auto}
+  @media(max-width:1510px){#toolbar button{padding:0 6px;gap:4px}}
+  @media(max-width:1390px){#toolbar :is(#organize,#aiHub,#outbox,#library,#advanced) img{display:none}}
+  @media(max-width:1210px){#toolbar [data-do=all]{display:none}}
+  @media(max-width:1150px){#toolbar #addmore{display:none}#toolbar #actions[hidden] ~ #commands{margin-left:auto}}
+  @media(max-width:1080px){#toolbar button{padding:0 5px}#toolbar{gap:1px}#toolbar button img{display:none}#toolbar :is(#appMenuButton,#write,#refresh) img{display:block}}
+  body>aside {background:var(--pane);border-color:var(--rule);padding:0}
+  #common,#tree {padding:0 7px}
+  #deskTabs {gap:4px;padding:9px 7px;border-color:var(--rule);margin-bottom:6px}
+  #deskTabs button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;background:transparent;font-size:12px;padding:6px 0}
+  #deskTabs img {width:19px;height:19px}
+  #common .caption,.mailSection {font-size:12px;font-weight:600;color:var(--secondary);padding:5px 7px;opacity:1}
+  #common .caption img:first-child {display:none}
+  #common .caption button {min-height:24px;padding:3px}
+  body>aside button {
+    min-height:32px;padding:5px 9px;gap:8px;color:var(--ink);border-radius:var(--radius);
+    border-color:transparent;min-width:0
+  }
+  #common button:is([data-filter],#combined),#favoriteFolders button{padding-left:10px}
+  #accounts > button {border:0;margin:4px 0 2px;font-weight:600}
+  #accounts > button[data-owner]{padding:5px 6px;gap:4px}
+  #accounts .arrow{color:var(--secondary)}
+  #accounts .subtree button,#folders button {padding-left:29px}
+  body>aside button:hover:enabled, #deskTabs button:hover {background:var(--hover);color:var(--accent)}
+  body>aside button.active,body>aside button.active:hover {color:var(--accent);background:var(--choice);font-weight:600}
+  body>aside button.active img,body>aside button.active .arrow{filter:var(--blue)}
+  #accounts .badge {background:var(--primary);color:white;min-width:20px;text-align:center}
+  footer {padding:6px 7px;background:var(--pane);border-color:var(--rule)}
+  #statusLine {background:var(--surface);color:var(--secondary);border-top:1px solid var(--rule);font-size:12px;padding:3px 12px}
+  #column,#history {background:var(--paper);border-color:var(--rule)}
+  #sortbar,.historyHead,#pages,.groupday {
+    background:var(--surface);border-color:var(--rule);color:var(--secondary);font-size:12px;min-height:30px;padding:4px 12px
+  }
+  #sortbar,.historyHead {background:var(--paper);color:var(--ink);font-size:14px;min-height:44px}
+  #sortbar button,#pages button {font-size:12px;color:var(--secondary);padding:4px 6px}
+  #history .contact,#history section > small,#history .related {color:var(--ink);border-color:var(--rule)}
+  #history .related:hover {background:var(--hover)}
+  .row {color:var(--ink);background:var(--paper);border-color:var(--rule);border-radius:0}
+  .row > span,.row small,.row .source {color:var(--secondary)}
+  .row:hover:enabled {background:var(--surface)}
+  .row.active,.row.active:hover:enabled,.row.marked,.dropHere,#batch:not([hidden]) {background:var(--choice);color:var(--ink)}
+  .row.active div>span {color:var(--accent);font-weight:600}
+  .row.active > span,.row.active small {color:var(--ink)}
+  .row .pin,.pinTitle {color:var(--muted)}
+  .pin.on,.pinTitle.on {color:#db9217}
+  .row div:before {background:transparent}
+  .row.unread div:before {background:var(--primary)}
+  .row:hover div:before,.row.marked div:before {display:none}
+  .row .rowCheck {left:5px;top:8px;width:14px;height:14px}
+  .row .mailAvatar {left:24px}
+  #rows .row:has(.mailAvatar){padding-left:61px}
+  body[data-density=normal][data-layout=right] .row{padding-block:10px}
+  body[data-layout=right] .pin{top:55%;left:5px}
+  body:not([data-layout=right]) .row {min-height:38px}
+  body:not([data-layout=right]) .row .pin {left:23px;top:50%;transform:translateY(-50%)}
+  body:not([data-layout=right]) .row .mailAvatar {left:44px;width:24px;height:24px}
+  body:not([data-layout=right]) #rows .row:has(.mailAvatar){padding-left:76px}
+  body:not([data-layout=right]) .row .rowCheck {top:calc(50% - 7px)}
+  #rows aside.hoverRow {background:var(--paper);box-shadow:var(--menu-shadow);border:1px solid var(--rule);border-radius:6px}
+  #rows .hoverRow span {color:var(--accent)}
+  #rows .hoverRow [title="移动到已删除"] {color:var(--danger)}
+  article {background:var(--canvas);color:var(--ink);padding:0 12px 12px}
+  .mailTitle {min-height:48px;padding:9px 3px;font-size:17px;line-height:1.5;font-weight:600}
+  .paper {background:var(--paper);border:1px solid var(--rule);box-shadow:none;border-radius:10px;min-height:calc(100% - 48px)}
+  .paperhead {padding:14px 16px;color:var(--secondary);border-color:var(--rule);line-height:1.9;display:flow-root}
+  .paperhead b {font-size:14px;color:var(--ink)}
+  .paperhead time {color:var(--muted)}
+  .readerTools {gap:6px}
+  .readerTools button,.mailExtra button {font-size:12px;min-height:28px;padding:3px 8px}
+  .mailExtra {margin:0;gap:4px;padding:7px 10px;background:var(--surface);border-bottom:1px solid var(--rule)}
+  .mailExtra button {background:transparent;border-color:transparent;color:var(--secondary)}
+  .mailExtra button img {width:15px;height:15px}
+  .mailExtra button:hover:enabled {background:var(--hover);border-color:transparent;color:var(--accent)}
+  .bodytext:not(.originalBody),.bodytext pre {color:var(--ink)}
+  .bodytext a {color:var(--accent)}
+  .originalBody iframe {background:white}
+  #translated,.inlineReply {background:var(--surface);border-color:var(--rule)}
+  .inlineReply input {min-width:0}
+  .copyCode {background:var(--choice);color:var(--accent)}
+
+
+  /* Menus, account setup and modal surfaces */
+  #appMenu {top:calc(var(--top) - 3px);right:7px}
+  #menu,#treeMenu>div,#menuMain,#menuSub,#sender::picker(select) {
+    background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:10px;
+    padding:5px;box-shadow:var(--menu-shadow)
+  }
+  #menu,#treeMenu>div,#menuMain,#menuSub {min-width:184px}
+  :is(#appMenu,#treeMenu,#menu) button {
+    color:var(--ink);background:transparent;border-radius:5px;min-height:29px;font-size:13px;
+    padding:4px 7px;box-shadow:none
+  }
+  :is(#appMenu,#treeMenu,#menu) button:is(.chosen,:enabled:hover,:focus-visible),#sender option:checked {
+    color:var(--accent);background:var(--choice);box-shadow:none
+  }
+  :is(#appMenu,#treeMenu,#menu) i {color:inherit}
+  :is(#appMenu,#treeMenu,#menu) hr {border-color:var(--rule);margin:4px 6px}
+  #menu b {color:var(--secondary);background:var(--surface)}
+  #home {background:var(--canvas)}
+  .center,dialog {
+    background:var(--paper);color:var(--ink);border-radius:12px;border:1px solid var(--line);
+    box-shadow:var(--shadow)
+  }
+  .center {width:min(680px,100%);box-shadow:var(--menu-shadow)}
+  .wizardTitle,dialog h3 {
+    color:var(--ink);font-size:16px;font-weight:600;line-height:1.45;min-height:50px;
+    background:var(--paper);border-color:var(--rule);padding:8px 12px 8px var(--gutter)
+  }
+  .wizardTitle img {width:20px}
+  .center>p {color:var(--secondary);padding:16px 20px 4px}
+  #providers {gap:12px;padding:0 20px 20px}
+  #providers button {
+    background:var(--surface);border:1px solid var(--rule);border-radius:9px;
+    min-height:76px;padding:12px;gap:12px;color:var(--ink)
+  }
+  #providers button:hover:enabled,#providers button:focus-visible {border-color:var(--accent);background:var(--choice)}
+  .dialogFoot,.wizardFoot,.attachmentControls,#letter .bar {background:var(--surface);border-color:var(--rule);padding:11px var(--gutter)}
+  .dialogFoot button {min-width:78px}
+  dialog::backdrop {background:rgb(14 29 48 / 30%)}
+  .dark dialog::backdrop {background:rgb(4 10 18 / 52%)}
+  dialog h3 .close {
+    width:30px;height:30px;border:0;border-radius:6px;background:transparent;
+    color:var(--secondary);font:21px/1 "Segoe UI",sans-serif
+  }
+  dialog h3 .close:hover:enabled {background:var(--warning-bg);color:var(--danger)}
+  dialog :is(h2,h4,legend,label),.alertPreferences>div b {color:var(--ink)}
+  dialog h4,.alertPreferences>div b {font-size:14px;font-weight:600;margin:14px 0 8px}
+  dialog h4:first-child {margin-top:0}
+  dialog label {font-weight:400}
+  dialog :is(input,textarea,select) {font-size:13px}
+  dialog :is(.fields,.deskForm){gap:12px}
+  dialog .fields label {margin:0}
+  dialog .fields label:has(input[type=checkbox]) {justify-content:flex-start}
+  dialog .deskForm input,.fields input {margin:0}
+  #panel {padding:0;max-height:90vh}
+  #panel h3 {margin:0}
+  #panel .panelContent {padding:16px var(--gutter);max-height:calc(90vh - 54px)}
+  #panel .panelContent > .chipbar:first-child {margin-top:0}
+  #panel .panelContent > :last-child {margin-bottom:0}
+  #panel .panelContent > :is(button,textarea,input)+button {margin-top:8px}
+  #panel .chipbar > input:not([type=checkbox]) {width:auto;flex:1;min-width:125px}
+  #panel .stat,#hub section,.planItem,.alertPreferences,#settings .bar {border-color:var(--rule)}
+  #panel .stat {padding:8px 0;gap:6px}
+  #panel .stat > button:first-child:not(.primary),#panel button[data-idx],#panel button[data-linked],#panel button[data-box] {
+    background:transparent;border-color:transparent;color:var(--accent);text-align:left;justify-content:flex-start;
+    padding-left:5px;min-width:0;max-width:100%;overflow-wrap:anywhere
+  }
+  #panel .stat > button:first-child:hover,#panel button[data-linked]:hover,#panel button[data-box]:hover {background:var(--hover)}
+  #panel button[data-box] {width:100%}
+  #panel .fields > :is(input,select,textarea) {width:100%}
+  #panel .fields > label:not(:has(input[type=checkbox])) {display:grid;grid-template-columns:minmax(85px,28%) minmax(0,1fr)}
+  #panel .fields > label > :is(select,input:not([type=checkbox]),textarea) {width:100%;min-width:0}
+  #panel .deskForm fieldset {border-color:var(--line);border-radius:var(--radius);min-width:0}
+  .preferences {max-height:calc(90vh - 140px);padding:0 6px 0 2px;scrollbar-gutter:stable}
+  .preferences h4:not(:first-child) {border-top:1px solid var(--rule);padding-top:14px}
+  .preferences label {min-height:24px;margin:0 0 8px}
+  .preferences select {width:54%}
+  .alertPreferences small,#settings .bar span,.preview,.msLogin p,.msBrand small {color:var(--secondary)}
+  #tools:has(.preferences){width:min(535px,94vw);max-height:94vh}
+  #tools .dialogFoot {margin-top:12px}
+  #tools .dialogFoot button,#tools .standard,#tools .alertPreferences button {width:auto;margin:0}
+  #tools .dest {background:var(--paper);color:var(--ink);border-radius:var(--radius)}
+  #tools .dest:hover {background:var(--hover)}
+  .access,#err {color:var(--secondary);background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:12px}
+  #err.error {color:var(--danger);background:var(--warning-bg);border-color:transparent}
+  #qr img {background:white;border-radius:8px;padding:8px}
+  .msBrand {padding:12px;border-radius:8px}
+  .msBrand,.msBrand b {background:var(--surface);color:var(--ink);border-color:var(--rule)}
+  #add .primary {min-height:36px}
+  #notice,#undo {box-shadow:var(--menu-shadow);border:0;background:#1c3553;color:white;border-radius:8px;padding:10px 16px}
+  .dark #notice,.dark #undo {border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+  #notice {max-width:min(90vw,560px);text-align:center}
+  /* Write and preview */
+  #letter .bar {gap:7px;padding:9px 15px}
+  #letter .bar button {min-height:32px;height:auto}
+  #letter .bar :is(input,select),#format :is(button,select) {min-height:29px}
+  #letter :is(.composeField,#from){margin:0 var(--gutter);gap:8px;min-height:39px}
+  #letter :is(.composeField,#from)>span {width:52px;text-align:left;color:var(--secondary)}
+  #letter .composeField input,#sender {background:transparent;border-color:transparent;min-height:30px;box-shadow:none}
+  #letter .composeField:focus-within,#from:focus-within {border-color:var(--accent)}
+  #letter .composeField input:focus,#sender:focus {outline:0;box-shadow:none}
+  #files,.attachmentList,#format,#draftHint {background:var(--surface);color:var(--secondary);border-color:var(--rule)}
+  #format {padding:6px 12px;gap:4px}
+  #format button {
+    display:inline-flex;background:transparent;border-color:transparent;
+    font-size:12px;min-width:28px;padding:3px 7px;justify-content:center
+  }
+  #format button:hover:enabled {background:var(--hover);border-color:var(--rule)}
+  #letter #editor {background:var(--paper);color:var(--ink);padding:16px var(--gutter);font-family:"Segoe UI","Microsoft YaHei UI",sans-serif}
+  #editor:focus {outline:2px solid var(--focus);outline-offset:-2px}
+  #signature {color:var(--secondary)}
+  #draftHint {border-top:1px solid var(--rule);font-size:12px;padding:8px var(--gutter)}
+  .attachmentList {padding:10px 16px}
+  .attachmentViewer h3 span,.attachmentList b,.attachmentRow .attachmentName {color:var(--ink)}
+  .attachmentRow button,.attachmentControls .saveAttachment {color:var(--accent)}
+  .attachmentRow button:hover:enabled {background:var(--hover)}
+  .attachmentStage {background:var(--canvas)}
+  .attachmentStage pre,.officePage {color:var(--ink);background:var(--paper);border-radius:var(--radius)}
+  .officePage td {border-color:var(--line)}
+  .officePage tr:first-child {background:var(--choice)}
+  .attachmentControls {flex-wrap:wrap}
+  .attachmentControls > div {flex-wrap:wrap}
+  .attachmentControls button {min-width:30px}
+  .attachmentViewer .close {flex:none}
+  #menu button[data-cmd=trash] {color:var(--danger)}
+  #markers {color:var(--secondary)}
+  .dark #markers {color:#f1c37c}
+  #batch button {color:var(--accent)}
+  #panel .emptyState,.planEmpty,#settings .empty,#rows>p {
+    margin:14px 0 0;padding:22px 12px;color:var(--secondary);text-align:center;
+    border-radius:8px;background:var(--surface);font-size:13px
+  }
+  #rows>p {margin:12px}
+  #settings .bar button,[data-del] {color:var(--danger)}
+  #panel .stat > span {white-space:normal;overflow-wrap:anywhere;flex:1;min-width:130px}
+  #panel .stat button[data-person] {flex:1;min-width:140px}
+  #panel .stat button[data-person] + button {flex-shrink:0}
+  #panel .panelContent > [type=datetime-local] {margin-bottom:8px}
+  #panel .planItem input[type=checkbox],#panel .deskForm input:is([type=checkbox],[type=radio]) {accent-color:var(--primary)}
+  #panel #cmdResults button {justify-items:start}
+  #panel .deskForm:has(#showFaces) > label:has(input[type=checkbox]) {display:flex}
+  #panel .personHead b,.mailAvatar {overflow:hidden}
+  #toolbar #actions[hidden] ~ #commands {margin-left:0}
+
+  @media(min-height:740px) {
+    .preferences label {margin-bottom:6px}
+    .preferences > label:has(input[type=checkbox]),.alertPreferences label:has(input[type=checkbox]) {min-height:22px}
+    .alertPreferences {margin-top:10px;padding-top:7px}
+    .alertPreferences > div {margin-bottom:7px}
+    .alertPreferences > div b {margin:0}
+  }
+  /* Planner and people */
+  #panel .plannerTop {margin:0 0 12px}
+  #panel .monthNav button {padding:4px 12px}
+  #panel .monthNav :is(#prevMonth,#nextMonth) {font-size:18px;line-height:1}
+  #panel .calGrid {gap:4px}
+  #panel .calGrid button {
+    display:grid;place-items:center;border:1px solid transparent;background:var(--surface);
+    font-variant-numeric:tabular-nums;padding:3px;line-height:1.25;color:var(--ink)
+  }
+  #panel .calGrid button.today {outline:none;border-color:var(--accent);color:var(--accent)}
+  #panel .calGrid button[aria-pressed=true],#panel .calGrid button[aria-pressed=true]:hover {
+    color:white;background:var(--primary);border-color:transparent;opacity:1
+  }
+  #panel .calGrid button[aria-pressed=true] i:not(.taskDot) {background:#b9e2ff}
+  #panel .planDetails,#panel .personMail,#panel #cmdResults button {
+    display:grid;justify-items:start;justify-content:stretch;grid-template-columns:minmax(0,1fr);
+    text-align:left;padding:8px 10px;background:transparent;border-color:transparent;color:var(--ink)
+  }
+  #panel .planDetails {min-width:0;flex:1}
+  #panel .personMail {background:var(--surface);border-color:var(--rule)}
+  #panel .personMail span {max-width:100%}
+  #panel .planDetails:hover,#panel .personMail:hover,#panel #cmdResults button:hover,#panel #cmdResults .chosen {
+    color:var(--accent);background:var(--choice);border-color:transparent
+  }
+  #panel .planDetails small,#panel .personMail small,#personProfile small,.planEmpty {opacity:1;color:var(--secondary)}
+  #panel .planDetails .late {color:var(--danger)}
+  #panel .contactStats div,#panel .profileNotes {background:var(--surface);color:var(--secondary);border-radius:var(--radius)}
+  #panel .contactStats strong {color:var(--accent)}
+  #panel .profileNotes {border-color:var(--accent)}
+  #panel .personHead b,.mailAvatar {color:var(--mail-light)}
+  .dark #panel .personHead b,.dark .mailAvatar {color:var(--mail-dark);background:color-mix(in srgb,var(--mail-dark) 16%,var(--paper))}
+  .mailAvatar img {filter:none}
+  @media(max-height:700px){
+    #panel .calGrid button {height:33px;min-height:31px}
+    #letter #editor {height:24vh;min-height:112px}
+  }
+}

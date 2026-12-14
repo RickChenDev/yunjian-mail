@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'self' about:; connect-src 'self'; worker-src 'self'"
     />
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="theme.css" />
     <script defer src="attachments.js"></script>
     <script defer src="body.js"></script>
     <script defer src="features.js"></script><script defer src="ui.js"></script>
@@ -16,9 +16,8 @@
     <script defer src="tree-menu.js"></script>
     <script defer src="workspace.js"></script>
     <script defer src="planner.js"></script>
-    <link rel="stylesheet" href="classic.css" />
     <script src="bridge.js"></script>
-    <link rel="stylesheet" href="features.css">
+
   </head>
   <body>
     <div id="windowbar">✉　云笺邮箱</div>
@@ -33,13 +32,18 @@
       <button id="workchat" title="打开本机企业微信">
         <i data-i="messages-square"></i>企业微信
       </button>
-      <button id="aiHub">AI 助手</button><button id="organize">管理</button><button id="outbox">发件箱</button><button id="library">同步中心</button><button id="advanced">筛选</button><div id="actions">
-        <input type="search" id="search" placeholder="搜索所有邮件" />
+      <button id="aiHub"><i data-i="sparkles"></i>AI 助手</button>
+      <button id="organize"><i data-i="sliders-horizontal"></i>管理</button>
+      <button id="outbox"><i data-i="send"></i>发件箱</button>
+      <button id="library"><i data-i="folder-sync"></i>同步中心</button>
+      <button id="advanced"><i data-i="list-filter"></i>筛选</button>
+      <div id="actions">
+        <input type="search" id="search" aria-label="搜索所有邮件" placeholder="搜索所有邮件" />
       </div>
       <button id="addmore" title="添加邮箱">
         <i data-i="plus"></i>添加邮箱
       </button>
-      <button id="commands" title="快速命令 (Ctrl+K)">命令</button>
+      <button id="commands" title="快速命令 (Ctrl+K)"><i data-i="command"></i>命令</button>
       <button
         id="appMenuButton"
         aria-label="主菜单"
@@ -55,8 +59,10 @@
       <div id="menuSub" role="menu" hidden></div>
     </div>
     <aside>
+      <nav id="deskTabs" aria-label="工作区"><button id="monthView"><i data-i="calendar-days"></i>日历</button>
+      <button id="todoView"><i data-i="list-checks"></i>待办</button>
+      <button id="peopleView"><i data-i="users"></i>联系人</button></nav>
       <div id="common">
-        <nav id="deskTabs"><button id="monthView">日历</button><button id="todoView">待办</button><button id="peopleView">联系人</button></nav>
         <div class="caption">
           <i data-i="folder"></i>常用文件夹<button id="plus" title="添加邮箱">
             <i data-i="plus"></i>
@@ -108,7 +114,7 @@
     <dialog id="settings"></dialog>
     <dialog id="compose">
       <form id="letter">
-        <h3>写邮件<button type="button" class="close">×</button></h3>
+        <h3>写邮件<button type="button" class="close" aria-label="关闭">×</button></h3>
         <div class="bar">
           <button class="primary" id="send"><i data-i="send"></i>发送</button>
           <button type="button" id="pick">
@@ -135,6 +141,6 @@
         ></textarea>
       </form>
     </dialog>
-    <div id="notice" hidden></div>
+    <div id="notice" role="status" hidden></div>
   </body>
 </html>
