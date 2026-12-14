@@ -356,35 +356,7 @@ async function importLocal(kind, collection) {
     setTimeout(() => importLocal("pick", collection), 50);
   };
 }
-async function versions() {
-  const r = await call("version");
-  const d = tools(
-    "检查新版本",
-    "<p>当前版本　云笺邮箱 " +
-      h(r.current) +
-      '</p><p id="updateResult">' +
-      (r.online
-        ? "正在检查…"
-        : "此版本尚未配置在线更新服务。可选择新版云笺目录中的 resources/app/package.json 比较版本。") +
-      '</p><button class="standard" id="compare">选择本地版本文件…</button>',
-  );
-  async function compare(online) {
-    const status = d.querySelector("#updateResult");
-    try {
-      const check = await call("checkVersion", { online });
-      if (check)
-        status.textContent =
-          "检测到版本 " +
-          check.version +
-          "，" +
-          (check.newer ? "有新版本可用。" : "不高于当前版本。");
-    } catch (e) {
-      status.textContent = e.message;
-    }
-  }
-  $("#compare").onclick = () => compare(false);
-  if (r.online) await compare(true);
-}
+function versions() { return call("checkVersion"); }
 function menuItems() {
   const available = !!email || !!synced().length;
   const accounts = synced();
@@ -436,7 +408,6 @@ function menuItems() {
     ]),
     group("工具", [
       action("搜索本页邮件", () => $("#search").focus(), undefined, !email),
-      action("翻译当前邮件", () => perform("translate"), undefined, !active),
       action(
         "导出当前邮件…",
         () => perform("export"),
@@ -453,7 +424,7 @@ function menuItems() {
       action("使用说明", () =>
         tools(
           "使用说明",
-          "<p>左侧选择邮箱或文件夹，中间按日期浏览邮件，点击邮件即可阅读。阅读区的下拉菜单包含转发、标签、记事、导出和移动等操作。</p><p>全部收件箱汇总每个账号最近 50 封。往来邮件边栏列出当前账号收件箱和已发送各最近 50 封中与该联系人的往来。仅列表布局会在独立窗口打开正文。</p><p>点击翻译可离线英译中。导入的 EML 文件保存在本机，原文件不会被修改。</p>",
+          "<p>左侧选择邮箱或文件夹，中间按日期浏览邮件，点击邮件即可阅读。阅读区的下拉菜单包含转发、标签、记事、导出和移动等操作。</p><p>全部收件箱汇总每个账号最近 50 封。往来邮件边栏列出当前账号收件箱和已发送各最近 50 封中与该联系人的往来。仅列表布局会在独立窗口打开正文。</p><p>导入的 EML 文件保存在本机，原文件不会被修改。</p>",
         ),
       ),
       action("快捷键", () =>
@@ -471,7 +442,7 @@ function menuItems() {
         "关于云笺邮箱",
         "<h2>云笺邮箱</h2><p>Windows 桌面版　" +
           h(r.current) +
-          "</p><p>多账户收发邮件、独立阅读与本地英译中。</p><small>本地翻译使用 Helsinki-NLP OPUS-MT 模型。模型许可见程序 models 目录。</small>",
+          "</p><p>多账户收发邮件、独立阅读与附件预览。</p>",
       );
     }),
     null,

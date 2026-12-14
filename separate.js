@@ -37,18 +37,4 @@ window.mail("popupContent", {}).then(({ value: m }) => {
   }
   displayBody($("#mailBody"), m);
   attachFiles(m.files);
-  $("#translate").onclick = async () => {
-    const panel = $("#translated");
-    if (!panel.hidden) {
-      panel.hidden = true;
-      return;
-    }
-    panel.hidden = false;
-    panel.textContent = "正在本机翻译英文…";
-    const body = $("#mailBody iframe")?.contentDocument?.body || $("#mailBody");
-    const r = await window.mail("translate", {
-      text: body.innerText || m.text,
-    });
-    panel.textContent = r.error || r.value;
-  };
 });

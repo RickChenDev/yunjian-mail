@@ -1,0 +1,42 @@
+$ErrorActionPreference="Stop"
+Set-Location "$PSScriptRoot/.."
+$root="dist/Yunjian-Lite"
+$web="$root/ui"
+$nuget="dist/tools/nuget.exe"
+New-Item -ItemType Directory -Force $web,"dist/tools","$root/licenses"|Out-Null
+if(!(Test-Path $nuget)){
+ Invoke-WebRequest https://dist.nuget.org/win-x86-commandline/latest/nuget.exe -OutFile $nuget
+ if((Get-AuthenticodeSignature $nuget).Status -ne 'Valid'){throw "Invalid NuGet signature"}
+}
+function Get-Package($name,$version,$out='dist/lib'){
+ if(!(Test-Path "$out/$name.$version")){
+ & $nuget install $name -Version $version -OutputDirectory $out -Framework net48 -Source https://api.nuget.org/v3/index.json -NonInteractive -Verbosity quiet
+ if($LASTEXITCODE){throw $name}
+ }
+}
+Get-Package Microsoft.Net.Compilers.Toolset 4.8.0 dist/tools
+Get-Package MailKit 5.1.0
+Get-Package Microsoft.Web.WebView2 1.0.4370.26
+Get-Package Newtonsoft.Json 13.0.4
+foreach($dep in Get-ChildItem dist/lib -Directory){
+ foreach($f in 'net48','net47','net462','net461','net45'){
+ $d=Join-Path $dep.FullName "lib/$f"
+ if(Test-Path $d){Get-ChildItem $d -Filter *.dll|Where-Object Name -NotMatch 'Wpf|ValueTuple'|Copy-Item -Destination $root;break}
+ }
+ Get-ChildItem $dep.FullName -File|Where-Object Name -Match 'license|notice'|ForEach-Object {Copy-Item $_.FullName "$root/licenses/$($dep.Name)-$($_.Name)"}
+}
+Copy-Item dist/lib/Microsoft.Web.WebView2.*/runtimes/win-x64/native/WebView2Loader.dll $root
+$refs=Get-ChildItem $root/*.dll|Where-Object Name -ne 'WebView2Loader.dll'|ForEach-Object {"/r:$($_.FullName)"}
+$csc="dist/tools/Microsoft.Net.Compilers.Toolset.4.8.0/tasks/net472/csc.exe"
+& $csc /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/out:$root/YunjianLite.exe" /r:System.Net.Http.dll /r:System.Security.dll /r:System.Web.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.Linq.dll $refs lite/*.cs
+if($LASTEXITCODE){throw 'Compile failed'}
+Copy-Item lite/*.LICENSE "$root/licenses"
+Copy-Item LICENSE,lite/README.md $root
+Copy-Item index.html,separate.html,separate.js,ui.js,body.js,tree-menu.js,main-menu.js,inbox-alerts.js,attachments.js,style.css,classic.css,service-*.svg,yunjian.png,lite/bridge.js $web
+$env:LITE_ROOT=$web
+node lite/assets.cjs
+if($LASTEXITCODE){throw 'Asset build failed'}
+$size=(Get-ChildItem $root -Recurse -File|Measure-Object Length -Sum).Sum
+if($size -ge 50000000){throw "Too large ($size bytes)"}
+Write-Output "$size bytes"
+

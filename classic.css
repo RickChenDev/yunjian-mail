@@ -1119,3 +1119,5 @@ img.serviceIcon{filter:none!important;opacity:1;object-fit:contain;vertical-alig
 #sender::picker(select){border:1px solid var(--line);background:white;box-shadow:var(--shadow);color:var(--ink)}
 #menuSub i img{width:16px;height:16px;vertical-align:middle}
 .paperhead img.serviceIcon,#tools p img.serviceIcon{width:15px;height:15px;margin-right:5px}
+
+body:not(.separate){grid-template-rows:0 42px minmax(0,1fr)}body.separate{grid-template-rows:0 minmax(0,1fr)}#windowbar{visibility:hidden}

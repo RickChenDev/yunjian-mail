@@ -1,2 +1,0 @@
-# 模型说明
-本目录包含 Xenova/opus-mt-en-zh 的量化 ONNX 编码器、解码器、配置和分词器，来源 https://huggingface.co/Xenova/opus-mt-en-zh 。原模型 Helsinki-NLP/opus-mt-en-zh 由 Helsinki-NLP 提供，来源 https://huggingface.co/Helsinki-NLP/opus-mt-en-zh 。原模型采用 Apache License 2.0。量化权重与下载时一致。

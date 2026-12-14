@@ -1,0 +1,78 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+using System.Diagnostics;
+using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
+using Microsoft.Win32;
+partial class MailWindow{
+    async Task<object> Run(string op,JObject p){
+        if(popup!=null){
+            if(op=="popupContent")return popup;
+            if(op=="previewFile"||op=="download"){
+                var source=(JObject)popup["params"];
+                foreach(var field in new[]{"email","folder","id","valid"})p[field]=source[field];
+                if(source["local"]!=null)return FileAction(op,p,LoadFile(LocalFile((string)source["local"])));
+            }else if(op!="external")throw new Exception("无效操作");
+        }
+        const string reg=@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run";
+        switch(op){
+          case "info":return Info();
+          case "startupState":return Registry.GetValue(reg,"YunjianLite",null)!=null;
+          case "setStartup":
+            if((bool)p["enabled"])Registry.SetValue(reg,"YunjianLite","\""+Application.ExecutablePath+"\" --tray");
+            else using(var k=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run",true))k?.DeleteValue("YunjianLite",false);
+            return (bool)p["enabled"];
+          case "notificationSettings":
+            timer.Interval=Math.Max(1,(int)p["minutes"])*60000;timer.Enabled=(bool)p["enabled"];
+            SyncIdle(timer.Enabled&&(bool)p["realtime"]);return true;
+          case "testNotification":case "notifyMail":
+            var items=p["items"] as JArray;
+            tray.ShowBalloonTip(6000,"云笺邮箱",items==null?"这是一条测试通知":items.Count==1&&items[0]["sender"]!=null?items[0]["sender"]+" · "+items[0]["subject"]:"收到 "+items.Count+" 封邮件",ToolTipIcon.Info);return null;
+          case "version":return new{current="1.0.1 Lite",online=false};
+          case "checkVersion":Open("https://github.com/cyd142526/yunjian-mail/releases");return null;
+          case "external":if(MessageBox.Show(this,(string)p["url"],"确认在浏览器打开链接？",MessageBoxButtons.YesNo)==DialogResult.Yes)Open((string)p["url"]);return null;
+          case "exmailSite":Open("https://exmail.qq.com/");return null;
+          case "workchat":Process.Start("wxwork://");return null;
+          case "credentialPage":Open(new Dictionary<string,string>{{"qq","https://mail.qq.com/"},{"netease","https://mail.163.com/"},{"mail126","https://mail.126.com/"},{"work","https://exmail.qq.com/login"},{"gmail","https://myaccount.google.com/apppasswords"}}[(string)p["kind"]]);return null;
+          case "quit":BeginInvoke((Action)Exit);return null;
+          case "popup":new MailWindow(p).Show(this);return null;
+          case "imports":case "removeImport":case "viewImport":return Imports(op,p);
+          case "clear":picks.Clear();names.Clear();return null;
+          case "pick":
+            using(var d=new OpenFileDialog{Multiselect=true}){
+                if(d.ShowDialog(this)!=DialogResult.OK)return new object[0];
+                if(d.FileNames.Sum(f=>new FileInfo(f).Length)+picks.Values.Sum(b=>(long)b.Length)>20000000)throw new Exception("附件总量限 20 MB");
+                return d.FileNames.Select(f=>new{id=Pick(File.ReadAllBytes(f),Path.GetFileName(f)),name=Path.GetFileName(f)}).ToArray();
+            }
+          case "cancel":login?.Cancel();return null;
+          case "add":{
+            var added=(bool?)p["microsoft"]==true?await Authorize():new JObject();
+            if(added.Count==0){
+                foreach(var field in new[]{"imap","smtp","ip","sp","email","pass","provider"})added[field]=p[field];
+                if((string)added["provider"]=="ms")throw new Exception("请选择微软授权");
+                await Imap(added,"verify",p);
+            }
+            var old=accounts.FindIndex(x=>Key(x)==Key(added));
+            if(old<0)accounts.Add(added);
+            else{
+                added["annotations"]=accounts[old]["annotations"]??new JObject();
+                accounts[old]=added;
+            }
+            Save();SyncIdle(live);Restore();return Info();
+          }
+        }
+        var a=accounts.FirstOrDefault(x=>Key(x)==(string)p["email"])??throw new Exception("请先添加邮箱");
+        switch(op){
+          case "remove":accounts.Remove(a);Save();SyncIdle(live);return Info();
+          case "preview":a["preview"]=new JObject{{"folders",p["folders"]},{"result",p["result"]}};Save();return null;
+          case "annotate":a["annotations"]??=new JObject();a["annotations"][(string)p["key"]]=p["value"];Save();return null;
+          case "updateCredential":var b=(JObject)a.DeepClone();b["pass"]=p["password"];await Imap(b,"verify",p);a["pass"]=b["pass"];Save();SyncIdle(live);return true;
+        }
+        var result=(string)a["provider"]=="ms"?await Graph(a,op,p):await Imap(a,op,p);
+        if(result is byte[] raw)return FileAction(op,p,raw);
+        return result;
+    }
+}

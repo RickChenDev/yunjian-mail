@@ -114,12 +114,13 @@ const credentialHelp = {
     "按网页提示验证身份并获取客户端授权码。",
   ],
 };
-function add(k, appPassword = false) {
+function add(k) {
+  const appPassword = k === "gmail";
   const d = $("#add"),
     [name, desc, logo, defaultDomain] = providers[k],
     domain = appPassword ? "gmail.com" : defaultDomain,
     ms = k === "ms",
-    oauth = ms || (k === "gmail" && !appPassword);
+    oauth = ms;
   const field = (key, label, value = "", type = "text") =>
     "<label>" +
     label +
@@ -140,16 +141,11 @@ function add(k, appPassword = false) {
     field("sp", "端口", 465, "number") +
     "</div></details>";
 
-  const ready = ms ? info.client : info.google;
-  const config =
-    '<details><summary>开发者配置</summary><p>启用 Gmail API，创建桌面应用，配置测试用户和 gmail.modify 权限。</p><button type="button" id="reg">打开开发者控制台 ↗</button>' +
-    field("client_id", "应用 ID") +
-    field("secret", "桌面应用 Client Secret", "", "password") +
-    '<button class="primary">使用 Google 授权</button></details>';
+  const ready = info.client;
   const msLogin =
     '<div class="msLogin"><div class="msBrand">'+providerIcon({provider:ms?"ms":k})+'<div><b>Outlook</b><small>Outlook.com、Hotmail、Live 和 Microsoft 365</small></div></div>' +
     (ready
-      ? '<p>选择微软账号并确认授权，邮件将自动同步到云笺的全部收件箱。</p><button class="primary" id="desktop" type="submit">使用 Microsoft 账号登录</button><button id="device" class="altlogin" type="button">改用手机扫码登录</button>'
+      ? '<p>选择微软账号并确认授权，邮件将自动同步到云笺的全部收件箱。</p><button class="primary" id="desktop" type="submit">使用 Microsoft 账号登录</button>'
       : "<p>微软登录服务暂不可用，请稍后重试。</p>") +
     "</div>";
   const helpKey = k === "other" ? "" : k;
@@ -172,8 +168,6 @@ function add(k, appPassword = false) {
     k === "other"
       ? '<select id="service"><option value="">选择邮箱官网</option><option value="qq">QQ 邮箱</option><option value="netease">网易 163</option><option value="mail126">网易 126</option><option value="work">企微邮箱</option><option value="gmail">Gmail</option></select>'
       : "";
-  const altGoogle =
-    '<button type="button" class="altlogin" id="appPass">获取或使用 Google 应用密码</button>';
   d.innerHTML =
     "<h3>添加邮箱 · " +
     providerIcon({provider:k})+name +
@@ -182,14 +176,7 @@ function add(k, appPassword = false) {
     "</h3><form>" +
     (ms
       ? msLogin
-      : oauth
-        ? "<p>通过系统浏览器确认 Google 邮件权限。授权完成后自动同步，无需邮箱专用密码。</p>" +
-          (ready
-            ? '<button class="primary">使用 Google 授权</button>'
-            : "<p>此版本尚未配置应用身份，请由开发者完成一次配置。</p>" +
-              config) +
-          altGoogle
-        : field("email", "邮箱地址", "", "email") +
+      : field("email", "邮箱地址", "", "email") +
           selector +
           '<div class="access" id="access">' +
           shortcut(helpKey) +
@@ -207,14 +194,9 @@ function add(k, appPassword = false) {
             "password",
           ) +
           advanced +
-          '<button class="primary">验证并添加</button>' +
-          (appPassword
-            ? '<button type="button" class="altlogin" id="googleBack">返回 Google 授权</button>'
-            : "")) +
-    '</form><section id="qr" hidden></section><p id="err"></p>';
+          '<button class="primary">验证并添加</button>') +
+    '</form><p id="err"></p>';
   if (!d.open) d.showModal();
-  if ($("#appPass")) $("#appPass").onclick = () => add("gmail", true);
-  if ($("#googleBack")) $("#googleBack").onclick = () => add("gmail");
   if ($("#service"))
     $("#service").onchange = (e) => {
       $("#access").innerHTML = shortcut(e.target.value);
@@ -227,51 +209,15 @@ function add(k, appPassword = false) {
       form.elements.pass.focus();
     };
 
-  if ($("#reg")) $("#reg").onclick = () => call("google");
-
-  if ($("#device"))
-    $("#device").onclick = async () => {
-      const panel = $("#qr"),
-        err = $("#err");
-      form.hidden = true;
-      err.textContent = "正在向微软申请登录…";
-      d.addEventListener("close", () => call("cancel"), { once: true });
-      try {
-        const ticket = await call("qr");
-        if (!d.open || !d.contains(panel)) return;
-        err.textContent = "等待手机确认…";
-        panel.innerHTML =
-          '<img alt="微软登录二维码" src="' +
-          h(ticket.image) +
-          '"><p>请用手机扫码，在微软页面输入下方短码</p><b>' +
-          h(ticket.code) +
-          "</b><p>仅在本人发起登录时使用，请勿分享短码。</p>";
-        panel.hidden = false;
-        const updated = await call("add", { device: true });
-        if (!d.contains(panel)) return;
-        info = updated;
-        resetCache();
-        d.close();
-        await openBox(combined);
-      } catch (e) {
-        err.classList.add("error");
-        err.textContent = e.message;
-        panel.hidden = true;
-        form.hidden = false;
-      }
-    };
   const form = $("#add form");
   form.onsubmit = async (e) => {
     e.preventDefault();
     if (ms && !ready) return;
     const data = Object.fromEntries(new FormData(form));
     for (const key in data) if (key !== "pass") data[key] = data[key].trim();
-    if (oauth && ready) {
-      if (ms) {
-        data.microsoft = true;
-        d.addEventListener("close", () => call("cancel"), { once: true });
-        $("#device").disabled = true;
-      } else data.google = true;
+    if (ms) {
+      data.microsoft = true;
+      d.addEventListener("close", () => call("cancel"), { once: true });
     }
     if (!oauth) {
       data.provider=k
@@ -296,7 +242,6 @@ function add(k, appPassword = false) {
       err.textContent = ex.message;
     } finally {
       btn.disabled = false;
-      if (ms && d.contains(form) && $("#device")) $("#device").disabled = false;
     }
   };
 }
@@ -929,7 +874,6 @@ function showMenu(button) {
     ["note", "添加到记事"],
     ["export", "导出邮件…"],
     ["print", "打印预览"],
-    ["translate", "翻译为中文"],
     ["details", "详细信息"],
   ];
   menu.innerHTML = items
@@ -1136,30 +1080,7 @@ async function perform(cmd) {
     displayBody($("#printBody"), c);
     $("#printNow").onclick = () => window.print();
   }
-  if (cmd === "translate") {
-    const panel = $("#translated"),
-      body = $("#mailBody iframe")?.contentDocument?.body || $("#mailBody"),
-      sel = body.ownerDocument.getSelection();
-    const excerpt =
-      sel && body.contains(sel.anchorNode) && body.contains(sel.focusNode)
-        ? sel.toString().trim()
-        : "";
-    if (!panel.hidden && !excerpt) {
-      panel.hidden = true;
-      return;
-    }
-    panel.hidden = false;
-    panel.textContent = "正在本机翻译英文…";
-    const text = excerpt || body.innerText || c.text;
-    try {
-      const value =
-        (!excerpt && c.translation) || (await call("translate", { text }));
-      if (!excerpt) c.translation = value;
-      panel.textContent = "英文 → 简体中文  ·  本地翻译\n\n" + value;
-    } catch (e) {
-      panel.textContent = "翻译未完成。" + e.message;
-    }
-  }
+
 }
 function wireReader(m, content, owner, box) {
   displayBody($("#mailBody"), content);
@@ -1170,7 +1091,6 @@ function wireReader(m, content, owner, box) {
   $("#more").onclick = (e) => showMenu(e.currentTarget);
   $("#pinTitle").onclick = () => perform("pin");
   $("#detail").onclick = () => perform("details");
-  $("#translate").onclick = () => perform("translate");
   $("#reply").onclick = () => perform("quick");
   $("#flag").onclick = () => perform("flag");
 }
@@ -1372,7 +1292,7 @@ async function read(m) {
   el.innerHTML =
     '<div class="mailTitle">' +
     h(m.subject || "无主题") +
-    '<button id="pinTitle" class="pinTitle" title="星标置顶">☆</button></div><div class="paper"><div class="paperhead"><div class="readerTools"><button id="translate">翻译</button><button id="flag">' +
+    '<button id="pinTitle" class="pinTitle" title="星标置顶">☆</button></div><div class="paper"><div class="paperhead"><div class="readerTools"><button id="flag">' +
     (m.read ? "标为未读" : "标为已读") +
     '</button><button id="reply" title="快速回复">' +
     icon("reply") +
@@ -1386,7 +1306,7 @@ async function read(m) {
     h(content.to || accountAddress(owner)) +
     '<button id="detail">详细信息</button><div id="markers"></div></div>' +
     '<div id="attachments"></div>' +
-    '<div id="translated" hidden></div><div id="mailBody" class="bodytext"></div></div>';
+    '<div id="mailBody" class="bodytext"></div></div>';
   el.scrollTop = 0;
   wireReader(m, content, owner, box);
   if (document.body.dataset.layout === "list") perform("popup");

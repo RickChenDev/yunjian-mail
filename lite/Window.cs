@@ -1,0 +1,120 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Windows.Forms;
+using System.Drawing;
+using System.Threading.Tasks;
+using System.Net;
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text;
+using System.Collections.Generic;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+
+partial class MailWindow : Form {
+    static readonly string Base=AppDomain.CurrentDomain.BaseDirectory;
+    static readonly bool Test=Environment.GetCommandLineArgs().Contains("--demo-test");
+    static readonly string Data=Test?Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString()):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"YunjianLite");
+    static readonly string Vault=Path.Combine(Data,"accounts.dat");
+    const string Origin="https://app.yunjian.invalid/";
+    static CoreWebView2Environment environment;
+    static MailWindow main;
+    static List<JObject> accounts=new List<JObject>();
+    static Dictionary<string,byte[]> picks=new Dictionary<string,byte[]>();
+    static Dictionary<string,string> names=new Dictionary<string,string>();
+    static void Store(string path,byte[] data){
+        File.WriteAllBytes(path+".tmp",ProtectedData.Protect(data,null,DataProtectionScope.CurrentUser));
+        if(File.Exists(path))File.Replace(path+".tmp",path,null);else File.Move(path+".tmp",path);
+    }
+    static byte[] LoadFile(string path)=>ProtectedData.Unprotect(File.ReadAllBytes(path),null,DataProtectionScope.CurrentUser);
+    static void Save()=>Store(Vault,Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(accounts)));
+    static string Key(JObject a)=> (a["provider"]?.ToString()=="ms"?"Outlook · ":"")+(string)a["email"];
+    static object Info()=>new {client=true,accounts=accounts.Select(a=>new{email=Key(a),address=(string)a["email"],provider=(string)a["provider"],ms=a["provider"]?.ToString()=="ms",annotations=a["annotations"]??new JObject(),preview=a["preview"]}).ToArray()};
+    WebView2 browser=new WebView2{Dock=DockStyle.Fill};
+    CoreWebView2 Web=>browser.CoreWebView2;
+    NotifyIcon tray;
+    bool quit;
+    Timer timer=new Timer();
+    JObject popup;
+    void Event(string action,object owner=null)=>Web?.PostWebMessageAsJson(JsonConvert.SerializeObject(new{action,owner}));
+    void Restore(){Show();WindowState=FormWindowState.Normal;Activate();}
+    [STAThread] static void Main(){
+        Application.EnableVisualStyles();
+        ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
+        Directory.CreateDirectory(Data);
+        using var mutex=new System.Threading.Mutex(true,Test?Guid.NewGuid().ToString():"Local\\YunjianLiteMail",out var first);
+        if(!first){System.Threading.EventWaitHandle.TryOpenExisting("Local\\YunjianLiteOpen",out var handle);handle?.Set();return;}
+        try{
+            if(File.Exists(Vault))accounts=JsonConvert.DeserializeObject<List<JObject>>(Encoding.UTF8.GetString(LoadFile(Vault)),new JsonSerializerSettings{DateParseHandling=DateParseHandling.None});
+            main=new MailWindow(null);
+            using var wake=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,Test?null:"Local\\YunjianLiteOpen");
+            System.Threading.ThreadPool.RegisterWaitForSingleObject(wake,(s,b)=>main.BeginInvoke((Action)main.Restore),null,-1,false);
+            Application.Run(main);
+        }catch(Exception e){if(Test)throw;MessageBox.Show(e.Message,"云笺轻量版");}
+    }
+    public MailWindow(JObject content){
+        popup=content;
+        using(var logo=new Bitmap(Path.Combine(Base,"ui","yunjian.png")))Icon=Icon.FromHandle(logo.GetHicon());
+        Text=content==null?"云笺邮箱 · 轻量版":(string)content["subject"];
+        Width=content==null?1260:850;Height=820;MinimumSize=new Size(content==null?980:560,640);
+        StartPosition=FormStartPosition.CenterScreen;
+        Controls.Add(browser);
+        if(content==null){
+            var menu=new ContextMenuStrip();
+            menu.Items.Add("打开云笺",null,(s,e)=>Restore());
+            menu.Items.Add("退出",null,(s,e)=>Exit());
+            tray=new NotifyIcon{Text=Text,Visible=!Test,Icon=this.Icon,ContextMenuStrip=menu};
+            tray.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)Restore();};
+            tray.BalloonTipClicked+=(s,e)=>{Restore();Event("open");};
+            timer.Tick+=(s,e)=>Event("poll");
+            FormClosing+=(s,e)=>{if(!quit&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}};
+            FormClosed+=(s,e)=>{timer.Dispose();tray.Dispose();};
+        }
+        Shown+=async(s,e)=>{
+            try{
+                if(Environment.GetCommandLineArgs().Contains("--tray")&&popup==null)Hide();
+                environment??=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Data,"WebView"));
+                await browser.EnsureCoreWebView2Async(environment);
+                Web.SetVirtualHostNameToFolderMapping("app.yunjian.invalid",Path.Combine(Base,"ui"),CoreWebView2HostResourceAccessKind.Deny);
+                Web.Settings.AreHostObjectsAllowed=false;
+                Web.Settings.AreDefaultContextMenusEnabled=false;
+                Web.Settings.AreDevToolsEnabled=false;
+                var url=Origin+(popup==null?"index.html":"separate.html");
+                Web.NavigationStarting+=(o,a)=>a.Cancel=a.Uri!=url;
+                Web.NewWindowRequested+=(o,a)=>a.Handled=true;
+                Web.PermissionRequested+=(o,a)=>a.State=CoreWebView2PermissionState.Deny;
+                Web.DownloadStarting+=(o,a)=>a.Cancel=true;
+                Web.WindowCloseRequested+=(o,a)=>Close();
+                Web.WebMessageReceived+=async(o,a)=>{
+                    if(a.Source!=url)return;
+                    var msg=JsonConvert.DeserializeObject<JObject>(a.WebMessageAsJson,new JsonSerializerSettings{DateParseHandling=DateParseHandling.None});
+                    var id=(int)msg["id"];
+                    try{
+                        var value=await Run((string)msg["op"],(JObject)msg["p"]);
+                        if(!IsDisposed)Web.PostWebMessageAsJson(JsonConvert.SerializeObject(new{id,value,bytes=value is byte[]}));
+                    }catch(Exception err){if(!IsDisposed)Web.PostWebMessageAsJson(JsonConvert.SerializeObject(new{id,error=err.Message}));}
+                };
+                if(Test)Web.NavigationCompleted+=async(o,a)=>{try{await TestUI();}catch(Exception ex){Failed(ex);}finally{Exit();}};
+                Web.Navigate(url);
+            }catch(Exception ex){if(Test)Failed(ex);else MessageBox.Show("请检查 Microsoft Edge WebView2 运行时。\n"+ex.Message);Exit();}
+        };
+    }
+    static void Failed(Exception e){File.WriteAllText(Path.Combine(Base,"../lite-test.log"),e.ToString());Environment.ExitCode=1;}
+    void Exit(){quit=true;Close();}
+    static void Open(string url){
+        var uri=new Uri(url);
+        if((uri.Scheme!="https"&&uri.Scheme!="http")||uri.UserInfo!="")throw new Exception("不支持的地址");
+        Process.Start(new ProcessStartInfo(uri.AbsoluteUri){UseShellExecute=true});
+    }
+    static string Pick(byte[] b,string name){
+        var key=Guid.NewGuid().ToString();picks[key]=b;names[key]=name;return key;
+    }
+    bool SaveAs(byte[] b,string name){
+        using var dlg=new SaveFileDialog{FileName=Path.GetFileName(name)};
+        if(dlg.ShowDialog(this)!=DialogResult.OK)return false;
+        File.WriteAllBytes(dlg.FileName,b);return true;
+    }
+}
