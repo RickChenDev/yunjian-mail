@@ -436,6 +436,7 @@ function sidebar() {
   $("#write").disabled = !email && !synced().length;
 }
 function home() {
+  archiveOpen=false;
   filter = "";
   active = null;
   selected = null;
@@ -700,6 +701,7 @@ function paintPage(result, index) {
   render();
 }
 async function load(id, index = 0, force = false) {
+  archiveOpen=false;
   filter = "";
   active = null;
   const n = ++epoch,
@@ -792,9 +794,9 @@ async function merge(n, force) {
 }
 
 $("#combined").onclick = () => openBox(combined);
-$("#prev").onclick = () => load(folder, page - 1);
-$("#next").onclick = () => load(folder, page + 1);
-$("#search").oninput = render;
+$("#prev").onclick = () => archiveOpen?archivePage(page-1):load(folder, page - 1);
+$("#next").onclick = () => archiveOpen?archivePage(page+1):load(folder, page + 1);
+$("#search").oninput = searchInput;
 let filter = "",
   ascending = false,
   active = null;
@@ -1134,7 +1136,7 @@ function render() {
   toggleTools();
   const visible = rows.filter(
     (m) =>
-      (!filter || (filter === "unread" ? !m.read : metadata(m)[filter])) &&
+      (!filter || (filter === "unread" ? !m.read : metadata(m)[filter])) && (archiveOpen ||
       [
         m.name,
         m.subject,
@@ -1145,7 +1147,7 @@ function render() {
       ]
         .join(" ")
         .toLowerCase()
-        .includes($("#search").value.toLowerCase()),
+        .includes($("#search").value.toLowerCase())),
   );
   visible.sort(
     (a, b) =>
@@ -1317,7 +1319,7 @@ async function read(m) {
     id: m.id,
     valid: m.valid,
   });
-  if (!m.read && prefs.autoRead) await flag(m, true);
+  if (!m.read && prefs.autoRead) await flag(m, true).catch(()=>notice("已打开本地缓存，未能同步已读状态"));
 }
 $("#write").onclick = () => compose();
 $("#goBack").onclick = () => start();
@@ -1332,7 +1334,7 @@ function compose(m) {
     Object.assign(document.createElement("span"), { textContent: "发件人" }),
   );
   if(email!==demo)$("#from span").insertAdjacentHTML("afterend",accountIcon(email))
-  if (email === combined || !email)
+  if (email === combined || !email || archiveOpen)
     $("#from").innerHTML =
       '<span>发件人</span><select id="sender" aria-label="发件人"><button type="button"><selectedcontent></selectedcontent></button>' +
       synced()

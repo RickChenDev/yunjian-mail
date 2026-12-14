@@ -33,6 +33,12 @@ partial class MailWindow{
         await Check("(document.querySelector('#add').close(),add('ms'),!!document.querySelector('#desktop'))");
         await Check("(document.querySelector('#add').close(),add('work'),document.querySelector('[name=imap]').value==='imap.exmail.qq.com')");
         await Check("(document.querySelector('#add').close(),true)");
-        File.AppendAllText(log,"PASS loopback IMAP + SMTP, MIME, DPAPI, WebView2, Compose");
+        var row=JObject.Parse("{'id':2,'valid':'42','subject':'测试搜索','date':'2026-12-14T08:00:00Z','read':false}");
+        db.Atomic(()=>PutMail("test","inbox",row,obj));
+        await Check("(window.hit=false,window.mail('search',{q:'测试搜索'}).then(r=>window.hit=r.value.rows.length===1),true)");
+        await Check("window.hit");
+        await Check("(library(),true)");
+        await Check("document.querySelector('#panel').open && (document.querySelector('#panel').close(),true)");
+        File.AppendAllText(log,"PASS encrypted search, sync panel,  loopback IMAP + SMTP, MIME, DPAPI, WebView2, Compose");
     }
 }

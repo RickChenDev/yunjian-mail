@@ -81,7 +81,7 @@ function observeInbox(owner, box, messages) {
   if (fresh.length) call("notifyMail", { owner, items: fresh.reverse() });
 }
 async function pollInboxes(target, uidNext) {
-  if (!alertsEnabled) return;
+  if (archiveOpen) return;
   await Promise.allSettled(
     synced()
       .filter((a) => !target || a.email === target)
@@ -99,16 +99,16 @@ async function pollInboxes(target, uidNext) {
           const list = state.folders.length
             ? state.folders
             : await getFolders(owner, false);
-          if (!alertsEnabled || state !== stores.get(owner)) return;
+          if (archiveOpen || state !== stores.get(owner)) return;
           const box = list[0].id;
           const loading = state.requests.get(pageKey(box, 0));
           if (target && loading) {
             await loading.catch(() => {});
-            if (!alertsEnabled || state !== stores.get(owner)) return;
+            if (archiveOpen || state !== stores.get(owner)) return;
           }
           const previous = state.pages.get(pageKey(box, 0));
           const result = await getPage(owner, box, 0, undefined, true);
-          if (!alertsEnabled || state !== stores.get(owner)) return;
+          if (archiveOpen || state !== stores.get(owner)) return;
           const incoming = unpack(result);
           if (previous && list[0].count != null) {
             const unread = (arr) => arr.filter((m) => !m.read).length;
@@ -161,6 +161,7 @@ async function pollInboxes(target, uidNext) {
   );
 }
 window.onDesktopEvent((action, owner) => {
+  if(action==="sync"){showStatus(owner);return}
   if (action === "liveStatus") {
     liveStatus = owner;
     displayLiveStatus();

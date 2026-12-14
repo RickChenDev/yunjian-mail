@@ -26,13 +26,15 @@ foreach($dep in Get-ChildItem dist/lib -Directory){
  Get-ChildItem $dep.FullName -File|Where-Object Name -Match 'license|notice'|ForEach-Object {Copy-Item $_.FullName "$root/licenses/$($dep.Name)-$($_.Name)"}
 }
 Copy-Item dist/lib/Microsoft.Web.WebView2.*/runtimes/win-x64/native/WebView2Loader.dll $root
-$refs=Get-ChildItem $root/*.dll|Where-Object Name -ne 'WebView2Loader.dll'|ForEach-Object {"/r:$($_.FullName)"}
+Get-Package SQLitePCLRaw.lib.e_sqlcipher 2.1.11 dist/crypto
+Copy-Item dist/crypto/SQLitePCLRaw.lib.e_sqlcipher.2.1.11/runtimes/win-x64/native/e_sqlcipher.dll $root
+$refs=Get-ChildItem $root/*.dll|Where-Object Name -notin 'WebView2Loader.dll','e_sqlcipher.dll'|ForEach-Object {"/r:$($_.FullName)"}
 $csc="dist/tools/Microsoft.Net.Compilers.Toolset.4.8.0/tasks/net472/csc.exe"
 & $csc /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/out:$root/YunjianLite.exe" /r:System.Net.Http.dll /r:System.Security.dll /r:System.Web.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.Linq.dll $refs lite/*.cs
 if($LASTEXITCODE){throw 'Compile failed'}
 Copy-Item lite/*.LICENSE "$root/licenses"
 Copy-Item LICENSE,lite/README.md $root
-Copy-Item index.html,separate.html,separate.js,ui.js,body.js,tree-menu.js,main-menu.js,inbox-alerts.js,attachments.js,style.css,classic.css,service-*.svg,yunjian.png,lite/bridge.js $web
+Copy-Item index.html,separate.html,separate.js,ui.js,body.js,tree-menu.js,main-menu.js,inbox-alerts.js,attachments.js,style.css,classic.css,service-*.svg,yunjian.png,lite/bridge.js,features.js,features.css $web
 $env:LITE_ROOT=$web
 node lite/assets.cjs
 if($LASTEXITCODE){throw 'Asset build failed'}

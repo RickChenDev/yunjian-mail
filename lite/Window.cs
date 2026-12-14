@@ -16,7 +16,7 @@ using Newtonsoft.Json.Linq;
 
 partial class MailWindow : Form {
     static readonly string Base=AppDomain.CurrentDomain.BaseDirectory;
-    static readonly bool Test=Environment.GetCommandLineArgs().Contains("--demo-test");
+    static readonly bool Test=Environment.GetCommandLineArgs().Contains("--bench")||Environment.GetCommandLineArgs().Contains("--demo-test");
     static readonly string Data=Test?Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString()):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"YunjianLite");
     static readonly string Vault=Path.Combine(Data,"accounts.dat");
     const string Origin="https://app.yunjian.invalid/";
@@ -30,7 +30,7 @@ partial class MailWindow : Form {
         if(File.Exists(path))File.Replace(path+".tmp",path,null);else File.Move(path+".tmp",path);
     }
     static byte[] LoadFile(string path)=>ProtectedData.Unprotect(File.ReadAllBytes(path),null,DataProtectionScope.CurrentUser);
-    static void Save()=>Store(Vault,Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(accounts)));
+    static void Save(){if(Audit)return;Store(Vault,Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(accounts)));}
     static string Key(JObject a)=> (a["provider"]?.ToString()=="ms"?"Outlook · ":"")+(string)a["email"];
     static object Info()=>new {client=true,accounts=accounts.Select(a=>new{email=Key(a),address=(string)a["email"],provider=(string)a["provider"],ms=a["provider"]?.ToString()=="ms",annotations=a["annotations"]??new JObject(),preview=a["preview"]}).ToArray()};
     WebView2 browser=new WebView2{Dock=DockStyle.Fill};
@@ -45,14 +45,17 @@ partial class MailWindow : Form {
         Application.EnableVisualStyles();
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
         Directory.CreateDirectory(Data);
+        if(Audit||Bench){Probe();return;}
         using var mutex=new System.Threading.Mutex(true,Test?Guid.NewGuid().ToString():"Local\\YunjianLiteMail",out var first);
         if(!first){System.Threading.EventWaitHandle.TryOpenExisting("Local\\YunjianLiteOpen",out var handle);handle?.Set();return;}
         try{
             if(File.Exists(Vault))accounts=JsonConvert.DeserializeObject<List<JObject>>(Encoding.UTF8.GetString(LoadFile(Vault)),new JsonSerializerSettings{DateParseHandling=DateParseHandling.None});
+            InitStore();
             main=new MailWindow(null);
             using var wake=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,Test?null:"Local\\YunjianLiteOpen");
             System.Threading.ThreadPool.RegisterWaitForSingleObject(wake,(s,b)=>main.BeginInvoke((Action)main.Restore),null,-1,false);
             Application.Run(main);
+            db.Dispose();
         }catch(Exception e){if(Test)throw;MessageBox.Show(e.Message,"云笺轻量版");}
     }
     public MailWindow(JObject content){
@@ -70,8 +73,9 @@ partial class MailWindow : Form {
             tray.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)Restore();};
             tray.BalloonTipClicked+=(s,e)=>{Restore();Event("open");};
             timer.Tick+=(s,e)=>Event("poll");
+            clock.Tick+=(s,e)=>Schedule();clock.Start();
             FormClosing+=(s,e)=>{if(!quit&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}};
-            FormClosed+=(s,e)=>{timer.Dispose();tray.Dispose();};
+            FormClosed+=(s,e)=>{syncing?.Cancel();idle?.Cancel();clock.Dispose();timer.Dispose();tray.Dispose();};
         }
         Shown+=async(s,e)=>{
             try{

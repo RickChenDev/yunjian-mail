@@ -1,4 +1,4 @@
-# 云笺邮箱 1.0.1 · Windows x64 轻量版
+# 云笺邮箱 1.1.0 · Windows x64 轻量版
 
 完整解压压缩包，双击 YunjianLite.exe。请保留旁边的 DLL、ui 和 licenses 目录。运行需要系统已有 Microsoft Edge WebView2 Runtime 与 .NET Framework 4.8。程序不打包浏览器、Node.js 或翻译模型，也不在启动时下载它们。当前可执行文件未签名。
 
@@ -19,3 +19,7 @@
 关闭窗口会收起到系统托盘。通过主菜单「退出」或右键托盘图标退出。桌面通知由 Windows 控制。支持 IDLE 的 IMAP 邮箱可以实时监听，Outlook 按间隔检查。
 
 更多说明、版本下载与反馈见 https://github.com/cyd142526/yunjian-mail 。反馈时不要提交邮件、配置文件或凭据。
+
+## 1.1.0 加密邮件库与全局搜索
+
+打开「同步中心」查看进度、暂停、继续或迁移邮件库，点击「筛选」跨文件夹查找历史邮件。默认使用 E:\YunjianMail，无 E 盘时保存在本地用户目录。全量正文同步与附件缓存分开，关通知仍可收取。IMAP 对账 UID 与标志，只取新正文。Outlook 使用增量链接。

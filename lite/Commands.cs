@@ -18,6 +18,7 @@ partial class MailWindow{
             }else if(op!="external")throw new Exception("无效操作");
         }
         const string reg=@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run";
+        if(new[]{"search","library","pause","resume","purge","relocate","reindex"}.Contains(op))return await Library(op,p);
         switch(op){
           case "info":return Info();
           case "startupState":return Registry.GetValue(reg,"YunjianLite",null)!=null;
@@ -26,12 +27,12 @@ partial class MailWindow{
             else using(var k=Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run",true))k?.DeleteValue("YunjianLite",false);
             return (bool)p["enabled"];
           case "notificationSettings":
-            timer.Interval=Math.Max(1,(int)p["minutes"])*60000;timer.Enabled=(bool)p["enabled"];
+            timer.Interval=Math.Max(1,(int)p["minutes"])*60000;timer.Enabled=true;
             SyncIdle(timer.Enabled&&(bool)p["realtime"]);return true;
           case "testNotification":case "notifyMail":
             var items=p["items"] as JArray;
             tray.ShowBalloonTip(6000,"云笺邮箱",items==null?"这是一条测试通知":items.Count==1&&items[0]["sender"]!=null?items[0]["sender"]+" · "+items[0]["subject"]:"收到 "+items.Count+" 封邮件",ToolTipIcon.Info);return null;
-          case "version":return new{current="1.0.1 Lite",online=false};
+          case "version":return new{current="1.1.0 Lite",online=false};
           case "checkVersion":Open("https://github.com/cyd142526/yunjian-mail/releases");return null;
           case "external":if(MessageBox.Show(this,(string)p["url"],"确认在浏览器打开链接？",MessageBoxButtons.YesNo)==DialogResult.Yes)Open((string)p["url"]);return null;
           case "exmailSite":Open("https://exmail.qq.com/");return null;
@@ -61,18 +62,16 @@ partial class MailWindow{
                 added["annotations"]=accounts[old]["annotations"]??new JObject();
                 accounts[old]=added;
             }
-            Save();SyncIdle(live);Restore();return Info();
+            Save();syncing?.Cancel();due=DateTime.MinValue;SyncIdle(live);Restore();return Info();
           }
         }
         var a=accounts.FirstOrDefault(x=>Key(x)==(string)p["email"])??throw new Exception("请先添加邮箱");
         switch(op){
-          case "remove":accounts.Remove(a);Save();SyncIdle(live);return Info();
+          case "remove":syncing?.Cancel();await running;Forget(Key(a));accounts.Remove(a);Save();SyncIdle(live);return Info();
           case "preview":a["preview"]=new JObject{{"folders",p["folders"]},{"result",p["result"]}};Save();return null;
-          case "annotate":a["annotations"]??=new JObject();a["annotations"][(string)p["key"]]=p["value"];Save();return null;
+          case "annotate":a["annotations"]??=new JObject();a["annotations"][(string)p["key"]]=p["value"];var parts=JArray.Parse((string)p["key"]);db.Rows("UPDATE mail SET summary=json_set(summary,'$.tag',?) WHERE k=?",p["value"]?["tag"],Identity(Key(a),(string)parts[0],parts[1],parts[2]));Save();return null;
           case "updateCredential":var b=(JObject)a.DeepClone();b["pass"]=p["password"];await Imap(b,"verify",p);a["pass"]=b["pass"];Save();SyncIdle(live);return true;
         }
-        var result=(string)a["provider"]=="ms"?await Graph(a,op,p):await Imap(a,op,p);
-        if(result is byte[] raw)return FileAction(op,p,raw);
-        return result;
+        return await Cached(a,op,p);
     }
 }

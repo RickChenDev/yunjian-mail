@@ -10,12 +10,13 @@
     <link rel="stylesheet" href="style.css" />
     <script defer src="attachments.js"></script>
     <script defer src="body.js"></script>
-    <script defer src="ui.js"></script>
+    <script defer src="features.js"></script><script defer src="ui.js"></script>
     <script defer src="main-menu.js"></script>
     <script defer src="inbox-alerts.js"></script>
     <script defer src="tree-menu.js"></script>
     <link rel="stylesheet" href="classic.css" />
     <script src="bridge.js"></script>
+    <link rel="stylesheet" href="features.css">
   </head>
   <body>
     <div id="windowbar">✉　云笺邮箱</div>
@@ -30,8 +31,8 @@
       <button id="workchat" title="打开本机企业微信">
         <i data-i="messages-square"></i>企业微信
       </button>
-      <div id="actions">
-        <input type="search" id="search" placeholder="搜索本页邮件" />
+      <button id="library">同步中心</button><button id="advanced">筛选</button><div id="actions">
+        <input type="search" id="search" placeholder="搜索所有邮件" />
       </div>
       <button id="addmore" title="添加邮箱">
         <i data-i="plus"></i>添加邮箱
@@ -97,7 +98,7 @@
         <article></article>
         <section id="history" hidden></section>
       </section>
-    </main>
+    </main><div id="statusLine">邮件库准备中</div><dialog id="panel"></dialog>
     <dialog id="tools"></dialog>
     <dialog id="add"></dialog>
     <dialog id="settings"></dialog>
