@@ -370,7 +370,8 @@ async function showProfile(person) {
     call("plans"),
   ]);
   if (!loading.isConnected || !d.open) return;
-  const { totals, recent, fields } = profile;
+  const { totals, evidence, fields } = profile;
+  const recent = evidence.slice(0, 12);
   const saved = writer.contacts.find(
     (x) => x.address.toLowerCase() === address,
   );
@@ -418,6 +419,7 @@ async function showProfile(person) {
     (fields.notes
       ? '<p class="profileNotes">' + h(fields.notes) + "</p>"
       : "") +
+    '<div id="profileInsights"></div><details class="profileNumbers"><summary>往来统计</summary>' +
     stats +
     "<p>首次往来　" +
     date(dates.length ? Math.min(...dates) : 0) +
@@ -437,6 +439,7 @@ async function showProfile(person) {
           "</small></div>",
       )
       .join("") +
+    "</details>" +
     (related.length
       ? "<h4>关联日程与待办</h4>" +
         related
@@ -470,6 +473,7 @@ async function showProfile(person) {
       )
       .join("") || "<p>还没有同步到该联系人的往来邮件。</p>") +
     "</section>";
+  renderInsights({address, name, fields, evidence, person});
   const badge = $("#personProfile .personHead b");
   badge.textContent = Array.from(name)[0]?.toUpperCase() || "?";
   applyTone(badge, mailTone(domain, false));
@@ -497,6 +501,10 @@ async function showProfile(person) {
           ["alias", "显示名称"],
           ["company", "公司"],
           ["position", "职位"],
+          ["phone", "联系电话"],
+          ["relationship", "业务关系"],
+          ["business", "业务重点"],
+          ["next", "下一步跟进"],
         ]
           .map(
             ([k, n]) =>
@@ -513,6 +521,7 @@ async function showProfile(person) {
         h(fields.notes) +
         '</textarea></label><button class="primary">保存</button></form>',
     );
+    panelBack(() => showProfile(person));
     $("#profileForm").onsubmit = async (e) => {
       e.preventDefault();
       await call("profile", {

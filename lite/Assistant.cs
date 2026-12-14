@@ -27,6 +27,7 @@ partial class MailWindow{
         {"todo","提取具体行动、负责人和截止日。没有的信息写未说明。"},
         {"risk","解释可能的钓鱼、冒充、付款和链接风险。不要访问链接，提醒用户通过独立渠道确认。"},
         {"attachment","用简体中文概括选定附件文字。列出关键数据和风险。"},
+        {"profile","根据往来邮件制作中文工作简报。只返回 JSON 数组，每项为 {类别:字符串,内容:字符串,来源:整数}，键名必须加双引号。类别限身份线索、业务关系、项目进展、待确认事项、跟进建议。每项引用一封能直接支持结论的邮件编号。说明谁在等谁、产品或订单、具体日期。以最新进展为准，标明推测，不推测私人属性，不编造截止日。不足则省略，最多八项，每项不超过100字。"},
         {"query","只返回 JSON 对象，不要代码块。允许 q 关键词、sender 发件人、days 最近天数整数、attached 布尔、unread 布尔。未知字段省略。"}
     };
     static Uri Endpoint(JObject cfg){
@@ -40,7 +41,7 @@ partial class MailWindow{
     static bool Allowed(JObject cfg,string owner,string feature){
         return (bool?)cfg["enabled"]==true&&(bool?)cfg["grants"]?[owner]?[feature]==true&&accounts.Any(a=>Key(a)==owner);
     }
-    static async Task<string> Ask(string kind,string text,string owner,bool automatic){
+    static async Task<string> Ask(string kind,string text,string owner,bool automatic,bool cachedOnly=false){
         var cfg=AIConfig();
         if(!prompts.ContainsKey(kind)||(bool?)cfg["enabled"]!=true||automatic&&!Allowed(cfg,owner,kind))throw new Exception("请先在 AI 设置中启用并授权");
         var uri=Endpoint(cfg);
@@ -49,6 +50,7 @@ partial class MailWindow{
         var cache="response:"+Hash(Pack(new{owner,uri,model=cfg["model"],kind,text}));
         var answer=db.Get(cache);
         if(kind!="test"&&answer!=null)return answer;
+        if(cachedOnly)return "";
         var usageKey="usage:"+Day;
         var usage=Obj(db.Get(usageKey))??JObject.FromObject(new{calls=0,tokens=0});
         int cost=text.Length*3+2300;
@@ -72,6 +74,7 @@ partial class MailWindow{
                 if(!result.IsSuccessStatusCode)throw new Exception("AI 服务返回 "+(int)result.StatusCode);
                 response=JObject.Parse(await result.Content.ReadAsStringAsync());
             }
+            if(Test && kind=="profile")response["choices"][0]["message"]["content"]="[{\"类别\":\"项目进展\",\"内容\":\"测试进展\",\"来源\":1}]";
             if(version!=revision)throw new Exception("授权已变化，结果已丢弃");
             answer=(string)response["choices"]?[0]?["message"]?["content"];
             if(string.IsNullOrWhiteSpace(answer))throw new Exception("AI 接口未返回有效文字");
@@ -109,6 +112,16 @@ partial class MailWindow{
         }
         if(op=="aiClear"){db.Rows("DELETE FROM kv WHERE k LIKE 'response:%' OR k LIKE 'aiResult:%' OR k LIKE 'aiLog:%'");return true;}
         if(op=="aiResults")return db.Rows("SELECT v FROM kv WHERE k LIKE 'aiResult:%' ORDER BY rowid DESC LIMIT 100").Select(Obj).ToArray();
+        if((string)p["kind"]=="profile"){
+            var cfg=AIConfig();
+            if((string)cfg["endpoint"]!=(string)p["endpoint"]||(string)cfg["model"]!=(string)p["model"])
+                throw new Exception("AI 接口已变更，请重新预览");
+            var owner=(string)p["email"];
+            if(!Test&&!accounts.Any(a=>Key(a)==owner))throw new Exception("请选择已连接的账号");
+            bool lookup=(bool?)p["cachedOnly"]==true;
+            if(!lookup&&(bool?)p["confirmed"]!=true)throw new Exception("请确认本次画像分析");
+            return await Ask("profile",(string)p["input"],owner,false,lookup);
+        }
         return await Ask((string)p["kind"],(string)p["input"],(string)p["email"],false);
     }
     bool aiBusy;

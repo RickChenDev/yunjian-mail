@@ -507,3 +507,27 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
   #letter #from img {width:16px;height:16px;flex:none}
   #letter #from .senderChip {max-width:calc(100% - 64px)}
 }
+
+@media screen {
+  #panel:has(#personProfile) {width:min(740px,94vw)}
+  #profileInsights {line-height:1.6}
+  #profileInsights .profileOverview {
+    background:var(--pane);border:1px solid var(--rule);border-radius:10px;
+    padding:12px 15px;margin:10px 0;
+  }
+  #profileInsights .profileOverview strong {font-size:15px}
+  #profileInsights p {margin:6px 0}
+  #profileInsights .profileLine {display:flex;align-items:center;gap:8px;justify-content:space-between}
+  #profileInsights .profileLine > div {flex:1;min-width:0}
+  #profileInsights .profileLine button {flex:none}
+  #profileInsights .followLine {padding:9px 0;border-bottom:1px solid var(--rule)}
+  #profileInsights .sourceLink {border:0;background:transparent;color:var(--accent);padding:1px 4px;min-height:24px}
+  #profileInsights .sourceLink:hover {text-decoration:underline}
+  #profileInsights .profileTopics {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+  #profileInsights .profileTopics button {border-radius:14px;background:var(--choice);padding:3px 10px}
+  #personProfile summary {padding:10px 0;color:var(--accent);font-weight:600;cursor:pointer;border-bottom:1px solid var(--rule)}
+  #profileAnalysis:not(:empty) {padding:12px 0;border-bottom:1px solid var(--rule)}
+  #profileAnalysis textarea {display:block;width:100%;margin:10px 0;resize:vertical}
+  #profileAnalysis select {max-width:70%}
+  #personProfile #profileAI {color:var(--accent);font-weight:600}
+}

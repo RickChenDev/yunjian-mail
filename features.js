@@ -1540,6 +1540,7 @@ const aiNames = {
   summary: "摘要",
   category: "分类",
   daily: "日报",
+  profile: "联系人画像",
   reply: "起草回复",
   translate: "双语翻译",
   polish: "润色",

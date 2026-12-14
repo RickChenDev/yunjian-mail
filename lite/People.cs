@@ -53,7 +53,7 @@ partial class MailWindow {
         var key="person:"+address;
         if(p["fields"] is JObject values){
             var data=new JObject();
-            foreach(var field in new[]{"company","position","notes","alias"}){
+            foreach(var field in new[]{"company","position","notes","alias","phone","relationship","business","next"}){
                 var value=((string)values[field]??"").Trim();
                 if(value.Length>2000)throw new ArgumentException("请缩短备注");
                 if(value!="")data[field]=value;
@@ -65,7 +65,10 @@ partial class MailWindow {
         const string join=" FROM people p JOIN mail m ON m.rowid=p.mid WHERE p.address=? ";
         var totals=store.Rows(@"SELECT json_object('owner',owner,'received',sum(1-outgoing),'sent',sum(outgoing),
           'attached',sum(files<>''),'first',min(nullif(stamp,0)),'last',max(stamp))"+join+"GROUP BY owner ORDER BY max(stamp) DESC",address).Select(Obj).ToArray();
-        var recent=store.Rows(@"SELECT json_object('row',json(summary),'outgoing',outgoing,'files',substr(files,1,300))"+join+"ORDER BY stamp DESC,m.rowid DESC LIMIT 12",address).Select(Obj).ToArray();
-        return new{totals,recent,fields=Obj(store.Get(key))??new JObject()};
+        // Bound the working set and omit attachments and raw HTML from the renderer.
+        var evidence=store.Rows(@"SELECT json_object('row',json(summary),'outgoing',outgoing,'files',substr(files,1,300),
+            'recipients',json_extract(body,'$.recipients'),'stamp',stamp,'excerpt',substr(plain,1,1800),'tail',CASE WHEN length(plain)>1800 THEN substr(plain,-500) ELSE '' END)"
+            +join+"ORDER BY stamp DESC,m.rowid DESC LIMIT 120",address).Select(Obj).ToArray();
+        return new{totals,evidence,fields=Obj(store.Get(key))??new JObject()};
     }
 }
