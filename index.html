@@ -31,7 +31,7 @@
       <button id="workchat" title="打开本机企业微信">
         <i data-i="messages-square"></i>企业微信
       </button>
-      <button id="library">同步中心</button><button id="advanced">筛选</button><div id="actions">
+      <button id="outbox">发件箱</button><button id="library">同步中心</button><button id="advanced">筛选</button><div id="actions">
         <input type="search" id="search" placeholder="搜索所有邮件" />
       </div>
       <button id="addmore" title="添加邮箱">
@@ -115,13 +115,16 @@
         <div id="from"></div>
         <label class="composeField"
           ><span>收件人</span
-          ><input required name="to" placeholder="多个地址用逗号隔开"
+          ><input list="contacts" required name="to" placeholder="多个地址用逗号隔开"
         /></label>
+        <label class="composeField"><span>抄送</span><input list="contacts" name="cc"></label>
+        <label class="composeField"><span>密送</span><input list="contacts" name="bcc"></label>
+        <datalist id="contacts"></datalist>
         <label class="composeField"
           ><span>主题</span><input name="subject" placeholder="邮件主题"
         /></label>
         <div id="files"></div>
-        <textarea
+        <div id="format" class="chipbar"></div><div id="editor" contenteditable="true" role="textbox" aria-label="富文本正文"></div><div id="signature"></div><div id="draftHint"></div><textarea hidden
           aria-label="邮件正文"
           name="body"
           placeholder="写下正文…"

@@ -8,3 +8,14 @@ body:not(.separate){grid-template-rows:0 42px minmax(0,1fr) 22px}
 #panel button:hover:not(.primary){background:#cee4ff}
 #toolbar #search{min-width:110px;width:clamp(110px,16vw,300px)}
 @media(max-width:1150px){#toolbar{gap:0}#toolbar button{padding-inline:4px}#workchat{display:none}}
+
+#compose{width:min(910px,96vw);max-height:94vh;overflow-y:auto}
+#letter #editor{min-height:150px;height:30vh;padding:15px;overflow:auto;background:white;white-space:pre-wrap;font:15px/1.6 Arial,"Microsoft YaHei"}
+#editor img,#signature img{max-width:100%}#editor table{width:95%}
+#signature,#draftHint{padding:6px 15px;color:#51738c}#draftHint{background:#eff5fc}
+#format{padding:4px 10px;margin:0;border-bottom:1px solid #cbdcea;gap:4px}
+#format button,#format select,#letter .bar select,#when{font-size:12px;padding:3px 6px;width:auto}
+#ink{width:30px;height:24px;padding:0}#format button:hover{background:#cde4fa}
+#letter .bar{flex-wrap:wrap}.inlineReply{padding:10px}.inlineReply input{flex:1}
+#undo{position:fixed;bottom:32px;left:45%;background:#244666;color:white;padding:9px 14px;z-index:1000}
+#undo button{display:inline;color:#fff;text-decoration:underline}

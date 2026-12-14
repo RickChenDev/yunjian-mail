@@ -73,7 +73,7 @@ partial class MailWindow : Form {
             tray.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)Restore();};
             tray.BalloonTipClicked+=(s,e)=>{Restore();Event("open");};
             timer.Tick+=(s,e)=>Event("poll");
-            clock.Tick+=(s,e)=>Schedule();clock.Start();
+            Recover();clock.Tick+=(s,e)=>{Schedule();_=Dispatch();};clock.Start();
             FormClosing+=(s,e)=>{if(!quit&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}};
             FormClosed+=(s,e)=>{syncing?.Cancel();idle?.Cancel();clock.Dispose();timer.Dispose();tray.Dispose();};
         }

@@ -18,6 +18,7 @@ partial class MailWindow{
             }else if(op!="external")throw new Exception("无效操作");
         }
         const string reg=@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run";
+        if(new[]{"draftSave","draftOpen","draftDelete","queueCancel","outbox","enqueue","writerRead","writerSave","contacts","addFiles"}.Contains(op))return Outbox(op,p);
         if(new[]{"search","library","pause","resume","purge","relocate","reindex"}.Contains(op))return await Library(op,p);
         switch(op){
           case "info":return Info();
@@ -32,7 +33,7 @@ partial class MailWindow{
           case "testNotification":case "notifyMail":
             var items=p["items"] as JArray;
             tray.ShowBalloonTip(6000,"云笺邮箱",items==null?"这是一条测试通知":items.Count==1&&items[0]["sender"]!=null?items[0]["sender"]+" · "+items[0]["subject"]:"收到 "+items.Count+" 封邮件",ToolTipIcon.Info);return null;
-          case "version":return new{current="1.1.0 Lite",online=false};
+          case "version":return new{current="1.2.0 Lite",online=false};
           case "checkVersion":Open("https://github.com/cyd142526/yunjian-mail/releases");return null;
           case "external":if(MessageBox.Show(this,(string)p["url"],"确认在浏览器打开链接？",MessageBoxButtons.YesNo)==DialogResult.Yes)Open((string)p["url"]);return null;
           case "exmailSite":Open("https://exmail.qq.com/");return null;

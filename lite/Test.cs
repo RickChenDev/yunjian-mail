@@ -22,7 +22,16 @@ partial class MailWindow{
         await Check("!!document.querySelector('#mailBody') && !document.querySelector('#translate')");
         using(var picture=File.Create(Path.Combine(Base,"../reader-lite.png")))await Web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,picture);
         await Check("(document.querySelector('#write').click(),document.querySelector('#compose').open)");
+        await Check("!!document.querySelector('#editor') && !!document.querySelector('#delay')");
         var p=new JObject{{"subject","Test"},{"to",new JArray("demo@example.org")},{"files",new JArray()},{"text","Hello"}};
+        p["html"]="<b>Hello</b>";p["cc"]=new JArray("copy@example.org");p["bcc"]=new JArray("private@example.org");
+        p["draft"]="fixture";p["email"]="demo@example.com";p["time"]=Now+30000;
+        accounts.Add(new JObject{{"email","demo@example.com"}});
+        Outbox("draftSave",p);Outbox("enqueue",p);
+        if(db.Get("draft:fixture")!=null||db.Get("queue:fixture")==null)throw new Exception("enqueue");
+        Outbox("queueCancel",p);
+        if(db.Get("draft:fixture")==null||db.Get("queue:fixture")!=null)throw new Exception("cancel");
+        accounts.Clear();
         using var msg=Compose(new JObject{{"email","sample@example.com"}},p);
         using var s=new MemoryStream();msg.WriteTo(s);Store(Vault,s.ToArray());
         var obj=JObject.FromObject(FileAction("read",p,LoadFile(Vault)));
@@ -39,6 +48,6 @@ partial class MailWindow{
         await Check("window.hit");
         await Check("(library(),true)");
         await Check("document.querySelector('#panel').open && (document.querySelector('#panel').close(),true)");
-        File.AppendAllText(log,"PASS encrypted search, sync panel,  loopback IMAP + SMTP, MIME, DPAPI, WebView2, Compose");
+        File.AppendAllText(log,"PASS drafts, scheduled send cancellation, encrypted search, sync panel,  loopback IMAP + SMTP, MIME, DPAPI, WebView2, Compose");
     }
 }

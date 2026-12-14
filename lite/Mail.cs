@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using System.Linq;
 using System.Windows.Forms;
 using System.Threading;
@@ -78,9 +79,17 @@ partial class MailWindow {
         var m=new MimeMessage{Subject=(string)p["subject"]};
         m.From.Add(MailboxAddress.Parse((string)a["email"]));
         foreach(var address in p["to"])m.To.Add(MailboxAddress.Parse((string)address));
-        var body=new BodyBuilder{TextBody=(string)p["text"]};
+        foreach(var address in p["cc"]??new JArray())m.Cc.Add(MailboxAddress.Parse((string)address));
+        foreach(var address in p["bcc"]??new JArray())m.Bcc.Add(MailboxAddress.Parse((string)address));
+        var body=new BodyBuilder{TextBody=(string)p["text"],HtmlBody=(string)p["html"]};
         int total=0;
-        foreach(string id in p["files"]){
+        if(p["parts"] is JArray parts){
+            foreach(var part in parts){
+                byte[] b=Convert.FromBase64String((string)part["content"]);
+                total+=b.Length;body.Attachments.Add((string)part["name"],b);
+            }
+            if(total+Encoding.UTF8.GetByteCount(body.HtmlBody??"")>((string)a["provider"]=="ms"?2500000:20000000))throw new Exception("邮件大小超过限制");
+        }else foreach(string id in p["files"]){
             if((total+=picks[id].Length)>((string)a["provider"]=="ms"?2500000:20000000))throw new Exception("附件总量超限");
             body.Attachments.Add(names[id],picks[id]);
         }

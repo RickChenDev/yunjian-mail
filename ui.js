@@ -1311,6 +1311,7 @@ async function read(m) {
     '<div id="mailBody" class="bodytext"></div></div>';
   el.scrollTop = 0;
   wireReader(m, content, owner, box);
+  inlineReply(m,content,owner);
   if (document.body.dataset.layout === "list") perform("popup");
 
   attachFiles(content.files, {
@@ -1352,12 +1353,14 @@ function compose(m) {
   form.elements.subject.value = m ? "Re: " + (m.subject || "") : "";
   $("#send").disabled = $("#pick").disabled = email === demo;
   $("#compose").showModal();
+  beginLetter();
 }
 $("#pick").onclick = async () => {
   files.push(...(await call("pick", { email: $("#sender")?.value || email })));
   drawFiles();
 };
 function drawFiles() {
+  markDraft();
   $("#files").innerHTML = files
     .map((f) => '<button type="button">' + h(f.name) + " ×</button>")
     .join("");
@@ -1369,34 +1372,7 @@ function drawFiles() {
       }),
   );
 }
-$("#compose").addEventListener("close", () => call("clear"));
-$("#letter").onsubmit = async (e) => {
-  e.preventDefault();
-  const sender = $("#sender")?.value || email;
-  const f = e.target.elements,
-    to = f.to.value.split(/[,，;；\s]+/).filter(Boolean);
-  if (
-    email === demo ||
-    !confirm("从 " + sender + " 发送给 " + to.join(", ") + "？")
-  )
-    return;
-  $("#send").disabled = true;
-  try {
-    const msg = await call("send", {
-      email: sender,
-      to,
-      subject: f.subject.value,
-      text: f.body.value,
-      files: files.map((x) => x.id),
-    });
-    const state = stores.get(sender);
-    if (state) for (const item of state.pages.values()) item.time = 0;
-    $("#compose").close();
-    notice(msg || "邮件已提交发送");
-  } finally {
-    $("#send").disabled = false;
-  }
-};
+$("#letter").onsubmit = submitLetter;
 function start() {
   if (synced().length) return openBox(combined);
 
