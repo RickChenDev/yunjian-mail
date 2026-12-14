@@ -408,7 +408,7 @@ function menuItems() {
       action("查看本地邮件", () => importLocal("list")),
     ]),
     group("工具", [
-      action("搜索本页邮件", () => $("#search").focus(), undefined, !email),
+      action("搜索邮件", () => $("#search").focus(), undefined, !email),
       action(
         "导出当前邮件…",
         () => perform("export"),
@@ -431,7 +431,7 @@ function menuItems() {
       action("快捷键", () =>
         tools(
           "快捷键",
-          '<div class="preview">Ctrl + K　快速命令<br>Ctrl + Alt + M　唤出云笺<br>Ctrl + R　回复 · Ctrl + Shift + F　转发<br>Ctrl + N　写邮件<br>Ctrl + F　搜索本页邮件<br>F5　收取邮件<br>Alt + M　主菜单<br>Esc　关闭菜单或弹窗</div>',
+          '<div class="preview">Ctrl + K　快速命令<br>Ctrl + Alt + M　唤出云笺<br>Ctrl + R　回复 · Ctrl + Shift + F　转发<br>Ctrl + N　写邮件<br>Ctrl + F　搜索邮件<br>F5　收取邮件<br>Alt + M　主菜单<br>Esc　关闭菜单或弹窗</div>',
         ),
       ),
       action("体验示例邮箱", () => openBox(demo)),

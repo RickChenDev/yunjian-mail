@@ -43,6 +43,7 @@
       <button id="addmore" title="添加邮箱">
         <i data-i="plus"></i>添加邮箱
       </button>
+      <button id="moreTools" popovertarget="extraTools" hidden>更多 ▾</button>
       <button id="commands" title="快速命令 (Ctrl+K)"><i data-i="command"></i>命令</button>
       <button
         id="appMenuButton"
@@ -54,6 +55,7 @@
         <i data-i="list"></i>
       </button>
     </header>
+    <div id="extraTools" popover></div>
     <div id="appMenu" popover="auto">
       <div id="menuMain" role="menu"></div>
       <div id="menuSub" role="menu" hidden></div>
@@ -97,7 +99,7 @@
       <section id="desk" hidden>
         <div id="column">
           <div id="sortbar">
-            <b id="title">邮件</b><button id="sort">日期 ↓</button>
+            <b id="title">邮件</b><button id="clearView" hidden>返回列表</button><button id="sort" title="按日期排列本页邮件">日期 ↓</button>
           </div>
           <div id="batch" hidden></div><div id="rows"></div>
           <div id="pages">
@@ -108,7 +110,7 @@
         <article></article>
         <section id="history" hidden></section>
       </section>
-    </main><div id="statusLine">邮件库准备中</div><dialog id="panel"></dialog>
+    </main><button id="statusLine" title="打开同步中心">邮件库准备中</button><dialog id="panel"></dialog>
     <dialog id="tools"></dialog>
     <dialog id="add"></dialog>
     <dialog id="settings"></dialog>

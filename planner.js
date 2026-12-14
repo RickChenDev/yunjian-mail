@@ -40,7 +40,8 @@ async function openLinked(row) {
       box: row.box,
     };
   $("#panel").close();
-  if (email !== row.source) await openBox(row.source, row.box);
+  if (email !== row.source || folder !== row.box || archiveOpen || filter)
+    await openBox(row.source, row.box);
   if (email === row.source) await read(row, true);
 }
 const addMinutes = (n) => Math.ceil((Date.now() + n * 60000) / 60000) * 60000;
@@ -266,19 +267,26 @@ function editPlan(item, day = localDay(Date.now()), back) {
   );
   const form = $("#planEdit");
   form.elements.lead.value = String(item.lead ?? -1);
-  if (!todo)
-    form.elements.start.onchange = () => {
-      if (form.elements.start.value)
-        form.elements.end.value = localMinute(
-          +new Date(form.elements.start.value) + 3600000,
-        );
+  panelBack(back);
+  if (!todo) {
+    const { start, end } = form.elements;
+    let duration = 3600000;
+    function trackDuration() {
+      const delta = Date.parse(end.value) - Date.parse(start.value);
+      if (delta > 0) duration = delta;
+    }
+    trackDuration();
+    end.onchange = trackDuration;
+    start.onchange = () => {
+      if (start.value) end.value = localMinute(Date.parse(start.value) + duration);
     };
+  }
   form.elements.title.focus();
   if (item.id)
     $("#removePlan").onclick = async () => {
       if (!confirm("删除本机的这条记录？关联邮件将保留。")) return;
       await call("removePlan", { id: item.id });
-      back();
+      if (back) back(); else d.close();
     };
   const id = item.id || crypto.randomUUID();
   form.onsubmit = async (e) => {

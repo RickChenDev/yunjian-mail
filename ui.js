@@ -37,9 +37,11 @@ function accountAddress(owner){return info.accounts.find(a=>a.email===owner)?.ad
 function route(m) {
   return m.source ? { email: m.source, folder: m.box } : {};
 }
+const noticeNode = $("#notice");
 function notice(s) {
-  const el = $("#notice");
-  ($("dialog[open]") || document.body).append(el);
+  const el = noticeNode;
+  const host = document.activeElement?.closest("dialog[open]") || all("dialog[open]").at(-1) || document.body;
+  host.append(el);
   el.hidden = false;
   el.textContent = s;
   clearTimeout(noticeTimer);
@@ -227,7 +229,7 @@ function add(k) {
       data.ip = +data.ip;
       data.sp = +data.sp;
     }
-    const btn = e.submitter,
+    const btn = e.submitter || form.querySelector(".primary"),
       err = $("#err");
     btn.disabled = true;
     err.classList.remove("error");
@@ -442,7 +444,23 @@ function sidebar() {
   toggleTools();
   $("#write").disabled = !email && !synced().length;
 }
+function clearReader() {
+  active = selected = null;
+  $("article").innerHTML = '<div class="blank">' + icon("mail-open") + "选择邮件查看内容</div>";
+}
+function clearList(message) {
+  rows = [];
+  orderedRows = [];
+  selectedSet.clear();
+  $("#batch").hidden = $("#pages").hidden = true;
+  $("#rows").textContent = message;
+  clearReader();
+  toggleTools();
+}
 function home() {
+  clearTimeout(searchTimer);
+  $("#search").value = "";
+  clearList("");
   archiveOpen=false;selectedSet.clear();criteria={};
   filter = "";
   active = null;
@@ -624,15 +642,26 @@ async function getPage(owner, box, index, token, force) {
     return result;
   });
 }
-$("#refresh").onclick = () => openBox(email, folder, true);
-async function openBox(id, keep, force = false) {
-  if (filter) {
-    filter = "";
-    $("#title").textContent = $("#combined").textContent.trim();
-    render();
+let refreshing = false;
+$("#refresh").onclick = async () => {
+  if (refreshing) return;
+  refreshing = true;
+  $("#refresh").disabled = true;
+  $("#refresh").lastChild.textContent = "刷新中…";
+  try {
+    if (archiveOpen) await archivePage(page);
+    else await openBox(email, folder, true);
+  } finally {
+    refreshing = false;
+    $("#refresh").lastChild.textContent = "收取";
+    toggleTools();
   }
+};
+async function openBox(id, keep, force = false) {
+  clearTimeout(searchTimer);
+  if (!id || (id === combined && !synced().length)) return home();
   if (
-    !force &&
+    !force && !archiveOpen && !filter && !$("#search").value &&
     (keep === undefined || keep === folder) &&
     email === id &&
     rows.length &&
@@ -688,7 +717,7 @@ async function openBox(id, keep, force = false) {
       force,
     );
   sidebar();
-  $("#rows").textContent = "正在连接…";
+  clearList("正在连接…");
   try {
     const f = await getFolders(id, force);
     if (n !== epoch) return;
@@ -708,6 +737,8 @@ function paintPage(result, index) {
   render();
 }
 async function load(id, index = 0, force = false) {
+  clearTimeout(searchTimer);
+  $("#batch").hidden = true;
   archiveOpen=false;selectedSet.clear();criteria={};
   filter = "";
   active = null;
@@ -725,9 +756,7 @@ async function load(id, index = 0, force = false) {
       : folders.find((f) => f.id === id).name;
   $("#search").value = "";
   $("#rows").scrollTop = 0;
-  $("article").innerHTML =
-    '<div class="blank">' + icon("mail-open") + "选择邮件查看内容</div>";
-  $("#pages").hidden = true;
+  clearList("正在加载…");
   if (owner === combined) return merge(n, force);
   if (owner === demo) return paintPage(id === 0 ? sample : [], index);
   const state = stores.get(owner),
@@ -825,13 +854,17 @@ function toggleTools() {
   updateHistory();
   const enabled =
     !!active && active.m === selected && !!email && !!$("#mailBody");
-  all("#toolbar [data-do]").forEach((b) => (b.disabled = !enabled));
-  $("#refresh").disabled = !email;
+  all("#toolbar [data-do]").forEach((b) => {
+    b.disabled = selectedSet.size ? b.dataset.do !== "trash" : !enabled;
+    if (b.dataset.do === "trash") b.title = selectedSet.size ? "删除选中的 " + selectedSet.size + " 封邮件" : "删除当前邮件";
+  });
+  $("#clearView").hidden = !(archiveOpen || filter || $("#search").value);
+  $("#refresh").disabled = !email || refreshing;
   all("[data-filter]").forEach((b) => {
     b.disabled = !email && !synced().length;
     b.classList.toggle("active", b.dataset.filter === filter);
   });
-  $("#combined").classList.toggle("active", email === combined && !filter);
+  $("#combined").classList.toggle("active", email === combined && !filter && !archiveOpen);
 }
 function drawStar() {
   if (!$("#pinTitle")) return;
@@ -963,6 +996,14 @@ async function moveMail(ctx, mode) {
     notice("已移到 " + f.name);
   }
 }
+function quotedText(content) {
+  if (content.text?.trim() || !content.html) return content.text || "";
+  const box = document.createElement("template");
+  box.innerHTML = content.html;
+  box.content.querySelectorAll("style,script,head,title").forEach(node => node.remove());
+  box.content.querySelectorAll("p,div,tr,li,br").forEach(node => node.after("\n"));
+  return box.content.textContent.trim();
+}
 async function perform(cmd) {
   if (!active || selected !== active.m || !$("#mailBody")) return;
   const ctx = active,
@@ -977,13 +1018,14 @@ async function perform(cmd) {
     (c.cc ? "\n抄送 " + c.cc : "") +
     "\n" +
     new Date(m.date).toLocaleString();
-  const original =
+  if (cmd === "quick" && $(".inlineReply input")) return $(".inlineReply input").focus();
+  const original = () =>
     "\n\n---------- 原始邮件 ----------\n发件人 " +
     summary +
     "\n主题 " +
     subject +
     "\n\n" +
-    (c.text || "");
+    quotedText(c);
   const reply = c.reply || m.address || "";
   if (["reply", "all", "forward", "attach", "edit", "quick"].includes(cmd)) {
     let attachment;
@@ -1027,17 +1069,20 @@ async function perform(cmd) {
             : "Re: " + subject;
     f.body.value =
       cmd === "edit"
-        ? c.text
+        ? quotedText(c)
         : ["attach", "quick"].includes(cmd)
           ? ""
-          : original;
+          : original();
     if (attachment) {
       files.push(attachment);
       drawFiles();
     }
     if (f.to.value) {
-      f.body.focus();
-      f.body.setSelectionRange(0, 0);
+      queueMicrotask(() => {
+        const editor = $("#editor");
+        editor.focus();
+        getSelection().collapse(editor, 0);
+      });
     } else f.to.focus();
     return;
   }
@@ -1127,7 +1172,7 @@ function openMessageLink(e) {
 document.addEventListener("click", (e) => {
   if (e.target.closest(".bodytext a")) openMessageLink(e);
 });
-all("[data-do]").forEach((b) => (b.onclick = () => perform(b.dataset.do)));
+all("[data-do]").forEach((b) => (b.onclick = () => b.dataset.do === "trash" && selectedSet.size ? bulk(5) : perform(b.dataset.do)));
 $("#sort").onclick = () => {
   ascending = !ascending;
   $("#sort").textContent = ascending ? "日期 ↑" : "日期 ↓";
@@ -1137,7 +1182,13 @@ all("[data-filter]").forEach(
   (b) =>
     (b.onclick = async () => {
       const mode = b.dataset.filter;
-      if (email !== combined && email !== demo) await openBox(combined);
+      clearTimeout(searchTimer);
+      if (filter === mode) return exitView();
+      if (archiveOpen || (email !== combined && email !== demo)) await openBox(combined);
+      $("#search").value = "";
+      selectedSet.clear();
+      if (email !== combined && email !== demo) return;
+      clearReader();
       filter = mode;
       $("#title").textContent = b.textContent.trim();
       toggleTools();
@@ -1145,7 +1196,6 @@ all("[data-filter]").forEach(
     }),
 );
 function render() {
-  toggleTools();
   const visible = rows.filter(
     (m) =>
       (!filter || (filter === "unread" ? !m.read : metadata(m)[filter])) && (archiveOpen ||
@@ -1465,7 +1515,7 @@ function setupDividers(){
  if(middle.hidden)return
  if(bottom){
  const height=desk.clientHeight
- set(middle,"list-height",height*.36,125,height-160,true)
+ set(middle,"list-height",height*.36,200,height-160,true)
  middle.style.cssText="top:"+(top+middle.value-3)+"px;left:"+left.value+"px;right:"+extra+"px"
  }else{
  set(middle,"list-width",clamp(w*.24,265,390),250,room-left.value-290)

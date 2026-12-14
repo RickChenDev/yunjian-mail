@@ -1,0 +1,54 @@
+using System;
+using System.IO;
+using System.Threading.Tasks;
+
+partial class MailWindow {
+    async Task TestInteractions() {
+        var log=Path.Combine(Base,"../interactions.log");
+        File.WriteAllText(log,"");
+        async Task Check(string name,string action,string assertion) {
+            var run=await Web.ExecuteScriptAsync("(()=>{try{"+action+";return true}catch(e){return e.message}})()");
+            if(run!="true")throw new Exception(name+" "+run);
+            await Task.Delay(280);
+            var result=await Web.ExecuteScriptAsync("(()=>{try{return ("+assertion+") && !faults.length || [faults,document.querySelector('#notice')?.textContent]}catch(e){return e.message}})()");
+            File.AppendAllText(log,name+" "+result+"\n");
+            if(result!="true")throw new Exception(name+" "+result);
+        }
+        Width=980;Height=640;
+        await Task.Delay(820);
+        await Check("home reset",@"window.faults=[];
+          addEventListener('error',e=>faults.push(e.message));
+          addEventListener('unhandledrejection',e=>faults.push(String(e.reason)));
+          window.tap=q=>{const el=$(q); if(!el || el.disabled || !el.offsetWidth) throw Error(q+' unavailable'); el.click()};
+          filters();tap('#resetSearch')","!email && !$('#home').hidden");
+        await Check("demo","tap('#demo')","$('.row') && !$('#moreTools').hidden");
+        await Check("overflow","tap('#moreTools')","$('#extraTools button') && $('#toolbar').scrollWidth<=$('#toolbar').clientWidth");
+        await Check("overflow link","all('#extraTools button').find(b=>b.textContent==='添加邮箱').click()","!$('#home').hidden && !orderedRows.length");
+        await Check("read","tap('#demo');tap('.row')","!!active");
+        await Check("html quote","","quotedText({html:'<style>bad</style><p>Hello<br>world</p>'})==='Hello\\nworld'");
+        await Check("reply focus","tap('#toolbar [data-do=reply]')","document.activeElement===$('#editor') && $('#editor').textContent.includes('原始邮件')");
+        await Check("select","$('#compose').close();$('.rowCheck').click()","selectedSet.size===1 && !$('#batch').hidden && $('#toolbar [data-do=reply]').disabled");
+        await Check("delete scope","tap('#toolbar [data-do=trash]')","noticeNode.textContent.includes('示例邮件不能移动')");
+        await Check("cancel","tap('#batch [data-act=\"6\"]')","!selectedSet.size && !$('#toolbar [data-do=reply]').disabled");
+        await Check("filter","tap('[data-filter=unread]')","!active && filter==='unread' && !$('#clearView').hidden");
+        await Check("toggle","tap('[data-filter=unread]')","!filter && orderedRows.length===sample.length");
+        await Check("manager","tap('#organize')","!!$('#accountOptions')");
+        await Check("child","notice('A');tap('#accountOptions');notice('B')","noticeNode.isConnected && !!$('.panelBack')");
+        await Check("back","tap('.panelBack')","!!$('#rules')");
+        await Check("duration",@"editPlan({kind:'event'});const f=$('#planEdit').elements;
+          f.start.value='2026-12-14T08:00';f.end.value='2026-12-14T09:30';f.end.onchange();
+          f.start.value='2026-12-14T11:00';f.start.onchange()","$('#planEdit').elements.end.value==='2026-12-14T12:30'");
+        await Check("fixture",@"$('#panel').close();window.queries=0;
+          window.mail=async(op,p)=>({value:op==='folders'?[{id:1,name:'收件箱'}]:op==='list'?sample:op==='search'?(queries++,sample.slice(0,1)):[]});
+          info.accounts=[{email:'demo@example.invalid',address:'demo@example.invalid'}];resetCache();openBox(combined)","rows.length===sample.length");
+        await Check("enter",@"const input=$('#search');input.value='demo';input.oninput();
+          input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))","archiveOpen && rows.length===1 && queries===1");
+        await Check("same inbox","tap('#combined')","!archiveOpen && !$('#search').value && rows.length===sample.length");
+        await Check("dates","filters();const f=$('#criteria').elements;f.from.value='2026-10-20';f.to.value='2026-10-01';$('#criteria').requestSubmit()","$('#panel').open && noticeNode.textContent.includes('结束日期')");
+        await Check("valid search","$('#criteria').elements.to.value='2026-11-01';$('#criteria').requestSubmit()","archiveOpen && queries===2");
+        await Check("restore conditions","filters()","$('#criteria').elements.to.value==='2026-11-01'");
+        await Check("exit","tap('#resetSearch')","!archiveOpen && !filter && !criteria.before");
+        await Check("cancel debounce","$('#search').value='example';searchInput();home()","!email && !archiveOpen && queries===2");
+        File.AppendAllText(log,"PASS\n");
+    }
+}

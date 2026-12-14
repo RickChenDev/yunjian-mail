@@ -166,15 +166,50 @@ function iconSettings() {
   };
 }
 const commandTools = all(
-  "#toolbar > button:not(#commands,#appMenuButton,#addmore,#write,#refresh)",
+  "#toolbar > button:not(#moreTools,#commands,#appMenuButton,#addmore,#write,#refresh)",
 );
 function toolId(b) {
   return b.id || b.dataset.do;
 }
 let hiddenTools = JSON.parse(localStorage.getItem("hidden-tools") || "[]");
+const extra = $("#extraTools"), moreTools = $("#moreTools");
+const candidates = [...commandTools, $("#addmore")];
+const overflowTools = () => candidates.filter(b =>
+  !b.classList.contains("toolHidden") && getComputedStyle(b).display === "none");
+function fitTools() {
+  const bar = $("#toolbar");
+  for (const b of candidates) b.classList.remove("widthHidden");
+  moreTools.hidden = !overflowTools().length;
+  for (const b of [...candidates].reverse()) {
+    if (bar.scrollWidth <= bar.clientWidth) break;
+    if (!b.offsetWidth) continue;
+    moreTools.hidden = false;
+    b.classList.add("widthHidden");
+  }
+  if (extra.matches(":popover-open")) extra.hidePopover();
+}
+extra.onbeforetoggle = e => {
+  if (e.newState !== "open") return;
+  extra.replaceChildren(...overflowTools().map(source => {
+    const item = document.createElement("button");
+    item.textContent = source.textContent.trim();
+    item.disabled = source.disabled;
+    item.onclick = () => {
+      extra.hidePopover();
+      source.click();
+    };
+    return item;
+  }));
+  const rect = moreTools.getBoundingClientRect();
+  extra.style.right = innerWidth - rect.right + "px";
+  extra.style.top = rect.bottom + 4 + "px";
+};
+new ResizeObserver(fitTools).observe($("#toolbar"));
+new MutationObserver(fitTools).observe($("#actions"), {attributes:true, attributeFilter:["hidden"]});
 function updateToolbar() {
   for (const b of commandTools)
     b.classList.toggle("toolHidden", hiddenTools.includes(toolId(b)));
+  fitTools();
 }
 function customizeTools() {
   const d = panel(

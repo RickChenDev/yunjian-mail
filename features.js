@@ -14,36 +14,67 @@ function panel(title, html) {
   if (!d.open) d.showModal();
   return d;
 }
+function panelBack(back) {
+  if (!back) return;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "panelBack";
+  button.textContent = "‹ 返回";
+  button.onclick = () => back();
+  $("#panel h3").prepend(button);
+}
 function showStatus(s) {
   statusLine =
     s.text + "　" + s.count + " 封" + (s.errors ? "　异常 " + s.errors : "");
   $("#statusLine").textContent = statusLine;
 }
+function exitView() {
+  clearTimeout(searchTimer);
+  $("#search").value = "";
+  criteria = {};
+  if (!email) return home();
+  if (archiveOpen || filter) return openBox(email, folder);
+  render();
+}
+document.getElementById("clearView").onclick = exitView;
 function searchInput() {
   clearTimeout(searchTimer);
-  if (email === demo) return render();
-  searchTimer = setTimeout(() => {
-    if ($("#search").value.trim()) archivePage(0);
-    else if (archiveOpen) {
-      criteria = {};
-      openBox(email, folder, true);
-    }
-  }, 260);
+  if (email === demo) {
+    clearReader();
+    return render();
+  }
+  if (!$("#search").value.trim()) return exitView();
+  $("#clearView").hidden = false;
+  searchTimer = setTimeout(() => archivePage(0), 260);
 }
 async function archivePage(index = 0) {
+  clearTimeout(searchTimer);
   if (!synced().length) return notice("请先添加邮箱以使用全局搜索");
+  const query = $("#search").value, options = criteria;
   if (email === demo || !email) {
     await openBox(combined);
+    if (email !== combined) return;
+    criteria = options;
+    $("#search").value = query;
   }
   const current = ++epoch;
   archiveOpen = true;
   filter = "";
-  active = selected = null;
-  const result = await call("search", {
-    ...criteria,
-    q: $("#search").value.trim(),
-    offset: index * 50,
-  });
+  clearList("正在搜索…");
+  let result;
+  try {
+    result = await call("search", {
+      ...criteria,
+      q: $("#search").value.trim(),
+      offset: index * 50,
+    });
+  } catch (error) {
+    if (current === epoch) {
+      $("#title").textContent = "搜索失败";
+      $("#rows").textContent = error.message;
+    }
+    return;
+  }
   if (current !== epoch) return;
   $("#title").textContent = criteria.contact
     ? "往来 · " + criteria.contact
@@ -88,13 +119,21 @@ function filters() {
         )
         .join(""));
   v.owner.onchange();
+  for (const key of ["box", "sender", "tag"]) v[key].value = criteria[key] || "";
+  for (const key of ["unread", "attached"]) v[key].checked = !!criteria[key];
+  if (criteria.after) v.from.value = localDay(criteria.after * 1000);
+  if (criteria.before) v.to.value = localDay(criteria.before * 1000 - 1);
   $("#resetSearch").onclick = () => {
     d.close();
-    criteria = {};
-    openBox(email, folder, true);
+    exitView();
   };
   f.onsubmit = (e) => {
     e.preventDefault();
+    if (!synced().length) return notice("请先添加邮箱以使用全局搜索");
+    if (v.from.value && v.to.value && v.from.value > v.to.value) {
+      v.to.focus();
+      return notice("结束日期不能早于起始日期");
+    }
     d.close();
     const { q, owner, box, sender, tag, from, to } = Object.fromEntries(
       new FormData(f),
@@ -184,9 +223,13 @@ window.addEventListener("DOMContentLoaded", () => {
   );
   $("#combined").title = "点击查看收件箱，使用筛选搜索全部历史";
   $("#search").addEventListener("keydown", (e) => {
+    if (e.isComposing) return;
     if (e.key === "Escape") {
-      criteria = {};
-      openBox(email, folder, true);
+      e.preventDefault();
+      exitView();
+    } else if (e.key === "Enter" && email !== demo && e.target.value.trim()) {
+      e.preventDefault();
+      archivePage();
     }
   });
 });
@@ -273,7 +316,7 @@ async function beginLetter() {
   draftId = crypto.randomUUID();
   dirty = closing = false;
   $("#editor").innerHTML = "";
-  $("#draftHint").textContent = "编辑后自动保存到本地";
+  $("#draftHint").textContent = email === demo ? "示例模式，不保存草稿" : "编辑后自动保存到本地";
   $("#when").value = "";
   $("#delay").value = writer.delay;
   signature();
@@ -534,6 +577,7 @@ async function contactsUI(q = "") {
   );
 }
 function writerSettings() {
+  if (!synced().length) return panel("签名和发送设置", '<p class="emptyState">请先添加发件账号，再设置签名。</p>');
   const d = panel(
     "签名和发送设置",
     '<div class="fields"><select id="sigOwner">' +
@@ -572,9 +616,13 @@ function inlineReply(m, c, owner) {
   $("#mailBody").after(el);
   el.querySelector("button").onclick = async () => {
     const value = el.querySelector("input").value;
-    if (!value.trim()) return;
+    if (!value.trim()) {
+      el.querySelector("input").focus();
+      return notice("请先输入回复内容");
+    }
     const to = c.reply || m.address;
-    if (!to || !confirm("使用 " + owner + " 回复 " + to + "？")) return;
+    if (!to) return notice("这封邮件没有可用的回复地址");
+    if (!confirm("使用 " + owner + " 回复 " + to + "？")) return;
     const draft = crypto.randomUUID(),
       sig = cleanRich(writer.signatures[owner] || "");
     await call("enqueue", {
@@ -794,6 +842,7 @@ function bindRows(ordered) {
   for (const k of selectedSet)
     if (!ordered.some((m) => uid(m) === k)) selectedSet.delete(k);
   batch.hidden = !selectedSet.size;
+  toggleTools();
   if (!batch.hidden) {
     batch.innerHTML =
       "<b>" +
@@ -889,9 +938,11 @@ async function bulk(
   if (action === 4 && !dest) {
     if (items.some((m) => ownerOf(m) !== owner))
       return notice("移动时请选择同一账号的邮件");
+    const targets = boxes.filter(b => items.every(m => routeOf(m).folder !== b.id));
+    if (!targets.length) return notice("没有可用的目标文件夹");
     const d = panel(
       "移动到",
-      boxes
+      targets
         .map(
           (b, i) => '<button data-box="' + i + '">' + h(b.name) + "</button>",
         )
@@ -901,7 +952,7 @@ async function bulk(
       (b) =>
         (b.onclick = () => {
           d.close();
-          bulk(4, items, boxes[b.dataset.box]);
+          bulk(4, items, targets[b.dataset.box]);
         }),
     );
     return;
@@ -919,10 +970,12 @@ async function bulk(
     )
   )
     return;
+  const revision = epoch;
   const ops = items.map((m) => ({ m, p: routeOf(m) }));
   let failed = 0;
   for (const { m, p } of ops)
     try {
+      if (epoch !== revision) { failed++; continue; }
       if (action < 2) await flag(m, action === 0);
       if (action === 2 || action === 3)
         await annotate(m, action === 2 ? { star: true } : { tag });
@@ -938,9 +991,13 @@ async function bulk(
           throw Error("目标不可用");
         await call("move", { ...p, target: target.id });
         stores.get(p.email)?.pages.clear();
+        if (epoch !== revision) continue;
+        if (selected && uid(selected) === uid(m)) {
+          clearReader();
+        }
         rows = rows.filter((r) => uid(r) !== uid(m));
       }
-      selectedSet.delete(uid(m));
+      if (revision === epoch) selectedSet.delete(uid(m));
     } catch {
       failed++;
     }
@@ -988,9 +1045,12 @@ async function organize() {
         .join(""),
   );
   if (!tasks.length) d.querySelector(".panelContent").insertAdjacentHTML("beforeend", '<p class="emptyState">暂无稍后提醒。在邮件上选择「稍后提醒」即可添加。</p>');
-  $("#rules").onclick = rulesUI;
-  $("#accountOptions").onclick = accountPrefs;
-  $("#fileHub").onclick = () => fileHub();
+  for (const [id, show] of [["rules", rulesUI], ["accountOptions", accountPrefs], ["fileHub", fileHub]]) {
+    $("#" + id).onclick = async () => {
+      await show();
+      if (d.open && !$("#accountOptions")) panelBack(organize);
+    };
+  }
   $("#vipBtn").onclick = async () => {
     const v = prompt("重要联系人邮箱，逗号分隔", organizer.vip.join(", "));
     if (v != null) {

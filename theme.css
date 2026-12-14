@@ -389,3 +389,20 @@
     #letter #editor {height:24vh;min-height:112px}
   }
 }
+#toolbar button.widthHidden, #toolbar #moreTools[hidden], #clearView[hidden] {display:none!important}
+#extraTools {
+  margin:0; inset:auto; min-width:148px; max-height:75vh; overflow:auto;
+  background:var(--paper); color:var(--ink); border:1px solid var(--line);
+  border-radius:8px; box-shadow:var(--menu-shadow); padding:5px;
+}
+#extraTools button {display:block;width:100%;text-align:left;padding:7px 12px}
+#extraTools button:hover:enabled, #toolbar #moreTools:hover:enabled {background:var(--hover);color:var(--accent)}
+#sortbar #title {flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sortbar button {flex:none}
+#sortbar #clearView, #panel .panelBack {color:var(--accent)}
+#panel .panelBack {margin-right:10px;font-weight:400;font-size:13px;padding:3px 7px}
+#statusLine {text-align:left;border-radius:0;min-height:0;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#statusLine:hover {color:var(--accent)}
+#notice {pointer-events:none}
+#rows {min-height:0}
+body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px}

@@ -18,7 +18,8 @@ partial class MailWindow : Form {
     static readonly string Base=AppDomain.CurrentDomain.BaseDirectory;
     static readonly bool PlannerTest=Environment.GetCommandLineArgs().Contains("--desk-test");
     static readonly bool ThemeTest=Environment.GetCommandLineArgs().Contains("--theme-test");
-    static readonly bool Test=ThemeTest||PlannerTest||Environment.GetCommandLineArgs().Contains("--bench")||Environment.GetCommandLineArgs().Contains("--demo-test");
+    static readonly bool InteractionTest=Environment.GetCommandLineArgs().Contains("--interaction-test");
+    static readonly bool Test=InteractionTest||ThemeTest||PlannerTest||Environment.GetCommandLineArgs().Contains("--bench")||Environment.GetCommandLineArgs().Contains("--demo-test");
     static readonly string Data=Test?Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString()):Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"YunjianLite");
     static readonly string Vault=Path.Combine(Data,"accounts.dat");
     const string Origin="https://app.yunjian.invalid/";
@@ -104,7 +105,7 @@ partial class MailWindow : Form {
                         if(!IsDisposed)Web.PostWebMessageAsJson(JsonConvert.SerializeObject(new{id,value,bytes=value is byte[]}));
                     }catch(Exception err){if(!IsDisposed)Web.PostWebMessageAsJson(JsonConvert.SerializeObject(new{id,error=err.Message}));}
                 };
-                if(Test&&popup==null)Web.NavigationCompleted+=async(o,a)=>{try{if(ThemeTest)await TestTheme();else if(PlannerTest)await TestPlanner();else await TestUI();}catch(Exception ex){Failed(ex);}finally{Exit();}};
+                if(Test&&popup==null)Web.NavigationCompleted+=async(o,a)=>{try{if(InteractionTest)await TestInteractions();else if(ThemeTest)await TestTheme();else if(PlannerTest)await TestPlanner();else await TestUI();}catch(Exception ex){Failed(ex);}finally{Exit();}};
                 Web.Navigate(url);
             }catch(Exception ex){if(Test)Failed(ex);else MessageBox.Show("请检查 Microsoft Edge WebView2 运行时。\n"+ex.Message);Exit();}
         };
