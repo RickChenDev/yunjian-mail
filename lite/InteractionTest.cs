@@ -39,13 +39,27 @@ partial class MailWindow {
         await Check("duration",@"editPlan({kind:'event'});const f=$('#planEdit').elements;
           f.start.value='2026-12-14T08:00';f.end.value='2026-12-14T09:30';f.end.onchange();
           f.start.value='2026-12-14T11:00';f.start.onchange()","$('#planEdit').elements.end.value==='2026-12-14T12:30'");
-        await Check("sync center","$('#panel').close();tap('#library')","!!$('#syncPane') && !!$('[data-op=library]')");
+        await Check("sync center","$('#panel').close();tap('#commands');all('#cmdResults button').find(b=>b.textContent==='同步中心').click()","!!$('#syncPane') && !!$('[data-op=library]')");
         await Check("pause local sync","tap('[data-op=pause]')","!$('[data-op=pause]') && $('[data-op=resume]').textContent==='继续同步'");
         await Check("resume local sync","tap('[data-op=resume]')","!!$('[data-op=pause]')");
         await Check("sync refresh","tap('[data-op=library]')","!!$('#syncStage') && !!$('#syncPane input[readonly]')");
         await Check("fixture",@"$('#panel').close();window.queries=0;
           window.mail=async(op,p)=>({value:op==='folders'?[{id:1,name:'收件箱'}]:op==='list'?sample:op==='search'?(queries++,sample.slice(0,1)):[]});
           info.accounts=[{email:'demo@example.invalid',address:'demo@example.invalid'}];resetCache();openBox(combined)","rows.length===sample.length");
+        await Check("compose layout","tap('#write')","!$('#library,#outbox,#delay,#writerOptions') && !!$('#when') && $('#sender').offsetHeight<34");
+        await Check("paste recipients",@"const f=$('#letter').elements;const data=new DataTransfer();
+          data.setData('text/plain','Ada <ada@example.invalid>;bob@example.invalid，cee@example.invalid');
+          f.to.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,cancelable:true}));
+          f.cc.value='copy@example.invalid';f.cc.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));
+          f.bcc.value='hidden@example.invalid';f.bcc.dispatchEvent(new Event('blur'))",
+          "all('.addressChip').length===5 && letterData().to.length===3 && letterData().cc.length===1 && letterData().bcc.length===1");
+        await Check("remove recipient","tap('.addressChip button')","letterData().to.join(',')==='bob@example.invalid,cee@example.invalid'");
+        await Check("draft list",@"const saved=letterData(), bridge=window.mail;
+          window.mail=async(op,p)=>op==='outbox'?{value:[{...saved,state:'draft'}]}:op==='draftOpen'?{value:saved}:bridge(op,p);
+          $('#compose').close();showOutbox()","!!$('[data-task]')");
+        await Check("reopen addresses","tap('[data-task]')","all('.addressChip').length===4 && letterData().to.length===2 && letterData().bcc[0]==='hidden@example.invalid'");
+        await Check("new letter","$('#compose').close();tap('#write')","!$('.addressChip') && $('#letter').elements.to.required");
+        await Web.ExecuteScriptAsync("$('#compose').close()");
         await Check("enter",@"const input=$('#search');input.value='demo';input.oninput();
           input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}))","archiveOpen && rows.length===1 && queries===1");
         await Check("compact filters","$('#column').style.width='250px'","$('#sortbar').scrollWidth<=$('#sortbar').clientWidth && $('#title').offsetWidth>45 && $('#clearView').offsetWidth>0");

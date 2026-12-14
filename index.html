@@ -30,8 +30,6 @@
       <button data-do="trash"><i data-i="x"></i>删除</button>
       <button data-do="print"><i data-i="printer"></i>打印预览</button>
       <button id="aiHub"><i data-i="sparkles"></i>AI 助手</button>
-      <button id="outbox"><i data-i="send"></i>发件箱</button>
-      <button id="library"><i data-i="folder-sync"></i>同步中心</button>
       <div id="actions">
         <input type="search" id="search" aria-label="搜索所有邮件" placeholder="搜索所有邮件" />
       </div>
@@ -123,12 +121,9 @@
           <button type="button" class="standard close">取消</button>
         </div>
         <div id="from"></div>
-        <label class="composeField"
-          ><span>收件人</span
-          ><input list="contacts" required name="to" placeholder="多个地址用逗号隔开"
-        /></label>
-        <label class="composeField"><span>抄送</span><input list="contacts" name="cc"></label>
-        <label class="composeField"><span>密送</span><input list="contacts" name="bcc"></label>
+        <div class="composeField"><label for="address-to">收件人</label><div class="addressBox"><input list="contacts" autocomplete="off" id="address-to" name="to"></div></div>
+        <div class="composeField"><label for="address-cc">抄送</label><div class="addressBox"><input list="contacts" autocomplete="off" id="address-cc" name="cc"></div></div>
+        <div class="composeField"><label for="address-bcc">密送</label><div class="addressBox"><input list="contacts" autocomplete="off" id="address-bcc" name="bcc"></div></div>
         <datalist id="contacts"></datalist>
         <label class="composeField"
           ><span>主题</span><input name="subject" placeholder="邮件主题"

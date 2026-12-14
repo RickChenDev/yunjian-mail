@@ -44,6 +44,8 @@ partial class MailWindow {
         await View("menu","$('#appMenuButton').click()","#menuMain");
         await View("settings","$('#appMenu').hidePopover();preferences()",".preferences");
         await View("compose",close+"$('#write').click()","#editor");
+        await View("addresses",close+@"info.accounts=[{email:'team@qq.com',provider:'qq'},{email:'work@outlook.com',provider:'ms'}];email=combined;
+          compose({source:'team@qq.com'});const f=$('#letter').elements;f.to.value='alex@example.com, taylor@example.com';f.cc.value='design@example.com';f.bcc.value='hidden@example.com';email=demo;info.accounts=[];",".addressChip");
         await View("commands",close+"quickCommands()","#cmdResults");
         await View("search",close+"filters()","#criteria");
         await View("calendar",close+"planner()","#planList");

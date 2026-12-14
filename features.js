@@ -215,7 +215,6 @@ function panelNav(entries) {
 }
 window.addEventListener("DOMContentLoaded", () => {
   $("#aiHub").onclick = aiSettings;
-  $("#library").onclick = () => library();
   $("#advanced").onclick = filters;
   $("#statusLine").onclick = () => library();
   call("library").then((s) =>
@@ -276,14 +275,78 @@ function cleanRich(html) {
   return t.innerHTML;
 }
 const recipients = (s) => s.split(/[,，;；\s]+/).filter(Boolean);
+const addressFields = ["to", "cc", "bcc"];
+function addresses(raw) {
+  return recipients(raw.replace(/(?:^|[,，;；\n])[^<>@,，;；\n]*<([^<>]+)>/g, ",$1"));
+}
+function addressValues(input) {
+  const chips = [...input.parentNode.querySelectorAll(".addressChip")];
+  return [...new Set([...chips.map(b => b.dataset.address), ...addresses(input.value)])];
+}
+function commitAddresses(input) {
+  const host = input.parentNode;
+  const list = addressValues(input);
+  input.value = "";
+  const existing = host.querySelectorAll(".addressChip").length;
+  for (const address of list.slice(existing)) {
+    const chip = document.createElement("span");
+    chip.className = "addressChip";
+    chip.dataset.address = address;
+    chip.title = address;
+    chip.textContent = address;
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "×";
+    remove.setAttribute("aria-label", "移除 " + address);
+    chip.append(remove);
+    remove.onclick = () => {
+      chip.remove();
+      commitAddresses(input);
+      input.focus();
+      markDraft();
+    };
+    host.insertBefore(chip, input);
+  }
+  input.required = input.name === "to" && !list.length;
+  input.placeholder = input.required ? "输入邮箱，按回车或逗号确认" : "";
+}
+function setupAddresses(form) {
+  for (const name of addressFields) {
+    const input = form.elements[name];
+    input.onblur = () => { if (input.value) commitAddresses(input); };
+    input.onkeydown = e => {
+      if (e.isComposing) return;
+      if (e.key === "Enter" || /^[,，;；]$/.test(e.key)) {
+        e.preventDefault();
+        commitAddresses(input);
+      } else if (e.key === "Backspace" && !input.value && input.previousElementSibling) {
+        e.preventDefault();
+        input.previousElementSibling.querySelector("button").click();
+      }
+    };
+    input.oninput = e => {
+      if (!e.isComposing && (/[,，;；\s]$/.test(input.value) ||
+          e.inputType === "insertReplacementText" || e.inputType === undefined && e.isTrusted && [...$("#contacts").options].some(o => o.value === input.value)))
+        commitAddresses(input);
+    };
+    input.onpaste = e => {
+      const text = e.clipboardData.getData("text/plain");
+      if (!text) return;
+      e.preventDefault();
+      input.setRangeText(text.replace(/[\r\n]+/g, ","), input.selectionStart, input.selectionEnd, "end");
+      commitAddresses(input);
+      markDraft();
+    };
+  }
+}
 function letterData() {
   const f = $("#letter").elements;
   return {
     draft: draftId,
     email: senderKey(),
-    to: recipients(f.to.value),
-    cc: recipients(f.cc.value),
-    bcc: recipients(f.bcc.value),
+    to: addressValues(f.to),
+    cc: addressValues(f.cc),
+    bcc: addressValues(f.bcc),
     subject: f.subject.value,
     html: cleanRich($("#editor").innerHTML),
     text: $("#editor").innerText,
@@ -318,7 +381,7 @@ async function beginLetter() {
   $("#editor").innerHTML = "";
   $("#draftHint").textContent = email === demo ? "示例模式，不保存草稿" : "编辑后自动保存到本地";
   $("#when").value = "";
-  $("#delay").value = writer.delay;
+  for (const chip of all("#letter .addressChip")) chip.remove();
   signature();
   if ($("#sender"))
     $("#sender").onchange = () => {
@@ -326,6 +389,7 @@ async function beginLetter() {
       markDraft();
     };
   queueMicrotask(() => {
+    for (const name of addressFields) commitAddresses($("#letter").elements[name]);
     if ($("#letter").elements.body.value) {
       $("#editor").textContent = $("#letter").elements.body.value;
       markDraft();
@@ -343,7 +407,7 @@ async function submitLetter(e) {
   e.preventDefault();
   if (email === demo || closing) return;
   const p = letterData(),
-    delay = Number($("#delay").value),
+    delay = Number(writer.delay),
     when = $("#when").value;
   p.time = when ? +new Date(when) : Date.now() + delay * 1000;
   if (when && p.time <= Date.now()) return alert("请选择未来时间");
@@ -584,7 +648,7 @@ function writerSettings() {
     '<div class="fields"><select id="sigOwner">' +
       ownerOptions(senderKey()) +
       '</select><p>签名支持 HTML 和内嵌图片，可从正文复制格式。</p><textarea id="sig" rows="6"></textarea><label>插入签名图片<input id="sigImage" type="file" accept="image/png,image/jpeg"></label><label>默认延迟<select id="delaySetting">' +
-      $("#delay").innerHTML +
+      [0, 5, 10, 15, 30].map(v => '<option value="' + v + '">' + (v ? v + " 秒后发送" : "立即发送") + "</option>").join("") +
       '</select></label><button class="primary" id="saveSig">保存</button></div>',
   );
   const sel = $("#sigOwner");
@@ -663,7 +727,6 @@ async function addDropped(list, paste) {
   markDraft();
 }
 function setupWriter() {
-  $("#outbox").onclick = showOutbox;
   const f = $("#letter"),
     ed = $("#editor");
   f.addEventListener("input", markDraft);
@@ -703,26 +766,9 @@ function setupWriter() {
       )
       .join("") +
     '<input id="imagePick" type="file" accept="image/*" hidden>';
-  $("#pick").insertAdjacentHTML(
-    "afterend",
-    '<select id="delay">' +
-      [0, 5, 10, 15, 30]
-        .map(
-          (v) =>
-            '<option value="' +
-            v +
-            '">' +
-            (v ? v + " 秒后发送" : "立即发送") +
-            "</option>",
-        )
-        .join("") +
-      '</select><input id="when" type="datetime-local" title="定时发送，留空按延迟发送"><button type="button" id="writerOptions">签名</button>',
-  );
-  $("#writerOptions").onclick = writerSettings;
-  $("#writerOptions").insertAdjacentHTML(
-    "beforebegin",
-    '<button type="button" id="polish">AI 润色</button>',
-  );
+  setupAddresses(f);
+  $("#pick").insertAdjacentHTML("afterend",
+    '<input id="when" type="datetime-local" aria-label="定时发送" title="定时发送，留空使用默认发送设置"><button type="button" id="polish">AI 润色</button>');
   $("#polish").onclick = polish;
   const cmd = (name, value) => {
     ed.focus();

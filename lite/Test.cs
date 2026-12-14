@@ -24,7 +24,7 @@ partial class MailWindow{
         await Check("(document.querySelector('.rowCheck').click(),!document.querySelector('#batch').hidden)");
         await Check("(bulk(6),matchesRule({field:'subject',word:'Test'},{subject:'a test'},{}))");
         await Check("(document.querySelector('#write').click(),document.querySelector('#compose').open)");
-        await Check("!!document.querySelector('#editor') && !!document.querySelector('#delay')");
+        await Check("!!document.querySelector('#editor') && !!document.querySelector('#when') && !document.querySelector('#delay')");
         if(!(bool)JObject.FromObject(await CheckUpdate(false))["newer"]||VerifyZip(new byte[]{1},"bad"))throw new Exception("update");
         await Check("(prefs.theme='dark',setTheme(),document.body.classList.contains('dark')&&verification('验证码 012345')==='012345')");
         var p=new JObject{{"subject","Test"},{"to",new JArray("demo@example.org")},{"files",new JArray()},{"text","Hello"}};

@@ -1387,11 +1387,8 @@ function compose(m) {
   form.reset();
   files = [];
   $("#files").innerHTML = "";
-  $("#from").textContent = email === demo ? "本地示例 · 无法发送" : email;
-  $("#from").prepend(
-    Object.assign(document.createElement("span"), { textContent: "发件人" }),
-  );
-  if(email!==demo)$("#from span").insertAdjacentHTML("afterend",accountIcon(email))
+  $("#from").innerHTML = '<span>发件人</span><div class="senderChip">' +
+    (email === demo ? "本地示例 · 无法发送" : accountIcon(email) + h(email)) + "</div>";
   if (email === combined || !email || archiveOpen)
     $("#from").innerHTML =
       '<span>发件人</span><select id="sender" aria-label="发件人"><button type="button"><selectedcontent></selectedcontent></button>' +

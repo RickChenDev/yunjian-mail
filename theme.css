@@ -123,7 +123,7 @@
   #toolbar #addmore,#toolbar #commands,#toolbar #appMenuButton {margin-left:0}
   #toolbar #actions[hidden] + #addmore {margin-left:auto}
   @media(max-width:1510px){#toolbar button{padding:0 6px;gap:4px}}
-  @media(max-width:1390px){#toolbar :is(#aiHub,#outbox,#library) img{display:none}}
+  @media(max-width:1390px){#toolbar #aiHub img{display:none}}
   @media(max-width:1210px){#toolbar [data-do=all]{display:none}}
   @media(max-width:1150px){#toolbar #addmore{display:none}#toolbar #actions[hidden] ~ #commands{margin-left:auto}}
   @media(max-width:1080px){#toolbar button{padding:0 5px}#toolbar{gap:1px}#toolbar button img{display:none}#toolbar :is(#appMenuButton,#write,#refresh) img{display:block}}
@@ -478,4 +478,32 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
     #syncPane .syncActions {grid-column:1/-1;justify-content:flex-end}
     #panel #criteria > label:has([type=date]) {grid-column:1/-1}
   }
+}
+
+@media screen {
+  #letter {--address-bg:#edf0f3}
+  .dark #letter {--address-bg:#344153}
+  #letter .composeField > label {flex:0 0 52px;color:var(--secondary)}
+  #letter .addressBox {
+    flex:1;min-width:0;display:flex;align-items:center;flex-wrap:wrap;
+    gap:5px;padding:5px 0;max-height:112px;overflow:auto;
+  }
+  #letter .addressBox input {flex:1 1 118px;width:0;min-width:80px;min-height:26px;padding:2px 5px}
+  #letter :is(.addressChip,.senderChip,#sender) {
+    display:inline-flex;align-items:center;gap:7px;min-height:26px;
+    border:0;border-radius:18px;padding:4px 11px;
+    color:var(--ink);background:var(--address-bg);font-size:13px;line-height:18px;
+    max-width:100%;overflow-wrap:anywhere;
+  }
+  #letter .addressChip button {padding:0;min-height:0;line-height:18px;font-size:16px;color:var(--secondary)}
+  #letter #send img {filter:brightness(0) invert(1)}
+  #letter .addressChip button:hover {color:var(--danger)}
+  #letter :is(.addressChip,#sender):is(:hover,:focus-visible) {background:var(--choice)}
+  #letter #sender {flex:0 1 auto;width:auto;max-width:calc(100% - 64px);cursor:pointer}
+  #letter #sender > button {width:auto;flex:0 1 auto;min-height:0;padding:0;background:none}
+  #letter #sender::picker-icon {content:"";width:6px;height:6px;border:solid currentColor;
+    border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:-3px 2px 0 3px;flex:none}
+  #letter #sender selectedcontent {white-space:nowrap;overflow:hidden}
+  #letter #from img {width:16px;height:16px;flex:none}
+  #letter #from .senderChip {max-width:calc(100% - 64px)}
 }
