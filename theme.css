@@ -123,7 +123,7 @@
   #toolbar #addmore,#toolbar #commands,#toolbar #appMenuButton {margin-left:0}
   #toolbar #actions[hidden] + #addmore {margin-left:auto}
   @media(max-width:1510px){#toolbar button{padding:0 6px;gap:4px}}
-  @media(max-width:1390px){#toolbar :is(#organize,#aiHub,#outbox,#library) img{display:none}}
+  @media(max-width:1390px){#toolbar :is(#aiHub,#outbox,#library) img{display:none}}
   @media(max-width:1210px){#toolbar [data-do=all]{display:none}}
   @media(max-width:1150px){#toolbar #addmore{display:none}#toolbar #actions[hidden] ~ #commands{margin-left:auto}}
   @media(max-width:1080px){#toolbar button{padding:0 5px}#toolbar{gap:1px}#toolbar button img{display:none}#toolbar :is(#appMenuButton,#write,#refresh) img{display:block}}

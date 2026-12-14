@@ -1019,19 +1019,11 @@ document.addEventListener("keydown", (e) => {
   }
 });
 const saveOrg = () => call("organizeSave", { options: organizer });
-async function organize() {
+async function showMailReminders() {
   const tasks = await call("reminders");
   const d = panel(
-    "邮件管理",
-    panelNav([["rules","list-filter","收信规则"],["accountOptions","settings","账号偏好"],["fileHub","paperclip","附件中心"],["vipBtn","star","重要联系人"]]) +
-    '<h4>快速筛选</h4><div class="chipbar">' +
-      ["今天", "近 7 天", "未读", "带附件", "全部历史"]
-        .map((v, i) => '<button data-find="' + i + '">' + v + "</button>")
-        .join("") +
-      "</div><h4>稍后处理 · " +
-      tasks.length +
-      "</h4>" +
-      tasks
+    "稍后提醒 · " + tasks.length,
+    tasks
         .map(
           (t, i) =>
             '<div class="stat"><button data-r="' +
@@ -1047,37 +1039,6 @@ async function organize() {
         .join(""),
   );
   if (!tasks.length) d.querySelector(".panelContent").insertAdjacentHTML("beforeend", '<p class="emptyState">暂无稍后提醒。在邮件上选择「稍后提醒」即可添加。</p>');
-  for (const [id, show] of [["rules", rulesUI], ["accountOptions", accountPrefs], ["fileHub", fileHub]]) {
-    $("#" + id).onclick = async () => {
-      await show();
-      if (d.open && !$("#accountOptions") && !$(".panelBack")) panelBack(organize);
-    };
-  }
-  $("#vipBtn").onclick = async () => {
-    const v = prompt("重要联系人邮箱，逗号分隔", organizer.vip.join(", "));
-    if (v != null) {
-      organizer.vip = recipients(v.toLowerCase());
-      await saveOrg();
-      render();
-    }
-  };
-  d.querySelectorAll("[data-find]").forEach(
-    (b) =>
-      (b.onclick = () => {
-        const date = new Date();
-        date.setHours(0, 0, 0, 0);
-        d.close();
-        $("#search").value = "";
-        criteria = [
-          { after: +date / 1000 },
-          { after: +date / 1000 - 518400 },
-          { unread: true },
-          { attached: true },
-          {},
-        ][b.dataset.find];
-        archivePage();
-      }),
-  );
   d.querySelectorAll("[data-r]").forEach(
     (b) =>
       (b.onclick = () => {
@@ -1089,9 +1050,16 @@ async function organize() {
     (b) =>
       (b.onclick = async () => {
         await call("remind", { key: tasks[b.dataset.done].key });
-        organize();
+        showMailReminders();
       }),
   );
+}
+async function editVipContacts() {
+  const value = prompt("重要联系人邮箱，逗号分隔", organizer.vip.join(", "));
+  if (value == null) return;
+  organizer.vip = recipients(value.toLowerCase());
+  await saveOrg();
+  render();
 }
 async function fileHub(offset = 0, q = "") {
   const result = await call("search", { attached: true, q, offset });
@@ -1105,7 +1073,6 @@ async function fileHub(offset = 0, q = "") {
       (!result.next ? "disabled" : "") +
       '>下页</button></div><div id="hub"></div>',
   );
-  panelBack(organize);
   $("#fileQ").onkeydown = e => { if (e.key === "Enter" && !e.isComposing) $("#fileSearch").click(); };
   $("#fileSearch").onclick = () => fileHub(0, $("#fileQ").value);
   $("#filePrev").onclick = () => fileHub(offset - 50, q);
@@ -1303,7 +1270,6 @@ function rulesUI() {
   );
 }
 window.addEventListener("DOMContentLoaded", async () => {
-  $("#organize").onclick = organize;
   Object.assign(organizer, await call("organize"));
   setInterval(async () => {
     for (const m of await call("reminders"))

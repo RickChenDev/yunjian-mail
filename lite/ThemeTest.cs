@@ -54,8 +54,8 @@ partial class MailWindow {
         await View("library-data",fixture,"#syncPane");
         await View("ai",close+"aiSettings()","#aiForm");
         await View("outbox",close+"showOutbox()","#panel[open]");
-        await View("manager",close+"$('#organize').click()","#rules");
-        await View("file-hub","$('#fileHub').click()","#fileQ");
+        await View("reminders",close+"showMailReminders()","#panel[open]");
+        await View("file-hub",close+"fileHub()","#fileQ");
         await View("rules",close+"info.accounts=[{email:demo,address:demo,provider:'other'}];rulesUI()","#ruleF");
         await View("account-prefs",close+"accountPrefs()","#orgOwner");
         await Web.ExecuteScriptAsync("info.accounts=[]");

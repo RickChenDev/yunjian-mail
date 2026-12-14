@@ -34,7 +34,7 @@ partial class MailWindow{
           case "organizeSave":db.Set("organize",Pack(p["options"]));syncing?.Cancel();due=DateTime.MinValue;SyncIdle(live);return true;
           case "reminders":return db.Rows("SELECT v FROM kv WHERE k LIKE 'remind:%'").Select(Obj).ToArray();
           case "remind":db.Set("remind:"+(string)p["key"],p["message"]==null?null:Pack(p["message"]));return true;
-          case "alertReminder":tray.ShowBalloonTip(6000,"云笺 · 稍后提醒","有待处理邮件，请在邮件管理中查看。",ToolTipIcon.Info);return true;
+          case "alertReminder":tray.ShowBalloonTip(6000,"云笺 · 稍后提醒","有待处理邮件，请在「命令 → 稍后提醒」中查看。",ToolTipIcon.Info);return true;
           case "rulesReady":return db.Get("ready:"+(string)p["email"])=="1";
           case "threadKey":return db.One("SELECT thread FROM mail WHERE k=?",Identity(p));
           case "startupState":return Registry.GetValue(reg,"YunjianLite",null)!=null;
@@ -48,7 +48,7 @@ partial class MailWindow{
           case "testNotification":case "notifyMail":
             var items=p["items"] as JArray;
             tray.ShowBalloonTip(6000,(bool?)p["vip"]==true?"云笺 · 重要联系人":"云笺邮箱",items==null?"这是一条测试通知":items.Count==1&&items[0]["sender"]!=null?items[0]["sender"]+" · "+items[0]["subject"]:"收到 "+items.Count+" 封邮件",ToolTipIcon.Info);return null;
-          case "version":return new{current="1.6.4 Lite",online=false};
+          case "version":return new{current="1.6.5 Lite",online=false};
           case "checkVersion":return await CheckUpdate((bool?)p["download"]==true);
           case "badge":Badge((int)p["count"]);return null;
           case "external":if(MessageBox.Show(this,(string)p["url"],"确认在浏览器打开链接？",MessageBoxButtons.YesNo)==DialogResult.Yes)Open((string)p["url"]);return null;

@@ -33,9 +33,9 @@ partial class MailWindow {
         await Check("cancel","tap('#batch [data-act=\"6\"]')","!selectedSet.size && !$('#toolbar [data-do=reply]').disabled");
         await Check("filter","tap('[data-filter=unread]')","!active && filter==='unread' && !$('#clearView').hidden");
         await Check("toggle","tap('[data-filter=unread]')","!filter && orderedRows.length===sample.length");
-        await Check("manager","tap('#organize')","!!$('#accountOptions')");
-        await Check("child","notice('A');tap('#accountOptions');notice('B')","noticeNode.isConnected && !!$('.panelBack')");
-        await Check("back","tap('.panelBack')","!!$('#rules')");
+        await Check("removed manager","tap('#commands')","!$('#organize') && !all('#cmdResults button').some(b=>['管理','邮件管理'].includes(b.textContent)) && !!$('#manage')");
+        await Check("reminder command","all('#cmdResults button').find(b=>b.textContent==='稍后提醒').click()","$('#panel[open] h3').textContent.includes('稍后提醒')");
+        await Check("attachment command","$('#panel').close();tap('#commands');all('#cmdResults button').find(b=>b.textContent==='附件中心').click()","!!$('#fileQ') && !$('.panelBack')");
         await Check("duration",@"editPlan({kind:'event'});const f=$('#planEdit').elements;
           f.start.value='2026-12-14T08:00';f.end.value='2026-12-14T09:30';f.end.onchange();
           f.start.value='2026-12-14T11:00';f.start.onchange()","$('#planEdit').elements.end.value==='2026-12-14T12:30'");
