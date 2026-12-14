@@ -2,13 +2,13 @@
 
 **在一个 Windows 窗口里收取、阅读和回复多个邮箱的邮件。** 云笺提供中文三栏界面，支持 Outlook 个人账户、Microsoft 365、QQ 邮箱、网易 163、企微邮箱、Gmail 和自定义 IMAP/SMTP 邮箱。
 
-[下载 Windows x64 轻量版 v1.5.1](https://github.com/cyd142526/yunjian-mail/releases/download/v1.5.1/Yunjian-Lite-1.5.1-Windows-x64.zip) · [版本与校验文件](https://github.com/cyd142526/yunjian-mail/releases) · [完整使用手册](docs/guide.md) · [反馈问题](https://github.com/cyd142526/yunjian-mail/issues)
+[下载 Windows x64 轻量版 v1.5.1](https://github.com/RickChenDev/yunjian-mail/releases/download/v1.5.1/Yunjian-Lite-1.5.1-Windows-x64.zip) · [版本与校验文件](https://github.com/RickChenDev/yunjian-mail/releases) · [完整使用手册](docs/guide.md) · [反馈问题](https://github.com/RickChenDev/yunjian-mail/issues)
 
 **轻量版程序解压后约 12.4 MB**，采用 C#、WinForms 和系统 WebView2。首次运行不会下载 Electron 或模型。运行环境为 Windows x64、.NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。系统共享组件、用户数据和邮箱缓存单独计量。
 
 ![云笺轻量版的示例收件箱](docs/reader-lite.png)
 
-> 从 [v1.0.0 完整版](https://github.com/cyd142526/yunjian-mail/releases/tag/v1.0.0) 升级时，请重新添加账号。轻量版使用单独的数据目录。旧版的本地标签、记事和配置不会自动迁移。需要离线英译中、手机扫码或 Gmail API 时可继续使用旧版。
+> 从 [v1.0.0 完整版](https://github.com/RickChenDev/yunjian-mail/releases/tag/v1.0.0) 升级时，请重新添加账号。轻量版使用单独的数据目录。旧版的本地标签、记事和配置不会自动迁移。需要离线英译中、手机扫码或 Gmail API 时可继续使用旧版。
 
 ## v1.5.1 功能介绍
 
@@ -34,7 +34,7 @@
 
 ## 第一次使用
 
-1. 从 [GitHub Releases](https://github.com/cyd142526/yunjian-mail/releases/tag/v1.5.1) 下载 Yunjian-Lite-1.5.1-Windows-x64.zip，完整解压到当前用户可写的文件夹。
+1. 从 [GitHub Releases](https://github.com/RickChenDev/yunjian-mail/releases/tag/v1.5.1) 下载 Yunjian-Lite-1.5.1-Windows-x64.zip，完整解压到当前用户可写的文件夹。
 2. 通过托盘菜单彻底退出之前的云笺轻量版，打开 Yunjian-Lite 文件夹的 YunjianLite.exe。保留同目录全部文件，避免覆盖旧版。本版未签名。
 3. 点击「先用示例邮件体验」可以先试用界面。示例邮箱不会发送邮件。
 4. 点击「添加邮箱」，按下表选择服务。登录成功后，在左侧选择「全部收件箱」，或展开单个账号的文件夹。
@@ -105,7 +105,7 @@ v1.0.1 改用系统 WebView2 渲染本地界面，使用 MailKit、MimeKit 和 M
 在 Windows x64 上准备 Node.js 22、npm、.NET Framework 4.8 和 WebView2 Runtime。在项目根目录执行下列命令。Node.js 只用于收集前端资源，用户运行客户端无需安装 Node.js。
 
 ```powershell
-git clone https://github.com/cyd142526/yunjian-mail.git
+git clone https://github.com/RickChenDev/yunjian-mail.git
 cd yunjian-mail
 npm ci --ignore-scripts
 npm run build

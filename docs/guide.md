@@ -12,7 +12,7 @@
 - 选择 Outlook 后，在默认浏览器中完成微软授权，收件箱会同步到云笺。企业账户的权限取决于组织策略。
 - QQ、163、企微邮箱请在服务商处启用 IMAP 和 SMTP，使用授权码或客户端专用密码。Gmail 需要应用密码。其他邮箱可以自定义服务器、端口。
 - 账号和列表缓存保存在当前 Windows 用户的 %LOCALAPPDATA%\YunjianLite 下。与旧版 Electron 客户端分开保存，请重新添加邮箱。旧版导出的 EML 文件可以从主菜单导入。
-- 本版可选 AI 在线翻译，不提供内置离线翻译、手机扫码和 Gmail API。原版可在 https://github.com/cyd142526/yunjian-mail/releases/tag/v1.0.0 获取。
+- 本版可选 AI 在线翻译，不提供内置离线翻译、手机扫码和 Gmail API。原版可在 https://github.com/RickChenDev/yunjian-mail/releases/tag/v1.0.0 获取。
 
 ## 常用操作
 
@@ -22,7 +22,7 @@
 
 关闭窗口会收起到系统托盘。通过主菜单「退出」或右键托盘图标退出。桌面通知由 Windows 控制。支持 IDLE 的 IMAP 邮箱可以实时监听，Outlook 按间隔检查。
 
-更多说明、版本下载与反馈见 https://github.com/cyd142526/yunjian-mail 。反馈时不要提交邮件、配置文件或凭据。
+更多说明、版本下载与反馈见 https://github.com/RickChenDev/yunjian-mail 。反馈时不要提交邮件、配置文件或凭据。
 
 ## 1.1.0 加密邮件库与全局搜索
 

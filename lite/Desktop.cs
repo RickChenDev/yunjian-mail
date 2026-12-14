@@ -53,7 +53,7 @@ partial class MailWindow{
             if(quit)UnregisterHotKey(Handle,901);
         };
     }
-    const string project="cyd142526/yunjian-mail";
+    const string project="RickChenDev/yunjian-mail";
     static readonly HttpClient releases=new HttpClient{Timeout=TimeSpan.FromSeconds(90)};
     static bool VerifyZip(byte[] data,string hash){
         using var sha=SHA256.Create();
