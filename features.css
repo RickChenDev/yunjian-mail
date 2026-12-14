@@ -28,3 +28,19 @@ body:not(.separate){grid-template-rows:0 42px minmax(0,1fr) 22px}
 .row.vip{border-left:3px solid #eca025}
 .mailExtra{margin:2px 10px}#hub section{border-bottom:1px solid #bed1e3;padding:9px 0}
 #toolbar{overflow-x:auto;white-space:nowrap}#toolbar button{flex-shrink:0}
+
+body.dark{color-scheme:dark;--ink:#d6e5f2;--secondary:#afc2d4;--line:#465c70;--rule:#394c60;--pane:#202f40;--paper:#192633;--hover:#334c65;--bar:linear-gradient(#344e66,#263b50);--title:linear-gradient(#324d68,#253b53);--choice:linear-gradient(#355c82,#25486a);--button:linear-gradient(#38536b,#293f55);color:var(--ink);background:#142230}
+.dark :is(#column,.row,.paper,#home,#menu,#treeMenu,#panel,#settings,#tools,#compose,#add,#editor,#options,#qr,.access,#letter #editor,#letter .bar,.preferences,.dialogFoot,#appMenu,#menuMain,#menuSub,#history,.paperhead,.wizardTitle,#draftHint,#format,#signature,#providers button,#batch,#hub,dialog,.panelContent,#statusLine,.caption,.mailTitle,.hint,.groupday,#sortbar,#pages,#toolbar,aside,footer,article,.preview,input,select,textarea){background:var(--paper)!important;color:var(--ink)!important;border-color:var(--line)!important}
+.dark :is(button,span,small,b,label,h3,p,.row>span,.row small,#mailBody,#from,#letter .composeField,.paperhead,.mailTitle){color:var(--ink)}
+.dark :is(button,.row,.groupday,.dialogFoot,footer,#sortbar,#toolbar,#statusLine,#pages,.chipbar button,#panel button:not(.primary,.close)){background-color:#22384c!important;border-color:#42556a!important}
+.dark button:hover,.dark .row:hover,.dark .row.active,.dark button.active,.dark .marked{background:#33597a!important}
+.dark input,.dark textarea{box-shadow:none}.dark #mailBody iframe{background:white}
+body[data-density="compact"] .row{padding-block:3px}body[data-density="roomy"] .row{padding-block:13px}body[data-density="compact"] .row div{margin-bottom:1px}
+#accounts .badge{margin-left:auto;min-width:19px;padding:0 4px;text-align:center;background:#2162a0;color:white;border-radius:10px;font-size:11px}
+aside.hoverRow{position:absolute;right:3px;bottom:3px;display:none;flex-direction:row;gap:5px;min-height:0;width:auto;cursor:pointer;border:0;padding:3px 6px;background:#edf6ff;color:#174873;font-size:12px}
+.row:hover .hoverRow{display:flex}.hoverRow span:hover{text-decoration:underline}
+.copyCode{color:#1462a3;padding:4px 8px;background:#e2f0ff;border-radius:4px}
+mark{background:#ffe398;color:#332603}#panel pre{white-space:pre-wrap}
+.preferences{max-height:67vh;overflow:auto}
+@media(max-width:1180px){#toolbar{padding:0 4px}#toolbar button{font-size:12px;gap:2px;padding:4px}#toolbar button[data-do=all],#toolbar button[data-do=print]{display:none}}
+

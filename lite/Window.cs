@@ -60,12 +60,13 @@ partial class MailWindow : Form {
     }
     public MailWindow(JObject content){
         popup=content;
-        using(var logo=new Bitmap(Path.Combine(Base,"ui","yunjian.png")))Icon=Icon.FromHandle(logo.GetHicon());
+        Icon=MakeIcon(0);
         Text=content==null?"云笺邮箱 · 轻量版":(string)content["subject"];
         Width=content==null?1260:850;Height=820;MinimumSize=new Size(content==null?980:560,640);
         StartPosition=FormStartPosition.CenterScreen;
         Controls.Add(browser);
         if(content==null){
+            InitDesktop();
             var menu=new ContextMenuStrip();
             menu.Items.Add("打开云笺",null,(s,e)=>Restore());
             menu.Items.Add("退出",null,(s,e)=>Exit());

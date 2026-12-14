@@ -21,6 +21,7 @@ function displayBody(root, content) {
     const doc = frame.contentDocument;
     if (!doc?.body || !frame.isConnected) return;
     prepareLinks(doc);
+    if(typeof zoomMail==="function")doc.addEventListener("wheel",zoomMail,{passive:false});
     doc.addEventListener("click", openMessageLink, true);
     doc.addEventListener("auxclick", (e) => e.preventDefault(), true);
     const fit = () => {

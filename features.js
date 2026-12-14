@@ -348,3 +348,84 @@ window.addEventListener("DOMContentLoaded",async()=>{
  setInterval(async()=>{for(const m of await call("reminders"))if(!m.fired&&m.when<=Date.now()){await call("alertReminder");await call("remind",{key:m.key,message:{...m,fired:true}})}},30000)
 })
 
+
+const darkMode=matchMedia("(prefers-color-scheme:dark)");
+function setTheme(){
+ document.body.classList.toggle("dark",prefs.theme==="dark"||prefs.theme==="system"&&darkMode.matches);
+ document.body.dataset.density=prefs.density;
+}
+darkMode.onchange=setTheme;
+function badges(){
+ let total=0;
+ all("#accounts > button[data-owner]").forEach(b=>{
+  const n=Number(stores.get(b.dataset.owner)?.folders[0]?.count||0);total+=n;
+  if(n)b.insertAdjacentHTML("beforeend",'<small class="badge">'+n+'</small>');
+ });
+ call("badge",{count:total}).catch(()=>{});
+}
+function highlight(root,q){
+ if(!q||!root)return;
+ const it=root.ownerDocument.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ const nodes=[];while(it.nextNode())nodes.push(it.currentNode);
+ for(const node of nodes.slice(0,400)){
+  if(node.parentElement.closest("style,script,mark"))continue;
+  const i=node.data.toLowerCase().indexOf(q.toLowerCase());if(i<0)continue;
+  const mid=node.splitText(i);mid.splitText(q.length);const mark=root.ownerDocument.createElement("mark");mid.replaceWith(mark);mark.append(mid);
+ }
+}
+function decorateList(ordered){
+ all(".row").forEach((b,i)=>{
+  const m=ordered[i];
+  if(archiveOpen)highlight(b,$("#search").value.trim());
+  const actions=document.createElement("aside");actions.className="hoverRow";
+  actions.innerHTML='<span title="切换已读">'+(m.read?"未读":"已读")+'</span><span title="移动到已删除">删除</span>';
+  actions.onclick=e=>{e.stopPropagation();if(e.target===actions.firstChild)flag(m,!m.read);else bulk(5,[m])};
+  b.append(actions);
+ });
+}
+function verification(text){
+ return text.match(/(?:验证码|安全码|动态码|verification code|security code|one.time password|OTP)[^\d]{0,24}(\d{4,8})(?!\d)/i)?.[1];
+}
+function rememberReading(m,owner,box,content){
+ if(owner===demo)return;
+ const key=JSON.stringify([owner,box,m.id,m.valid]),last=JSON.parse(localStorage.getItem("reading-position")||"{}");
+ const el=$("article"),frame=$("#mailBody iframe");
+ function restore(){
+  if(selected!==m)return;
+  if(archiveOpen)highlight(frame?.contentDocument?.body||$("#mailBody"),$("#search").value.trim());
+  if(last.key===key)el.scrollTop=last.scroll;
+ }
+ if(frame)frame.addEventListener("load",restore,{once:true});else requestAnimationFrame(restore);
+ let timer;
+ el.onscroll=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(selected===m)localStorage.setItem("reading-position",JSON.stringify({key,scroll:el.scrollTop}))},150)};
+ const code=verification([m.subject,content.text,(content.html||"").replace(/<[^>]*>/g," ")].join(" "));
+ if(code){
+  const b=document.createElement("button");b.className="copyCode";b.textContent="复制验证码 "+code;
+  b.onclick=async()=>{await navigator.clipboard.writeText(code);b.textContent="已复制"};$("#markers").append(b);
+ }
+}
+function zoomMail(e){
+ if(!e.ctrlKey)return;e.preventDefault();
+ const size=Math.max(60,Math.min(220,Number(document.body.dataset.font||100)+(e.deltaY<0?10:-10)));
+ document.body.dataset.font=size;document.body.style.setProperty("--bodySize",size*.15+"px");$("#mailBody iframe")?.refit?.()
+}
+document.addEventListener("keydown",e=>{
+ if($("dialog[open]")||e.target.closest("input,textarea,[contenteditable]"))return;
+ const k=e.key.toLowerCase();
+ if(e.ctrlKey&&e.shiftKey&&k==="f"){e.preventDefault();e.stopImmediatePropagation();if(active)perform("forward")}
+ else if(e.ctrlKey&&k==="r"){e.preventDefault();if(active)perform("reply")}
+ else if(k==="delete"&&(selectedSet.size||active)){e.preventDefault();selectedSet.size?bulk(5):perform("trash")}
+},true);
+async function checkUpdates(silent){
+ try{
+  const r=await call("checkVersion");
+  if(silent&&!r.newer)return;
+  const d=panel("版本更新","<h4>"+(r.newer?"新版本 "+h(r.version):"当前已经是最新版本")+"</h4><pre>"+h(r.notes||"")+"</pre>"+(r.newer?'<button id="downloadUpdate" class="primary">下载并校验</button>':""));
+  if(r.newer)$("#downloadUpdate").onclick=async e=>{e.target.disabled=true;try{if(await call("checkVersion",{download:true})){d.close();notice("校验通过，请退出后解压到新目录。")}}finally{e.target.disabled=false}}
+ }catch(e){if(!silent)notice("检查失败 "+e.message)}
+}
+window.addEventListener("DOMContentLoaded",()=>{
+ $("article").addEventListener("wheel",zoomMail,{passive:false});
+ if(prefs.updates)setTimeout(()=>checkUpdates(true),3000)
+});
+

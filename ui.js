@@ -434,6 +434,7 @@ function sidebar() {
     bindDrops(list,a.email,c.folders);
     b.after(list);
   });
+  badges();
   toggleTools();
   $("#write").disabled = !email && !synced().length;
 }
@@ -1209,7 +1210,7 @@ function render() {
       )
       .join("") || "<p>没有匹配的邮件</p>";
   const ordered = [...groups.values()].flat();
-  bindRows(ordered);
+  bindRows(ordered);decorateList(ordered);
 }
 
 async function flag(m, value) {
@@ -1307,6 +1308,7 @@ async function read(m) {
     '<div id="mailBody" class="bodytext"></div></div>';
   el.scrollTop = 0;
   wireReader(m, content, owner, box);
+  rememberReading(m,owner,box,content);
   inlineReply(m,content,owner);
   mailExtras(m,owner,box);
   if (document.body.dataset.layout === "list") perform("popup");

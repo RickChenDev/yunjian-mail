@@ -13,3 +13,6 @@ for(const n of icons){
 }
 fs.writeFileSync(dir+'client.txt',require('../package.json').outlookClientId);
 
+
+fs.writeFileSync(dir+'version.txt',require('../package.json').version);
+

@@ -22,6 +22,8 @@ async function openMessageLink(e) {
 $("#closeWindow").onclick = () => window.close();
 document.addEventListener("click", openMessageLink);
 window.mail("popupContent", {}).then(({ value: m }) => {
+  const theme=JSON.parse(localStorage.getItem("view-settings")||"{}").theme||"system";
+  document.body.classList.toggle("dark",theme==="dark"||theme==="system"&&matchMedia("(prefers-color-scheme:dark)").matches);
   const font =
     JSON.parse(localStorage.getItem("view-settings") || "{}").font || 100;
   document.body.dataset.font = font;

@@ -25,6 +25,8 @@ partial class MailWindow{
         await Check("(bulk(6),matchesRule({field:'subject',word:'Test'},{subject:'a test'},{}))");
         await Check("(document.querySelector('#write').click(),document.querySelector('#compose').open)");
         await Check("!!document.querySelector('#editor') && !!document.querySelector('#delay')");
+        if(!(bool)JObject.FromObject(await CheckUpdate(false))["newer"]||VerifyZip(new byte[]{1},"bad"))throw new Exception("update");
+        await Check("(prefs.theme='dark',setTheme(),document.body.classList.contains('dark')&&verification('验证码 012345')==='012345')");
         var p=new JObject{{"subject","Test"},{"to",new JArray("demo@example.org")},{"files",new JArray()},{"text","Hello"}};
         p["html"]="<b>Hello</b>";p["cc"]=new JArray("copy@example.org");p["bcc"]=new JArray("private@example.org");
         p["draft"]="fixture";p["email"]="demo@example.com";p["time"]=Now+30000;
@@ -50,6 +52,6 @@ partial class MailWindow{
         await Check("window.hit");
         await Check("(library(),true)");
         await Check("document.querySelector('#panel').open && (document.querySelector('#panel').close(),true)");
-        File.AppendAllText(log,"PASS multi-select, rule match, drafts, scheduled send cancellation, encrypted search, sync panel,  loopback IMAP + SMTP, MIME, DPAPI, WebView2, Compose");
+        File.AppendAllText(log,"PASS update fixture, theme, OTP, multi-select, rule match, drafts, scheduled send cancellation, encrypted search, sync panel,  loopback IMAP + SMTP, MIME, DPAPI, WebView2, Compose");
     }
 }

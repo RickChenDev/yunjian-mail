@@ -1,4 +1,5 @@
 const defaults = {
+  theme:'system',density:'normal',updates:false,
   common: true,
   history: false,
   layout: "right",
@@ -23,6 +24,7 @@ const layouts = {
 };
 const sizes = { 85: "小", 100: "标准", 115: "大", 130: "较大", 150: "特大" };
 function applyPrefs() {
+  setTheme();
   document.body.dataset.layout = prefs.layout;
   document.body.dataset.font = prefs.font;
   document.body.style.setProperty("--bodySize", (15 * prefs.font) / 100 + "px");
@@ -194,13 +196,13 @@ function dialogOptions(values, chosen) {
 function preferences() {
   const d = tools(
     "设置",
-    '<div class="preferences"><label>界面布局<select id="optlayout">' +
+    '<div class="preferences"><label>主题<select id="opttheme">'+dialogOptions({system:"跟随系统",light:"浅色",dark:"深色"},prefs.theme)+'</select></label><label>列表密度<select id="optdensity">'+dialogOptions({compact:"紧凑",normal:"标准",roomy:"宽松"},prefs.density)+'</select></label><label>界面布局<select id="optlayout">' +
       dialogOptions(layouts, prefs.layout) +
       '</select></label><label>邮件文字大小<select id="optfont">' +
       dialogOptions(sizes, prefs.font) +
       "</select></label>" +
       [
-        ["common", "显示常用文件夹"],
+        ["updates","启动时检查 GitHub 更新"],["common", "显示常用文件夹"],
         ["history", "显示往来邮件边栏"],
         ["autoRead", "打开邮件后自动标为已读"],
       ]
@@ -248,8 +250,7 @@ function preferences() {
     });
   function refreshControls() {
     $("#optshowSender").disabled =
-      $("#optminutes").disabled =
-      $("#optrealtime").disabled =
+
         !$("#optnotifications").checked;
     displayLiveStatus();
   }
@@ -356,7 +357,7 @@ async function importLocal(kind, collection) {
     setTimeout(() => importLocal("pick", collection), 50);
   };
 }
-function versions() { return call("checkVersion"); }
+function versions() { return checkUpdates(false); }
 function menuItems() {
   const available = !!email || !!synced().length;
   const accounts = synced();
@@ -430,7 +431,7 @@ function menuItems() {
       action("快捷键", () =>
         tools(
           "快捷键",
-          '<div class="preview">Ctrl + N　写邮件<br>Ctrl + F　搜索本页邮件<br>F5　收取邮件<br>Alt + M　主菜单<br>Esc　关闭菜单或弹窗</div>',
+          '<div class="preview">Ctrl + Alt + M　唤出云笺<br>Ctrl + R　回复 · Ctrl + Shift + F　转发<br>Ctrl + N　写邮件<br>Ctrl + F　搜索本页邮件<br>F5　收取邮件<br>Alt + M　主菜单<br>Esc　关闭菜单或弹窗</div>',
         ),
       ),
       action("体验示例邮箱", () => openBox(demo)),
