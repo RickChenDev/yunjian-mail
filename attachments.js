@@ -1,3 +1,10 @@
+function attachmentSize(bytes) {
+  if (bytes == null || !Number.isFinite(+bytes) || bytes < 0) return "大小未知";
+  const unit = bytes >= 2 ** 30 ? 3 : bytes >= 2 ** 20 ? 2 : bytes >= 1024 ? 1 : 0;
+  const value = bytes / 1024 ** unit;
+  return Number(value.toFixed(unit && value < 10 ? 1 : 0)) + " " + ["B","KB","MB","GB"][unit];
+}
+
 function attachFiles(files, params,root=document.querySelector("#attachments")) {
   if (!root || !files?.length) return;
   const make = (parent, tag, label, cls) => {
@@ -9,8 +16,9 @@ function attachFiles(files, params,root=document.querySelector("#attachments")) 
   };
   const bar = make(root, "div", null, "attachmentList");
   make(bar, "b", "附件 (" + files.length + ")");
+  const grid = make(bar, "div", null, "attachmentGrid");
   for (const f of files) {
-    const ext = f.name.split(".").pop().toLowerCase();
+    const ext = /\.([a-z0-9]{1,12})$/i.exec(f.name)?.[1].toLowerCase() || "";
     const image = /^(png|jpe?g|gif|webp|bmp|avif|ico)$/.test(ext);
     const office = /^(docx|xlsx|pptx)$/.test(ext);
     const allowed =
@@ -19,15 +27,35 @@ function attachFiles(files, params,root=document.querySelector("#attachments")) 
       /^(txt|csv|tsv|md|json|xml|log|ini|css|html?|pdf|yaml|yml|sql|js|py)$/.test(
         ext,
       );
-    const row = make(bar, "div", null, "attachmentRow");
-    const name = make(
-      row,
-      allowed ? "button" : "span",
-      f.name,
-      "attachmentName",
-    );
-    name.title = f.name;
-    make(row, "small", Math.ceil((f.size || 0) / 1024) + " KB");
+    const row = make(grid, "div", null, "attachmentRow");
+    const canPreview = allowed && !(f.size > 33554432);
+    const card = make(row, canPreview ? "button" : "div", null,
+      "attachmentMain" + (canPreview ? " showAttachment" : ""));
+    const type = ext.toUpperCase() || "文件";
+    const badge = make(card, "span", type.length <= 4 ? type : "FILE", "fileBadge");
+    badge.setAttribute("aria-hidden", "true");
+    badge.dataset.kind = image ? "image" : ext === "pdf" ? "pdf"
+      : /^(xls[xm]?|csv|tsv|ods)$/.test(ext) ? "sheet"
+      : /^(docx?|rtf|odt)$/.test(ext) ? "doc"
+      : /^(pptx?|odp)$/.test(ext) ? "slide"
+      : /^(zip|rar|7z|gz|tar)$/.test(ext) ? "archive" : "other";
+    const info = make(card, "span", null, "attachmentInfo");
+    // Keep the identifying suffix visible when several files share a long prefix.
+    const filename = make(info, "span", null, "attachmentName");
+    const chars = Array.from(f.name);
+    const split = chars.length > 22 ? chars.length - 12 : chars.length;
+    make(filename, "span", chars.slice(0, split).join(""));
+    if (split < chars.length) make(filename, "span", chars.slice(split).join(""));
+    const reason = !allowed ? "暂不支持预览" : !canPreview ? "超过 32 MB" : "";
+    const meta = type + " · " + attachmentSize(f.size) + (reason ? " · " + reason : "");
+    const detail = make(info, "small", meta);
+    if (canPreview) make(detail, "span", " · 点击预览", "previewHint");
+    card.title = f.name + "\n" + meta + (canPreview ? " · 点击预览" : " · 请另存为查看");
+    if (canPreview) {
+      card.type = "button";
+      card.setAttribute("aria-label", "预览 " + f.name + "，" + meta);
+      card.onclick = preview;
+    }
     const request = async (op) => {
       if (
         op === "previewFile" &&
@@ -44,24 +72,33 @@ function attachFiles(files, params,root=document.querySelector("#attachments")) 
       return value;
     };
     function save(parent) {
-      const b = make(parent, "button", "另存为", "saveAttachment");
+      const b = make(parent, "button", null, "saveAttachment");
+      b.type = "button";
+      function status(label) {
+        b.title = label + " · " + f.name;
+        b.setAttribute("aria-label", b.title);
+        b.replaceChildren();
+        if (parent !== row) b.textContent = label;
+        else if (label === "另存为") {
+          const img = make(b, "img");
+          img.src = "node_modules/lucide-static/icons/download.svg";
+          img.alt = "";
+        } else b.textContent = label === "已保存" ? "✓" : label === "读取中…" ? "…" : "!";
+      }
+      status("另存为");
       b.onclick = async () => {
         b.disabled = true;
-        b.textContent = "读取中…";
+        status("读取中…");
         try {
-          b.textContent = (await request("download")) ? "已保存" : "另存为";
+          status((await request("download")) ? "已保存" : "另存为");
         } catch (e) {
-          b.textContent = "保存失败";
+          status("保存失败");
           alert(e.message);
         } finally {
           b.disabled = false;
         }
       };
     }
-    if (allowed)
-      name.onclick = make(row, "button", "预览", "showAttachment").onclick =
-        preview;
-    else make(row, "small", "暂不支持预览");
     save(row);
     async function preview() {
       const dialog = make(document.body, "dialog", null, "attachmentViewer");

@@ -313,8 +313,49 @@
   #editor:focus {outline:2px solid var(--focus);outline-offset:-2px}
   #signature {color:var(--secondary)}
   #draftHint {border-top:1px solid var(--rule);font-size:12px;padding:8px var(--gutter)}
-  .attachmentList {padding:10px 16px}
-  .attachmentViewer h3 span,.attachmentList b,.attachmentRow .attachmentName {color:var(--ink)}
+  .attachmentList {padding:9px 14px 11px;max-height:174px}
+  .attachmentGrid {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,278px),1fr));gap:7px;margin-top:7px}
+  .attachmentGrid .attachmentRow {
+    min-width:0;gap:0;background:var(--paper);border:1px solid var(--rule);
+    border-radius:8px;padding-right:6px;overflow:hidden;
+  }
+  .attachmentRow:has(.showAttachment:is(:hover,:focus-visible)) {border-color:var(--accent);background:var(--hover)}
+  .attachmentGrid .attachmentRow .attachmentMain {
+    display:flex;flex:1;min-width:0;align-items:center;justify-content:flex-start;
+    gap:10px;padding:8px 9px;border:0;background:transparent;text-decoration:none;text-align:left;
+  }
+  .attachmentMain .fileBadge {
+    position:relative;display:grid;place-items:end center;flex:none;
+    width:33px;height:38px;padding-bottom:6px;background:#61758e;color:white;
+    border-radius:4px;clip-path:polygon(0 0,23px 0,100% 10px,100% 100%,0 100%);
+    font:700 10px/1 "Segoe UI",sans-serif;
+  }
+  .fileBadge::before {content:"";position:absolute;top:0;right:0;width:10px;height:10px;background:#ffffff66;border-radius:0 0 0 3px}
+  .fileBadge[data-kind=pdf] {background:#d63c43}
+  .fileBadge[data-kind=sheet] {background:#138355}
+  .fileBadge[data-kind=doc] {background:#2666c6}
+  .fileBadge[data-kind=slide] {background:#ca541e}
+  .fileBadge[data-kind=image] {background:#7854bc}
+  .fileBadge[data-kind=archive] {background:#996723}
+  .attachmentInfo {display:grid;min-width:0;gap:3px}
+  .attachmentGrid .attachmentInfo .attachmentName {display:flex;font-size:13px;line-height:18px;font-weight:500}
+  .attachmentName span {overflow:hidden;text-overflow:ellipsis}
+  .attachmentName span + span {flex:none;max-width:52%}
+  .attachmentInfo .previewHint {visibility:hidden;color:var(--accent)}
+  .showAttachment:is(:hover,:focus-visible) .previewHint {visibility:visible}
+  .attachmentGrid .showAttachment:is(:hover,:focus-visible) .attachmentName {color:var(--accent)}
+  .attachmentGrid .attachmentRow:not(:has(.showAttachment)) .saveAttachment {background:var(--choice)}
+  .attachmentList > b {font-weight:500;color:var(--secondary)}
+  .attachmentInfo small {font-weight:400;color:var(--secondary);font-size:12px;line-height:16px;overflow:hidden;text-overflow:ellipsis}
+  .attachmentGrid .attachmentRow .saveAttachment {
+    flex:none;display:grid;place-items:center;padding:0;width:30px;height:30px;
+    min-height:0;border:0;border-radius:6px;text-decoration:none;
+  }
+  .attachmentGrid .saveAttachment img {width:16px;height:16px;filter:var(--blue)}
+  .attachmentRow:has(.showAttachment) .saveAttachment:not(:hover,:focus-visible) img {filter:var(--blue) grayscale(1);opacity:.75}
+  .attachmentGrid .saveAttachment:hover:enabled {background:var(--choice)}
+  #hub .attachmentList {max-height:none;padding-inline:0}
+  .attachmentViewer h3 span,.attachmentRow .attachmentName {color:var(--ink)}
   .attachmentRow button,.attachmentControls .saveAttachment {color:var(--accent)}
   .attachmentRow button:hover:enabled {background:var(--hover)}
   .attachmentStage {background:var(--canvas)}

@@ -38,6 +38,9 @@ partial class MailWindow {
         await View("accounts",close+"$('#manage').click()","#settings");
         await View("inbox",close+"$('#demo').click()",".row");
         await View("reader","$('.row').click()",".mailExtra");
+        const string cards=@"window.sampleFiles=[{name:'出货确认单.pdf',size:96256},{name:'Shipping_Invoice_2026_12_14_Order_202612140338.pdf',size:188416},{name:'产品示意图.png',size:1450200},{name:'供应商信息表.xlsx',size:20480}];attachFiles(sampleFiles,{})";
+        await View("attachment-cards",cards,".attachmentGrid");
+        await Web.ExecuteScriptAsync("$('#attachments').replaceChildren()");
         await View("message-menu","$('#more').click()","#menu");
         await View("folder-menu","$('#menu').hidePopover();const b=$('#folders button');folderMenu({currentTarget:b,preventDefault(){},stopPropagation(){},clientX:72,clientY:303},demo,folders[0])","#treeMenu > div");
         await Web.ExecuteScriptAsync("$('#treeMenu').hidePopover()");
@@ -72,6 +75,8 @@ partial class MailWindow {
         await View("event",close+"editPlan({kind:'event'})","#planEdit");
         await View("task",close+"editPlan({kind:'todo'})","#planEdit");
         await View("dark",close+"prefs.theme='dark';applyPrefs()","#mailBody");
+        await View("attachment-dark",cards,".attachmentGrid");
+        await Web.ExecuteScriptAsync("$('#attachments').replaceChildren()");
         await View("dark-compose","$('#write').click()","#editor");
         await View("dark-settings",close+"preferences()",".preferences");
         await View("dark-calendar",close+"planner()","#planList");

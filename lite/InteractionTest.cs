@@ -27,6 +27,14 @@ partial class MailWindow {
         await Check("toolbar placement","","!$('#workchat') && !$('#toolbar #advanced') && !!$('#sortbar #advanced') && $('#clearView').hidden");
         await Check("read","tap('#demo');tap('.row')","!!active");
         await Check("html quote","","quotedText({html:'<style>bad</style><p>Hello<br>world</p>'})==='Hello\\nworld'");
+        await Check("file cards",@"const f={name:'example.txt',size:12};prefetchedFiles.set(f,new TextEncoder().encode('preview test'));
+          attachFiles([f,{name:'archive.zip',size:2048},{name:'huge.pdf',size:35000000},{name:'report.xlsx',size:20480}],{})",
+          "all('.attachmentRow').length===4 && all('.showAttachment').length===2 && all('.saveAttachment').length===4 && $('.attachmentInfo small').textContent.includes('12 B') && $('.attachmentGrid').scrollWidth<=$('.attachmentGrid').clientWidth");
+        await Check("click file","tap('.showAttachment')","$('.attachmentStage').textContent.includes('preview test')");
+        await Check("save separate",@"$('.attachmentViewer').close();const originalMail=window.mail;
+          window.mail=async(op,p)=>{window.lastAction=op;return {value:true}};tap('.attachmentRow .saveAttachment');window.mail=originalMail",
+          "lastAction==='download' && !$('.attachmentViewer[open]')");
+        await Web.ExecuteScriptAsync("$('#attachments').replaceChildren()");
         await Check("AI home","$('#aiHub').click()","!!$('#aiDesk') && !$('#aiForm') && all('.aiGrid button').length===6");
         await Check("AI reports","tap('[data-report=daily]')","$('[data-report=daily]').getAttribute('aria-pressed')==='true'");
         await Check("AI logs","tap('#aiHistory')","!!$('#aiLogs')");
