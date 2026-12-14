@@ -34,7 +34,7 @@ partial class MailWindow{
     void Badge(int count){
         if(count==lastBadge||tray==null)return;
         lastBadge=count;var old=Icon;
-        Icon=MakeIcon(count);tray.Icon=Icon;tray.Text="云笺邮箱 · "+count+" 封未读";old?.Dispose();
+        Icon=MakeIcon(count);tray.Icon=Icon;tray.Text="云笺邮箱 · 收件箱未读 "+count+" 封";old?.Dispose();
     }
     void InitDesktop(){
         if(Test||Audit)return;

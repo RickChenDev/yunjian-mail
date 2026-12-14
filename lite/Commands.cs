@@ -34,7 +34,7 @@ partial class MailWindow{
           case "organizeSave":db.Set("organize",Pack(p["options"]));syncing?.Cancel();due=DateTime.MinValue;SyncIdle(live);return true;
           case "reminders":return db.Rows("SELECT v FROM kv WHERE k LIKE 'remind:%'").Select(Obj).ToArray();
           case "remind":db.Set("remind:"+(string)p["key"],p["message"]==null?null:Pack(p["message"]));return true;
-          case "alertReminder":tray.ShowBalloonTip(6000,"云笺 · 稍后提醒","有待处理邮件，请在「命令 → 稍后提醒」中查看。",ToolTipIcon.Info);return true;
+          case "alertReminder":tray.ShowBalloonTip(6000,"云笺 · 稍后提醒","有待处理邮件，点击窗口底部的「提醒到期」查看。",ToolTipIcon.Info);return true;
           case "rulesReady":return db.Get("ready:"+(string)p["email"])=="1";
           case "threadKey":return db.One("SELECT thread FROM mail WHERE k=?",Identity(p));
           case "startupState":return Registry.GetValue(reg,"YunjianLite",null)!=null;

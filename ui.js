@@ -861,7 +861,7 @@ function toggleTools() {
   $("#refresh").disabled = !email || refreshing;
   all("[data-filter]").forEach((b) => {
     b.disabled = !email && !synced().length;
-    b.classList.toggle("active", b.dataset.filter === filter);
+    b.classList.toggle("active", b.dataset.filter === filter || (b.dataset.filter === "unread" && archiveOpen && !!criteria.inbox && !!criteria.unread));
   });
   $("#combined").classList.toggle("active", email === combined && !filter && !archiveOpen);
 }
@@ -1182,6 +1182,7 @@ all("[data-filter]").forEach(
     (b.onclick = async () => {
       const mode = b.dataset.filter;
       clearTimeout(searchTimer);
+      if (mode === "unread" && email !== demo) return openUnreadInbox();
       if (filter === mode) return exitView();
       if (archiveOpen || (email !== combined && email !== demo)) await openBox(combined);
       $("#search").value = "";

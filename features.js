@@ -49,6 +49,11 @@ function searchInput() {
   $("#clearView").hidden = false;
   searchTimer = setTimeout(() => archivePage(0), 260);
 }
+function openUnreadInbox() {
+  $("#search").value = "";
+  criteria = { inbox: true, unread: true };
+  return archivePage();
+}
 async function archivePage(index = 0) {
   clearTimeout(searchTimer);
   if (!synced().length) return notice("请先添加邮箱以使用全局搜索");
@@ -78,7 +83,7 @@ async function archivePage(index = 0) {
     return;
   }
   if (current !== epoch) return;
-  $("#title").textContent = criteria.contact
+  $("#title").textContent = criteria.inbox && criteria.unread ? "收件箱未读" : criteria.contact
     ? "往来 · " + criteria.contact
     : "搜索结果 · 全部已同步邮件";
   $("article").innerHTML = '<div class="blank">选择一封邮件</div>';
@@ -114,7 +119,7 @@ function filters() {
     v = f.elements;
   v.owner.onchange = () =>
     (v.box.innerHTML =
-      '<option value="">所有文件夹</option>' +
+      '<option value="">所有文件夹</option><option value="@inboxes">各账号收件箱</option>' +
       (stores.get(v.owner.value)?.folders || [])
         .map(
           (b) => '<option value="' + h(b.id) + '">' + h(b.name) + "</option>",
@@ -127,7 +132,7 @@ function filters() {
     v.sender.placeholder = v.bothWays.checked ? "完整邮箱地址，包含双方往来" : "发件人姓名或邮箱";
   };
   v.bothWays.onchange();
-  v.box.value = criteria.box ?? "";
+  v.box.value = criteria.inbox ? "@inboxes" : criteria.box ?? "";
   v.tag.value = criteria.tag || "";
   for (const key of ["unread", "attached"]) v[key].checked = !!criteria[key];
   if (criteria.after) v.from.value = localDay(criteria.after * 1000);
@@ -149,7 +154,8 @@ function filters() {
     );
     criteria = {
       owner,
-      box,
+      box: box === "@inboxes" ? "" : box,
+      inbox: box === "@inboxes",
       [v.bothWays.checked ? "contact" : "sender"]: sender.trim(),
       tag,
       unread: v.unread.checked,
@@ -1076,8 +1082,18 @@ document.addEventListener("keydown", (e) => {
   }
 });
 const saveOrg = () => call("organizeSave", { options: organizer });
+function updateMailAlarms(tasks) {
+  const button = $("#mailAlarms");
+  const due = tasks.filter(t => t.when <= Date.now()).length;
+  button.hidden = !tasks.length;
+  button.classList.toggle("due", !!due);
+  button.textContent = due ? "提醒到期 " + due + " 项" : "稍后提醒 " + tasks.length + " 项";
+  button.title = "查看所有稍后提醒（共 " + tasks.length + " 项）";
+}
+document.getElementById("mailAlarms").onclick = showMailReminders;
 async function showMailReminders() {
-  const tasks = await call("reminders");
+  const tasks = (await call("reminders")).sort((a,b) => a.when - b.when);
+  updateMailAlarms(tasks);
   const d = panel(
     "稍后提醒 · " + tasks.length,
     tasks
@@ -1088,7 +1104,7 @@ async function showMailReminders() {
             '">' +
             h(t.row.subject || "无主题") +
             "</button>" +
-            new Date(t.when).toLocaleString() +
+            (t.when <= Date.now() ? "已到期 · " : "待提醒 · ") + new Date(t.when).toLocaleString() +
             '<button data-done="' +
             i +
             '">完成</button></div>',
@@ -1215,6 +1231,7 @@ function remindRow(m, owner, box) {
       message: { key, when, row: { ...m, source: owner, box } },
     });
     d.close();
+    updateMailAlarms(await call("reminders"));
   };
 }
 function matchesRule(rule, m, body) {
@@ -1328,8 +1345,11 @@ function rulesUI() {
 }
 window.addEventListener("DOMContentLoaded", async () => {
   Object.assign(organizer, await call("organize"));
+  updateMailAlarms(await call("reminders"));
   setInterval(async () => {
-    for (const m of await call("reminders"))
+    const tasks = await call("reminders");
+    updateMailAlarms(tasks);
+    for (const m of tasks)
       if (!m.fired && m.when <= Date.now()) {
         await call("alertReminder");
         await call("remind", { key: m.key, message: { ...m, fired: true } });
@@ -1357,6 +1377,15 @@ function badges() {
         '<small class="badge">' + n + "</small>",
       );
   });
+  const button = $("#unreadTotal"), link = $("[data-filter=unread]");
+  button.hidden = !total;
+  button.dataset.count = total > 99 ? "99+" : total;
+  button.textContent = "收件箱未读";
+  button.title = link.title = "任务栏数字为收件箱未读总数（" + total + " 封），点击查看已同步的未读邮件";
+  button.setAttribute("aria-label", button.title);
+  if (total) link.dataset.count = total;
+  else delete link.dataset.count;
+  button.onclick = openUnreadInbox;
   call("badge", { count: total }).catch(() => {});
 }
 function highlight(root, q) {

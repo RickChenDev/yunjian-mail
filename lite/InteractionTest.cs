@@ -63,7 +63,7 @@ partial class MailWindow {
         await Check("resume local sync","tap('[data-op=resume]')","!!$('[data-op=pause]')");
         await Check("sync refresh","tap('[data-op=library]')","!!$('#syncStage') && !!$('#syncPane input[readonly]')");
         await Check("fixture",@"$('#panel').close();window.queries=0;
-          window.mail=async(op,p)=>({value:op==='folders'?[{id:1,name:'收件箱'}]:op==='list'?sample:op==='search'?(queries++,sample.slice(0,1)):[]});
+          window.mail=async(op,p)=>({value:op==='folders'?[{id:1,name:'收件箱',count:1}]:op==='list'?sample:op==='search'?(queries++,sample.slice(0,1)):[]});
           info.accounts=[{email:'demo@example.invalid',address:'demo@example.invalid'}];resetCache();openBox(combined)","rows.length===sample.length");
         await Check("compose layout","tap('#write')","!$('#library,#outbox,#delay,#writerOptions') && !!$('#when') && $('#sender').offsetHeight<34");
         await Check("paste recipients",@"const f=$('#letter').elements;const data=new DataTransfer();
@@ -88,6 +88,12 @@ partial class MailWindow {
         await Check("restore conditions","tap('#advanced')","$('#criteria').elements.to.value==='2026-11-01'");
         await Check("exit","$('#panel').close();tap('#clearView')","!archiveOpen && !filter && !criteria.before && $('#clearView').hidden && rows.length===sample.length");
         await Check("cancel debounce","$('#search').value='example';searchInput();home()","!email && !archiveOpen && queries===2");
+        await Check("badge source","openBox(combined)","$('#unreadTotal').offsetWidth && $('#unreadTotal').dataset.count==='1' && $('[data-filter=unread]').dataset.count==='1'");
+        await Check("alarm separate","updateMailAlarms([{when:1},{when:Date.now()+900000}])","$('#mailAlarms').textContent==='提醒到期 1 项' && $('#unreadTotal').dataset.count==='1'");
+        using(var image=File.Create(Path.Combine(Base,"../badge.png")))await Web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,image);
+        await Check("badge search","tap('#unreadTotal')","archiveOpen && criteria.unread && criteria.inbox && $('#title').textContent==='收件箱未读'");
+        await Check("badge criteria","tap('#advanced')","$('#criteria').elements.box.value==='@inboxes' && $('#criteria').elements.unread.checked");
+        await Check("alarm click","$('#panel').close();tap('#mailAlarms')","$('#panel[open] h3').textContent.includes('稍后提醒') && $('#mailAlarms').hidden");
         File.AppendAllText(log,"PASS\n");
     }
 }
