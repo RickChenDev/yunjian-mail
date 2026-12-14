@@ -52,6 +52,28 @@ partial class MailWindow{
         await Check("window.hit");
         await Check("(library(),true)");
         await Check("document.querySelector('#panel').open && (document.querySelector('#panel').close(),true)");
-        File.AppendAllText(log,"PASS update fixture, theme, OTP, multi-select, rule match, drafts, scheduled send cancellation, encrypted search, sync panel,  loopback IMAP + SMTP, MIME, DPAPI, WebView2, Compose");
+        await Check("(aiSettings(),true)");
+        await Check("!!document.querySelector('#aiForm') && (document.querySelector('#panel').close(),true)");
+        var other=new JObject{{"email","test"},{"provider","ms"}};
+        await GraphFolder(other,"fixture",true,default);
+        if(db.One("SELECT count(*) FROM mail WHERE owner=?",Key(other))!="1")throw new Exception("delta insert");
+        await GraphFolder(other,"fixture",true,default);
+        if(db.One("SELECT count(*) FROM mail WHERE owner=?",Key(other))!="0"||db.One("SELECT count(*) FROM mail WHERE owner='test'")!="1")throw new Exception("delta removal isolation");
+        var folder=Path.Combine(Data,"migration");
+        MoveLibrary(folder);
+        if(db.One("SELECT count(*) FROM mail")!="1"||db.Get("draft:fixture")==null)throw new Exception("migration");
+        var lookup=JObject.Parse("{'email':'test','folder':'inbox','valid':'42','id':2}");
+        if((string)((JObject)await Cached(new JObject{{"email","test"}},"read",lookup))["subject"]!="Test")throw new Exception("offline");
+        await Library("reindex",new JObject());
+        if(db.One("SELECT count(*) FROM search WHERE search MATCH '测试搜索'")!="1")throw new Exception("reindex");
+        if(Allowed(AIConfig(),"demo","summary"))throw new Exception("AI disabled");
+        var config=JObject.Parse("{'enabled':true,'endpoint':'https://example.invalid/v1','model':'fake','limit':1,'tokens':5000,'grants':{}}");
+        await Assistant("aiSave",new JObject{{"config",config}});
+        bool denied=false;
+        try{await Ask("summary","fixture","demo",true);}catch{denied=true;}
+        if(!denied||await Ask("summary","fixture","demo",false)!="模拟结果"||await Ask("summary","fixture","demo",false)!="模拟结果")throw new Exception("AI access/cache");
+        denied=false;try{await Ask("translate","fixture","demo",false);}catch{denied=true;}
+        if(!denied)throw new Exception("budget");
+        File.AppendAllText(log,"PASS Graph delta, migration, offline, reindex, AI mock/consent/budget/cache,  update fixture, theme, OTP, multi-select, rule match, drafts, scheduled send cancellation, encrypted search, sync panel,  loopback IMAP + SMTP, MIME, DPAPI, WebView2, Compose");
     }
 }

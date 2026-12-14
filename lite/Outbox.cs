@@ -44,6 +44,7 @@ partial class MailWindow{
             }
             case "enqueue":{
                 var account=accounts.Single(x=>Key(x)==(string)p["email"]);
+                if((long?)p["time"]==null||string.IsNullOrWhiteSpace(id))throw new IOException("发送时间或任务编号无效");
                 if(db.Get(queue)!=null)throw new IOException("已加入发件箱");
                 AttachData(p);
                 using var check=Compose(account,p);

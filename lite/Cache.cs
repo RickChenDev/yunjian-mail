@@ -10,8 +10,12 @@ using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 partial class MailWindow{
     static void Forget(string owner){
+        var ai=AIConfig();(ai["grants"] as JObject)?.Remove(owner);revision++;db.Set("assistant",Pack(ai));
         db.Atomic(()=>{
+            db.Rows("DELETE FROM kv WHERE k LIKE 'aiResult:%' AND CASE WHEN json_valid(v) THEN json_extract(v,'$.owner')=? ELSE 0 END",owner);
+            db.Rows("DELETE FROM kv WHERE k LIKE 'response:%'");
             db.Rows("DELETE FROM mail WHERE owner=?",owner);
+            db.Rows("DELETE FROM kv WHERE (k LIKE 'draft:%' OR k LIKE 'queue:%') AND CASE WHEN json_valid(v) THEN json_extract(v,'$.email')=? ELSE 0 END",owner);
             db.Set("folders:"+owner,null);db.Set("ready:"+owner,null);
             foreach(string k in db.Rows("SELECT k FROM kv WHERE instr(k,?)>0",Pack(owner)))db.Set(k,null);
         });
@@ -91,6 +95,10 @@ partial class MailWindow{
                 File.WriteAllText(report,"rows="+db.One("SELECT count(*) FROM mail")+" three searches ms="+sw.ElapsedMilliseconds);
             }
         }catch(Exception ex){File.WriteAllText(report,Audit?ex.GetType().Name:ex.ToString());Environment.ExitCode=1;}
+        finally{
+            if(Bench&&!Audit&&root==Path.Combine(Data,"library")&&Guid.TryParse(Path.GetFileName(Data),out _))
+                File.Delete(Path.Combine(root,"Database","mail.db"));
+        }
     }
     static string auditKeyPath;
 }

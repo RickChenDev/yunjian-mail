@@ -1,4 +1,8 @@
-# 云笺邮箱 · 本地开发版 1.4.0
+# 云笺邮箱 · 本地开发版 1.5.0
+
+### 可选 AI 邮件助手
+
+默认关闭。点击「AI 助手」设置 OpenAI 兼容的 /v1 地址、模型、密钥和每日额度。可逐账号授权新邮件摘要、分类和日报。手动任务先预览并编辑将要发送的文字，AI 生成的回复只填入草稿。授权仅影响之后的后台处理，取消授权不会删除已有缓存，可在调用记录中清除。
 
 ### 桌面主题与易用性
 
@@ -18,9 +22,9 @@
 
 **在一个 Windows 窗口里收取、阅读和回复多个邮箱的邮件。** 云笺提供中文三栏界面，支持 Outlook 个人账户、Microsoft 365、QQ 邮箱、网易 163、企微邮箱、Gmail 和自定义 IMAP/SMTP 邮箱。
 
-[下载 Windows x64 免安装版](https://github.com/cyd142526/yunjian-mail/releases/download/v1.0.1/Yunjian-Lite-1.0.1-Windows-x64.zip) · [版本与校验文件](https://github.com/cyd142526/yunjian-mail/releases) · [完整使用手册](docs/guide.md) · [反馈问题](https://github.com/cyd142526/yunjian-mail/issues)
+[下载旧版 v1.0.1](https://github.com/cyd142526/yunjian-mail/releases/download/v1.0.1/Yunjian-Lite-1.0.1-Windows-x64.zip) · [版本与校验文件](https://github.com/cyd142526/yunjian-mail/releases) · [完整使用手册](docs/guide.md) · [反馈问题](https://github.com/cyd142526/yunjian-mail/issues)
 
-**程序解压后约 10.4 MB**，采用 C#、WinForms 和系统 WebView2。首次运行不会下载 Electron 或模型。运行环境为 Windows x64、.NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。系统共享组件、用户数据和邮箱缓存单独计量。
+**本地开发版程序解压后约 12.4 MB**，采用 C#、WinForms 和系统 WebView2。首次运行不会下载 Electron 或模型。运行环境为 Windows x64、.NET Framework 4.8 和 Microsoft Edge WebView2 Runtime。系统共享组件、用户数据和邮箱缓存单独计量。
 
 ![云笺轻量版的示例收件箱](docs/reader-lite.png)
 
@@ -28,8 +32,8 @@
 
 ## 第一次使用
 
-1. 下载发布页 **Assets** 中的 `Yunjian-Lite-1.0.1-Windows-x64.zip`，将整个压缩包解压到有写入权限的固定目录。GitHub 自动生成的 Source code 供开发使用。
-2. 打开 `Yunjian-Lite\YunjianLite.exe`。请保留同目录中的文件。本版尚未签名，建议先核对发布页的 SHA-256。
+1. 打开本机交付目录 v1.5.0，解压 Yunjian-Lite-1.5.0-Windows-x64.zip。GitHub 上的版本独立维护，当前没有发布本地开发版。
+2. 通过托盘菜单彻底退出之前的云笺轻量版，打开 Yunjian-Lite 文件夹的 YunjianLite.exe。保留同目录全部文件，避免覆盖旧版。本版未签名。
 3. 点击「先用示例邮件体验」可以先试用界面。示例邮箱不会发送邮件。
 4. 点击「添加邮箱」，按下表选择服务。登录成功后，在左侧选择「全部收件箱」，或展开单个账号的文件夹。
 5. 按 `Alt + M` 打开主菜单，进入「设置」调整通知、启动方式、阅读位置和字号。点击窗口的 × 会收起到托盘，完全退出请用主菜单或托盘菜单。
@@ -37,7 +41,7 @@
 在下载目录打开 PowerShell，计算压缩包的摘要并与同一版本的 `SHA256SUMS.txt` 核对。
 
 ```powershell
-Get-FileHash .\Yunjian-Lite-1.0.1-Windows-x64.zip -Algorithm SHA256
+Get-FileHash .\Yunjian-Lite-1.5.0-Windows-x64.zip -Algorithm SHA256
 ```
 
 ## 邮箱接入
@@ -58,7 +62,7 @@ Get-FileHash .\Yunjian-Lite-1.0.1-Windows-x64.zip -Algorithm SHA256
 | 任务 | 操作与效果 |
 | --- | --- |
 | 多账号整理 | 拖动左侧账号调整顺序，重启保留。服务图标区分同名账号。右键可以收取、改显示名称、查看统计和管理文件夹。 |
-| 快速找信 | 聚合每个账号收件箱最近 50 封，按日期分组。可筛选未读、置顶和标签，搜索当前页的主题或发件人。进入单独文件夹可翻页。 |
+| 快速找信 | 聚合每个账号收件箱最近 50 封，按日期分组。可筛选未读、置顶和标签，跨账号搜索已同步的正文、发件人、收件人、主题及附件名。进入单独文件夹可翻页。 |
 | 阅读与回复 | 支持右侧阅读、下方阅读、仅列表和独立窗口。拖动分隔线调整大小，双击恢复。可查看近期往来、回复全部、转发或作为附件转发。 |
 | 正文与链接 | 保留常见 HTML 样式、表格和内嵌图片。支持链接识别和打印预览，外部链接打开前要求确认。 |
 | 分类与迁移 | 可移动邮件、添加本地标签和记事、导入或导出 EML；删除、移动及已读状态等操作可能同步到服务器。 |
@@ -71,14 +75,14 @@ Get-FileHash .\Yunjian-Lite-1.0.1-Windows-x64.zip -Algorithm SHA256
 
 ### 桌面提醒
 
-首次成功同步用于建立基准。后续收到新未读邮件时，云笺会在桌面右下角显示提醒。支持 IDLE 的邮箱会在服务器发来事件后刷新。其他邮箱按设置的间隔检查。关闭桌面通知也会停止后台定时检查和实时监听。
+首次成功同步用于建立基准。后续收到新未读邮件时，云笺会在桌面右下角显示提醒。支持 IDLE 的邮箱会在服务器发来事件后刷新。其他邮箱按设置的间隔检查。关闭通知后仍会后台收信，可以在账号偏好中单独关闭。
 
 
 ## 数据与使用边界
 
 - 登录令牌、客户端专用密码和持久化的邮件列表缓存使用 Windows DPAPI 按当前用户加密。界面偏好和账号顺序保存在当前 Windows 用户的本地配置中。免安装版仍会在本机保存用户数据。
 - 移除账号会清除对应的本机登录信息。要撤销服务端授权，请在邮箱服务商的账号设置中操作。默认阻止远程图片和脚本。打开外部链接前请核对实际地址。
-- 列表缓存用于加快切换，正文按需下载。尚无完整离线归档、全量历史搜索或草稿自动保存。重要邮件请另行备份。
+- 列表缓存用于加快切换，SQLCipher 库用于持久化正文、全文索引、草稿和发送队列。正文历史同步不等于原始邮件备份。重要邮件请另行备份。
 - Outlook 发送附件总量上限为 2.5 MB，其他方式为 20 MB，服务商可能另有约束。正文转发不自动带上原附件。
 - 如需升级，先完全退出云笺，再解压新版到新目录。移动程序后请重新设置开机启动。更多说明见[使用手册](docs/guide.md)。
 
@@ -122,6 +126,15 @@ npm start
 | [ui.js](ui.js)、[tree-menu.js](tree-menu.js)、[main-menu.js](main-menu.js) | 收件箱、写信、排序和菜单 |
 | [body.js](body.js)、[attachments.js](attachments.js) | 正文显示和附件预览 |
 | [build.ps1](lite/build.ps1) | 打包、第三方许可和体积检查 |
+
+## 本地版数据和验证
+
+本机使用 SQLCipher 加密 SQLite 数据和 FTS5 索引，密钥通过 Windows DPAPI 保存在用户配置中。请勿手动删除配置目录或将密钥提交到仓库。迁移同步目录后原文件保留为备份。账号移除会取消待发任务并清理该账号的缓存、草稿和授权配置。完整使用手册见 [本地版说明](lite/README.md)。
+
+- 数据库与同步实现位于 `lite/Database.cs`、`lite/Sync.cs` 与 `lite/Cache.cs`。
+- 发件队列、桌面交互和 AI 分别由 Outbox、Desktop 和 Assistant 处理。工具界面位于 features.js。
+- 构建引入 SQLitePCLRaw.lib.e_sqlcipher 2.1.11 的 Windows x64 库。无需另行安装数据库服务。
+- 启动参数 `--bench` 使用独立配置生成 10 万条模拟记录。参数 `--read-check` 会使用本机真实账号，只应由账号所有人主动运行，每账号最多两封，仅在隔离库验证读取。常规测试不会运行此项。
 
 ## 参与贡献
 

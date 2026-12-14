@@ -436,6 +436,7 @@ function menuItems() {
       ),
       action("体验示例邮箱", () => openBox(demo)),
     ]),
+    action("AI 助手与授权…", aiSettings),
     action("检查新版本…", versions),
     action("关于云笺邮箱…", async () => {
       const r = await call("version");

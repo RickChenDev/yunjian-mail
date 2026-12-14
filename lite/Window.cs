@@ -74,7 +74,7 @@ partial class MailWindow : Form {
             tray.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)Restore();};
             tray.BalloonTipClicked+=(s,e)=>{Restore();Event("open");};
             timer.Tick+=(s,e)=>Event("poll");
-            Recover();clock.Tick+=(s,e)=>{Schedule();_=Dispatch();};clock.Start();
+            Recover();clock.Tick+=(s,e)=>{try{Schedule();_=Dispatch();_=AssistantTick();}catch(Exception ex){clock.Stop();Signal("邮件库暂不可用 · "+ex.GetType().Name);}};clock.Start();
             FormClosing+=(s,e)=>{if(!quit&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}};
             FormClosed+=(s,e)=>{syncing?.Cancel();idle?.Cancel();clock.Dispose();timer.Dispose();tray.Dispose();};
         }
@@ -102,7 +102,7 @@ partial class MailWindow : Form {
                         if(!IsDisposed)Web.PostWebMessageAsJson(JsonConvert.SerializeObject(new{id,value,bytes=value is byte[]}));
                     }catch(Exception err){if(!IsDisposed)Web.PostWebMessageAsJson(JsonConvert.SerializeObject(new{id,error=err.Message}));}
                 };
-                if(Test)Web.NavigationCompleted+=async(o,a)=>{try{await TestUI();}catch(Exception ex){Failed(ex);}finally{Exit();}};
+                if(Test&&popup==null)Web.NavigationCompleted+=async(o,a)=>{try{await TestUI();}catch(Exception ex){Failed(ex);}finally{Exit();}};
                 Web.Navigate(url);
             }catch(Exception ex){if(Test)Failed(ex);else MessageBox.Show("请检查 Microsoft Edge WebView2 运行时。\n"+ex.Message);Exit();}
         };

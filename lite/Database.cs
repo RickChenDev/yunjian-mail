@@ -35,6 +35,7 @@ partial class MailWindow {
             Directory.CreateDirectory(dest);
             var secret=auditKeyPath??Path.Combine(Data,"library.key");
             if(!File.Exists(secret)){
+                if(File.Exists(Path.Combine(dest,"mail.db")))throw new IOException("现有邮件库缺少当前用户的密钥，已停止打开。");
                 var bytes=new byte[32];using var rng=RandomNumberGenerator.Create();rng.GetBytes(bytes);Store(secret,bytes);
             }
             var key=LoadFile(secret);
@@ -89,6 +90,8 @@ partial class MailWindow {
     static string Plain(string html)=>System.Net.WebUtility.HtmlDecode(System.Text.RegularExpressions.Regex.Replace(html??"","<[^>]{1,4096}>"," "));
     static void PutMail(string owner,string box,JObject row,JObject body){
         var k=Identity(owner,box,row["id"],row["valid"]);
+        var local=accounts.FirstOrDefault(a=>Key(a)==owner)?["annotations"]?[Pack(new object[]{box,row["id"],row["valid"]})];
+        if(local?["tag"]!=null)row["tag"]=local["tag"];
         row["source"]=owner;row["box"]=box;row["key"]=k;
         row["attached"]=body["files"]?.HasValues??false;
         var subject=(string)row["subject"]??"";

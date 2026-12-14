@@ -17,11 +17,16 @@ partial class MailWindow{
                 if(source["local"]!=null)return FileAction(op,p,LoadFile(LocalFile((string)source["local"])));
             }else if(op!="external")throw new Exception("无效操作");
         }
+        if(new[]{"aiConfig","aiSave","aiCall","aiClear","aiResults"}.Contains(op))return await Assistant(op,p);
         const string reg=@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run";
         if(new[]{"draftSave","draftOpen","draftDelete","queueCancel","outbox","enqueue","writerRead","writerSave","contacts","addFiles"}.Contains(op))return Outbox(op,p);
         if(new[]{"search","library","pause","resume","purge","relocate","reindex"}.Contains(op))return await Library(op,p);
         switch(op){
           case "info":return Info();
+          case "cachedPage":{
+            if(!accounts.Any(x=>Key(x)==(string)p["email"]))return null;
+            return await Task.Run(()=>FindMail(new JObject{{"owner",p["email"]},{"box",p["folder"]},{"offset",p["offset"]}}));
+          }
           case "organize":return Obj(db.Get("organize"))??new JObject();
           case "organizeSave":db.Set("organize",Pack(p["options"]));syncing?.Cancel();due=DateTime.MinValue;SyncIdle(live);return true;
           case "reminders":return db.Rows("SELECT v FROM kv WHERE k LIKE 'remind:%'").Select(Obj).ToArray();
@@ -40,7 +45,7 @@ partial class MailWindow{
           case "testNotification":case "notifyMail":
             var items=p["items"] as JArray;
             tray.ShowBalloonTip(6000,(bool?)p["vip"]==true?"云笺 · 重要联系人":"云笺邮箱",items==null?"这是一条测试通知":items.Count==1&&items[0]["sender"]!=null?items[0]["sender"]+" · "+items[0]["subject"]:"收到 "+items.Count+" 封邮件",ToolTipIcon.Info);return null;
-          case "version":return new{current="1.4.0 Lite",online=false};
+          case "version":return new{current="1.5.0 Lite",online=false};
           case "checkVersion":return await CheckUpdate((bool?)p["download"]==true);
           case "badge":Badge((int)p["count"]);return null;
           case "external":if(MessageBox.Show(this,(string)p["url"],"确认在浏览器打开链接？",MessageBoxButtons.YesNo)==DialogResult.Yes)Open((string)p["url"]);return null;

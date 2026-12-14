@@ -482,7 +482,7 @@ $("#manage").onclick = () => {
           !confirm(
             "从本机移除 " +
               (a.label || a.email) +
-              " 并清除本地登录信息？不会删除服务器邮件。",
+              " 并清除该账号本地登录信息、缓存、待发任务和草稿？请先备份草稿。不会删除服务器邮件。",
           )
         )
           return;
@@ -728,7 +728,12 @@ async function load(id, index = 0, force = false) {
   if (owner === demo) return paintPage(id === 0 ? sample : [], index);
   const state = stores.get(owner),
     token = tokens[index];
-  const hit = state.pages.get(pageKey(id, index, token));
+  let hit = state.pages.get(pageKey(id, index, token));
+  if(!hit){
+    const local=await call("cachedPage",{email:owner,folder:id,offset:index*50}).catch(()=>null);
+    if(epoch!==n)return;
+    if(local?.rows?.length)hit={result:local,time:0,box:id};
+  }
   if (hit) paintPage(hit.result, index);
   else $("#rows").textContent = "正在加载…";
   try {
@@ -1251,7 +1256,7 @@ async function flag(m, value) {
   if (m === selected && $("#flag"))
     $("#flag").textContent = m.read ? "标为未读" : "标为已读";
 }
-async function read(m) {
+async function read(m,restoring=false) {
   const n = ++epoch;
   active = null;
   selected = m;
@@ -1319,7 +1324,7 @@ async function read(m) {
     id: m.id,
     valid: m.valid,
   });
-  if (!m.read && prefs.autoRead) await flag(m, true).catch(()=>notice("已打开本地缓存，未能同步已读状态"));
+  if (!restoring && !m.read && prefs.autoRead) await flag(m, true).catch(()=>notice("已打开本地缓存，未能同步已读状态"));
 }
 $("#write").onclick = () => compose();
 $("#goBack").onclick = () => start();
@@ -1384,7 +1389,8 @@ window.addEventListener("DOMContentLoaded", () =>
       $("#providers [data-provider=ms] small").textContent =
         "微软登录服务暂不可用";
     resetCache();
-    start();
+    const opening=start();
+    restoreReading(opening);
   }),
 );
 

@@ -19,9 +19,9 @@ partial class MailWindow{
     string stage="等待同步";
     DateTime due=DateTime.MinValue;
     int syncedCount,errors;
-    string diagnostic="";
+    string diagnostic="",step="";
     void Fail(Exception ex){
-        diagnostic=ex.GetType().Name+" "+ex.InnerException?.GetType().Name+" "+string.Join(",",new System.Diagnostics.StackTrace(ex).GetFrames().Where(f=>f.GetMethod().DeclaringType.FullName.Contains("MailWindow")).Select(f=>f.GetMethod().DeclaringType.Name));
+        diagnostic=step+" "+ex.GetType().Name+" "+ex.InnerException?.GetType().Name+" "+string.Join(",",new System.Diagnostics.StackTrace(ex).GetFrames().Where(f=>f.GetMethod().DeclaringType.FullName.Contains("MailWindow")).Select(f=>f.GetMethod().DeclaringType.Name));
         if(ex is ImapCommandException im)diagnostic+=" "+im.Response+" "+System.Text.RegularExpressions.Regex.Match(im.Message,"(?i)SELECT|EXAMINE|SEARCH|FETCH|LIST|STATUS").Value;
         if(ex is IOException && ex.Message.StartsWith("邮件库 "))diagnostic+=" "+ex.Message;
         if(ex.Message.StartsWith("Outlook 请求失败"))diagnostic+=" "+ex.Message;
@@ -95,9 +95,15 @@ partial class MailWindow{
         var folder=await c.GetFolderAsync(box,ct);
         await folder.OpenAsync(FolderAccess.ReadOnly,ct);
         string valid=folder.UidValidity.ToString();
-        var snapshot=new List<IMessageSummary>();
+        string marker="checkpoint:"+Pack(new[]{owner,box,valid});
+        var previous=Obj(db.Get(marker));
+        if(!Audit&&previous!=null&&folder.UidNext.HasValue&&folder.Count==(int)previous["count"]&&
+            folder.UidNext.Value.Id==(uint)previous["next"]&&folder.Supports(FolderFeature.ModSequences)&&
+            folder.HighestModSeq==(ulong)previous["modseq"]&&Now-(long)previous["time"]<3600000)return;
+        var initialModSeq=folder.Supports(FolderFeature.ModSequences)?folder.HighestModSeq:0;
+        step="index";var snapshot=new List<IMessageSummary>();
         for(int end=folder.Count-1;end>=0;end-=1000){
-            snapshot.AddRange(await folder.FetchAsync(Math.Max(0,end-(Audit?1:999)),end,MessageSummaryItems.UniqueId|MessageSummaryItems.Flags,ct));
+            snapshot.AddRange(await folder.FetchAsync(Math.Max(0,end-(Audit?1:999)),end==folder.Count-1?-1:end,MessageSummaryItems.UniqueId|MessageSummaryItems.Flags,ct));
             if(Audit)break;
         }
         var ids=snapshot.Select(m=>m.UniqueId).OrderByDescending(i=>i.Id).ToArray();
@@ -106,12 +112,23 @@ partial class MailWindow{
         if(Audit)fresh=ids.Take(2).ToArray();
         for(int i=0;i<fresh.Length;i+=30){
             CheckSpace(ct);
-            var batch=await folder.FetchAsync(fresh.Skip(i).Take(30).ToList(),MessageSummaryItems.UniqueId|MessageSummaryItems.Envelope|MessageSummaryItems.Flags|MessageSummaryItems.InternalDate|MessageSummaryItems.BodyStructure,ct);
+            step="envelope";
+            var wanted=fresh.Skip(i).Take(30).OrderBy(x=>x.Id).ToList();
+            var fields=MessageSummaryItems.UniqueId|MessageSummaryItems.Envelope|MessageSummaryItems.Flags|MessageSummaryItems.InternalDate|MessageSummaryItems.BodyStructure;
+            IList<IMessageSummary> batch;
+            try{batch=await folder.FetchAsync(wanted,fields,ct);}
+            catch(ImapCommandException){
+                step="sequence";
+                var indices=snapshot.Where(x=>wanted.Contains(x.UniqueId)).Select(x=>x.Index).OrderBy(x=>x).ToList();
+                batch=await folder.FetchAsync(indices,fields,ct);
+            }
+            batch=batch.Where(x=>wanted.Contains(x.UniqueId)).ToList();
+            if(batch.Count!=wanted.Count)throw new IOException("服务器返回不完整，稍后重新同步");
             foreach(var item in batch){
                 var part=item.HtmlBody??item.TextBody;
                 string text="",html=null;
                 if(part!=null){
-                    using var payload=await folder.GetBodyPartAsync(item.UniqueId,part,ct);
+                    step="part";using var payload=await folder.GetBodyPartAsync(item.UniqueId,part,ct);
                     if(payload is TextPart tp){if(tp.IsHtml)html=tp.Text;else text=tp.Text;}
                 }
                 var env=item.Envelope;var sender=env.From.Mailboxes.FirstOrDefault();
@@ -136,6 +153,7 @@ partial class MailWindow{
                 else if((bool)row["read"]!=seen.Contains((uint)row["id"]))UpdateFlag(key,!(bool)row["read"]);
             }
         }));
+        if(folder.UidNext.HasValue&&folder.Supports(FolderFeature.ModSequences))db.Set(marker,Pack(new{count=folder.Count,next=folder.UidNext.Value.Id,modseq=initialModSeq,time=Now}));
     }
     static string GraphPath(string url){
         if(string.IsNullOrEmpty(url))return null;
@@ -184,6 +202,24 @@ partial class MailWindow{
             Signal(owner+" · "+syncedCount+" 封");
         }
     }
+    void MoveLibrary(string dest){
+        if(Directory.Exists(dest))throw new Exception("目标目录已存在，请选择其他目录");
+        string next=Path.Combine(dest,"Database");
+        Directory.CreateDirectory(next);
+        var old=db;
+        lock(old){
+            if(old.One("PRAGMA wal_checkpoint(TRUNCATE)")!="0")throw new IOException("邮件库正在使用中");
+            File.Copy(Path.Combine(root,"Database","mail.db"),Path.Combine(next,"mail.db"));
+            var copy=new Database(dest);
+            try{
+                if(copy.One("PRAGMA integrity_check")!="ok"||copy.One("SELECT count(*) FROM mail")!=old.One("SELECT count(*) FROM mail")||copy.One("SELECT count(*) FROM kv")!=old.One("SELECT count(*) FROM kv"))
+                    throw new IOException("校验失败，保留原库");
+                File.WriteAllText(location+".new",dest);
+                File.Replace(location+".new",location,null);
+            }catch{copy.Dispose();throw;}
+            db=copy;root=dest;old.Dispose();
+        }
+    }
     async Task<object> Library(string op,JObject p){
         if(op=="search")return await Task.Run(()=>FindMail(p));
         if(op=="pause"){syncing?.Cancel();db.Set("paused","1");Signal("已暂停");}
@@ -194,16 +230,8 @@ partial class MailWindow{
             using var d=new FolderBrowserDialog{Description="请选择新目录，将保留旧库作为备份"};
             if(d.ShowDialog(this)==DialogResult.OK){
                 string dest=Path.Combine(d.SelectedPath,"YunjianMail");
-                if(Directory.Exists(dest))throw new Exception("目标目录已存在，请选择其他目录");
                 syncing?.Cancel();await running;
-                var next=Path.Combine(dest,"Database");Directory.CreateDirectory(next);
-                lock(db){
-                    db.Rows("PRAGMA wal_checkpoint(TRUNCATE)");
-                    File.Copy(Path.Combine(root,"Database","mail.db"),Path.Combine(next,"mail.db"));
-                    var copy=new Database(dest);
-                    if(copy.One("PRAGMA integrity_check")!="ok"||copy.One("SELECT count(*) FROM mail")!=db.One("SELECT count(*) FROM mail")){copy.Dispose();throw new IOException("校验失败，保留原库");}
-                    File.WriteAllText(location,dest);db.Dispose();db=copy;root=dest;
-                }
+                MoveLibrary(dest);
             }
         }
         return new{stage,root,syncedCount,errors,paused=db.Get("paused")=="1",bytes=Directory.GetFiles(Path.Combine(root,"Database")).Sum(f=>new FileInfo(f).Length),

@@ -64,6 +64,12 @@ partial class MailWindow {
     }
     static SemaphoreSlim refresh=new SemaphoreSlim(1);
     static async Task<byte[]> Request(JObject a,string path,string method="GET",HttpContent content=null){
+        if(Test&&path.StartsWith("/mailFolders/fixture/messages")){
+            string json=path.EndsWith("last")?
+              "{'value':[{'id':'abc','@removed':{}}],'@odata.deltaLink':'https://graph.microsoft.com/v1.0/me/mailFolders/fixture/messages/last'}":
+              "{'value':[{'id':'abc','isRead':false,'body':{'content':'offline','contentType':'text'},'subject':'mock'}],'@odata.deltaLink':'https://graph.microsoft.com/v1.0/me/mailFolders/fixture/messages/last'}";
+            return Encoding.UTF8.GetBytes(JObject.Parse(json).ToString());
+        }
         await refresh.WaitAsync();
         try{
             if((long)a["until"]<DateTimeOffset.UtcNow.ToUnixTimeSeconds()){
