@@ -193,10 +193,10 @@ function dialogOptions(values, chosen) {
     )
     .join("");
 }
-function preferences() {
+function preferences(section) {
   const d = tools(
     "设置",
-    '<div class="preferences"><h4>外观与布局</h4><label>主题<select id="opttheme">'+dialogOptions({system:"跟随系统",light:"浅色",dark:"深色"},prefs.theme)+'</select></label><label>列表密度<select id="optdensity">'+dialogOptions({compact:"紧凑",normal:"标准",roomy:"宽松"},prefs.density)+'</select></label><label>界面布局<select id="optlayout">' +
+    '<div id="prefNav"><button id="generalTab">常规设置</button><button id="aiTab">AI 设置</button></div><div id="generalPane"><div class="preferences"><h4>外观与布局</h4><label>主题<select id="opttheme">'+dialogOptions({system:"跟随系统",light:"浅色",dark:"深色"},prefs.theme)+'</select></label><label>列表密度<select id="optdensity">'+dialogOptions({compact:"紧凑",normal:"标准",roomy:"宽松"},prefs.density)+'</select></label><label>界面布局<select id="optlayout">' +
       dialogOptions(layouts, prefs.layout) +
       '</select></label><label>邮件文字大小<select id="optfont">' +
       dialogOptions(sizes, prefs.font) +
@@ -235,8 +235,22 @@ function preferences() {
       ) +
       "</select></label>" +
       '<small id="liveStatus"></small></section>' +
-      '</div><div class="dialogFoot"><button id="resetPrefs" class="standard">恢复默认</button><button class="standard close">取消</button><button id="savePrefs" class="primary">确定</button></div>',
+      '</div><div class="dialogFoot"><button id="resetPrefs" class="standard">恢复默认</button><button class="standard close">取消</button><button id="savePrefs" class="primary">确定</button></div></div><div id="aiPane" hidden></div>',
   );
+  const general=$("#generalPane"), ai=$("#aiPane");
+  function switchPage(useAI) {
+    general.hidden=useAI;
+    ai.hidden=!useAI;
+    $("#generalTab").setAttribute("aria-pressed",String(!useAI));
+    $("#aiTab").setAttribute("aria-pressed",String(useAI));
+    if (useAI && !ai.childNodes.length) {
+      ai.textContent="正在读取设置…";
+      loadAISettings(ai,d).catch(error=>{ ai.replaceChildren(); notice(error.message); });
+    }
+  }
+  $("#generalTab").onclick=()=>switchPage(false);
+  $("#aiTab").onclick=()=>switchPage(true);
+  switchPage(section==="ai");
   const startup = $("#startAtLogin");
   let original;
   call("startupState")
@@ -436,7 +450,7 @@ function menuItems() {
       ),
       action("体验示例邮箱", () => openBox(demo)),
     ]),
-    action("AI 助手与授权…", aiSettings),
+    action("AI 助手…", aiHome),
     action("检查新版本…", versions),
     action("关于云笺邮箱…", async () => {
       const r = await call("version");

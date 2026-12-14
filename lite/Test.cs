@@ -53,7 +53,7 @@ partial class MailWindow{
         await Check("(library(),true)");
         await Check("document.querySelector('#panel').open && (document.querySelector('#panel').close(),true)");
         await Check("(aiSettings(),true)");
-        await Check("!!document.querySelector('#aiForm') && (document.querySelector('#panel').close(),true)");
+        await Check("!!document.querySelector('#aiForm') && (document.querySelector('#tools').close(),true)");
         var other=new JObject{{"email","test"},{"provider","ms"}};
         await GraphFolder(other,"fixture",true,default);
         if(db.One("SELECT count(*) FROM mail WHERE owner=?",Key(other))!="1")throw new Exception("delta insert");

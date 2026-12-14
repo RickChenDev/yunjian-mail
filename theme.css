@@ -529,3 +529,76 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
   #profileAnalysis select {max-width:70%}
   #personProfile #profileAI {color:var(--accent);font-weight:600}
 }
+
+@media screen {
+  #panel:has(#aiDesk,#aiInput,#aiLogs) {width:min(710px,94vw)}
+  #aiDesk img {width:17px;height:17px;filter:var(--blue)}
+  #aiDesk :is(.aiTop,.aiSection), #aiForm .aiSection {
+    display:flex;align-items:center;justify-content:space-between;gap:8px
+  }
+  #aiDesk .aiTop {color:var(--secondary);font-size:12px;margin-top:-5px}
+  #aiDesk :is(.aiTop,.aiSection) button {
+    color:var(--accent);gap:6px;background:transparent;border:0;padding:4px 6px
+  }
+  #aiDesk :is(.aiTop,.aiSection) button:hover {background:var(--hover)}
+  #aiFind {display:flex;gap:8px;margin:8px 0 18px}
+  #aiFind input {flex:1;min-width:0;height:37px;background:var(--surface)}
+  #aiFind button {gap:6px}
+  #aiFind img {filter:brightness(0) invert(1)}
+  .aiSubject {display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .aiSubject strong {font-size:14px;flex:none}
+  .aiSubject span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--secondary)}
+  .aiGrid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+  #aiDesk .aiGrid button {
+    background:var(--surface);border-color:var(--rule);border-radius:9px;
+    justify-content:flex-start;text-align:left;gap:11px;padding:14px 12px
+  }
+  #aiDesk .aiGrid button:enabled:hover {background:var(--hover);border-color:var(--accent)}
+  #aiDesk .aiGrid img {width:21px;height:21px;flex:none}
+  #aiDesk .aiGrid small {display:block;font-weight:400;font-size:12px;color:var(--secondary);margin-top:5px}
+  #aiDesk .aiSection {margin-top:18px;border-top:1px solid var(--rule);padding-top:10px}
+  #aiDesk h4,#aiForm .aiSection h4 {margin:0}
+  #aiDesk .aiTabs {display:flex;gap:5px;margin:6px 0 10px}
+  #aiDesk .aiTabs button {border:none;color:var(--secondary);min-height:28px}
+  #aiDesk .aiTabs button[aria-pressed=true] {background:var(--choice);color:var(--accent);font-weight:600}
+  #aiFiles button {max-width:100%;margin:8px 6px 0 0;overflow-wrap:anywhere}
+  #aiResults details {padding:10px 4px;border-top:1px solid var(--rule)}
+  #aiResults summary {cursor:pointer}
+  #aiResults b {color:var(--accent);margin-right:12px}
+  #aiResults pre,#aiAnswer {font:inherit;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+  #aiLogs > div {display:grid;grid-template-columns:1fr 1fr 1.55fr 1fr;align-items:center;padding:11px 0;border-bottom:1px solid var(--rule)}
+  #aiLogs > div span:last-child {text-align:right}
+  #aiInput {margin-bottom:8px}
+  #askAI {float:right;margin-bottom:10px}
+  #aiAnswer {clear:both}
+  #tools:has(#prefNav) {width:min(590px,94vw)}
+  #prefNav {display:flex;gap:18px;border-bottom:1px solid var(--rule);margin:0 0 14px}
+  #tools #prefNav button {
+    width:auto;margin:0;padding:10px 5px;border-radius:0;background:transparent;
+    border:0;border-bottom:2px solid transparent;color:var(--secondary)
+  }
+  #tools #prefNav button[aria-pressed=true] {color:var(--accent);border-color:var(--accent);font-weight:600}
+  #generalPane .preferences,#aiForm .aiScroll {max-height:calc(90vh - 188px);overflow:auto;scrollbar-gutter:stable}
+  #aiForm .aiScroll {padding:0 7px 0 1px}
+  #aiForm h4 {margin:13px 0 7px}
+  #aiForm .aiSection {margin:0 0 10px}
+  #aiForm label {display:flex;align-items:center;gap:7px;margin:0}
+  #aiForm label input {margin:0}
+  #aiForm td input[type=checkbox] {display:block;margin:auto}
+  #aiForm .aiScroll p {margin:6px 0}
+  #aiForm .aiScroll small {display:block}
+  #aiForm input[type=checkbox] {accent-color:var(--primary)}
+  #aiForm .aiFields {display:grid;gap:8px;margin-bottom:7px}
+  #aiForm .aiFields label {display:grid;grid-template-columns:92px 1fr}
+  #aiForm :is(.aiFields,.aiLimits) input {width:100%;min-width:0}
+  #aiForm .aiLimits {display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:7px}
+  #aiForm .aiLimits label {display:grid;grid-template-columns:auto minmax(0,1fr)}
+  #aiForm :is(p,small) {font-size:12px;color:var(--secondary);line-height:1.6}
+  #aiForm table {border-collapse:collapse;width:100%;margin:9px 0;table-layout:fixed}
+  #aiForm :is(th,td) {text-align:center;border-bottom:1px solid var(--rule);padding:8px 4px}
+  #aiForm th {background:var(--surface);color:var(--secondary);font-weight:500}
+  #aiForm :is(th,td):first-child {text-align:left;width:60%;overflow-wrap:anywhere}
+  #aiForm td img {width:16px;height:16px;vertical-align:middle;margin-right:6px}
+  #aiForm #testAI {margin-right:auto}
+  @media(max-width:640px){.aiGrid {grid-template-columns:repeat(2,minmax(0,1fr))}}
+}

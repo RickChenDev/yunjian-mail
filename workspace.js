@@ -257,6 +257,7 @@ function quickCommands() {
     ["自定义工具栏", customizeTools],
     ["发件人头像与企业标识", iconSettings],
     ["设置", preferences],
+    ["AI 设置", aiSettings],
     ...[$("#write"), $("#refresh"), ...commandTools, $("#addmore")]
       .filter((b) => !b.disabled)
       .map((b) => [b.textContent.trim(), () => b.click()]),

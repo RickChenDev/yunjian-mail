@@ -27,6 +27,17 @@ partial class MailWindow {
         await Check("toolbar placement","","!$('#workchat') && !$('#toolbar #advanced') && !!$('#sortbar #advanced') && $('#clearView').hidden");
         await Check("read","tap('#demo');tap('.row')","!!active");
         await Check("html quote","","quotedText({html:'<style>bad</style><p>Hello<br>world</p>'})==='Hello\\nworld'");
+        await Check("AI home","$('#aiHub').click()","!!$('#aiDesk') && !$('#aiForm') && all('.aiGrid button').length===6");
+        await Check("AI reports","tap('[data-report=daily]')","$('[data-report=daily]').getAttribute('aria-pressed')==='true'");
+        await Check("AI logs","tap('#aiHistory')","!!$('#aiLogs')");
+        await Check("AI return","tap('.panelBack')","!!$('#aiSetup')");
+        await Check("AI config","tap('#aiSetup')","!!$('#tools[open] #aiForm') && $('#generalPane').hidden && !$('#panel').open");
+        await Check("AI settings tabs","tap('#generalTab');tap('#aiTab')","!$('#aiPane').hidden && !$('#aiForm').elements.enabled.checked");
+        await Check("AI save local fixture",@"const v=$('#aiForm').elements;v.enabled.checked=true;v.endpoint.value='https://example.invalid/v1';v.model.value='fake';$('#aiForm').requestSubmit()","!$('#tools').open");
+        await Check("AI preview","$('#aiHub').click()","!!$('#aiDesk')");
+        await Check("AI summary","tap('[data-kind=summary]')","$('#aiInput').value.includes(selected.subject) && !$('#aiAnswer').textContent");
+        await Check("AI mock","tap('#askAI')","$('#aiAnswer').textContent==='模拟结果'");
+        await Web.ExecuteScriptAsync("$('#panel').close()");
         await Check("reply focus","tap('#toolbar [data-do=reply]')","document.activeElement===$('#editor') && $('#editor').textContent.includes('原始邮件')");
         await Check("select","$('#compose').close();$('.rowCheck').click()","selectedSet.size===1 && !$('#batch').hidden && $('#toolbar [data-do=reply]').disabled");
         await Check("delete scope","tap('#toolbar [data-do=trash]')","noticeNode.textContent.includes('示例邮件不能移动')");

@@ -221,7 +221,7 @@ function panelNav(entries) {
     '<button id="' + id + '">' + icon(glyph) + label + '</button>').join("") + '</div>';
 }
 window.addEventListener("DOMContentLoaded", () => {
-  $("#aiHub").onclick = aiSettings;
+  $("#aiHub").onclick = aiHome;
   $("#advanced").onclick = filters;
   $("#statusLine").onclick = () => library();
   call("library").then((s) =>
@@ -1175,7 +1175,7 @@ function mailExtras(m, owner, box) {
   el.innerHTML = "<button>查看会话</button><button>稍后提醒</button>";
   $("#mailBody").before(el);
   el.insertAdjacentHTML("beforeend", "<button>AI 摘要与回复</button>");
-  el.lastElementChild.onclick = () => messageAI(m, owner);
+  el.lastElementChild.onclick = aiHome;
   addProfileButton(el, m, owner);
   const glyphs = ["message-square", "clock", "sparkles", "contact", "list-plus", "calendar-plus"];
   [...el.children].forEach((b,i)=>{ if(glyphs[i]) b.insertAdjacentHTML("afterbegin",icon(glyphs[i])); });
@@ -1550,98 +1550,120 @@ const aiNames = {
   query: "自然语言搜索",
   test: "连接测试",
 };
-async function aiSettings() {
-  const { config: c, usage, logs, hasKey } = await call("aiConfig");
-  const d = panel(
-    "AI 助手",
-    panelNav([["aiReports","notebook-pen","摘要、分类和日报"],["askSearch","search","AI 搜索"],["aiHistory","clock","调用记录"]]) +
-    '<p class="panelNote">默认关闭。启用后，手动任务需确认发送内容。已授权的后台任务会将新收件的主题和正文节选发送至下方接口。不会自动上传附件。</p><form id="aiForm" class="fields"><label><input type="checkbox" name="enabled" ' +
-      (c.enabled ? "checked" : "") +
-      '>启用 AI</label><label>接口地址<input type="url" name="endpoint" placeholder="https://…/v1" value="' +
-      h(c.endpoint || "") +
-      '"></label><label>模型<input name="model" value="' +
-      h(c.model || "") +
-      '"></label><label>API Key<input name="secret" type="password" autocomplete="off" placeholder="' +
-      (hasKey ? "已保存，留空不变" : "本地服务可留空") +
-      '"></label><label><input name="clear" type="checkbox">删除保存的密钥</label><label>每日请求上限<input type="number" required min="1" name="limit" value="' +
-      (c.limit || 30) +
-      '"></label><label>每日 Token 预算<input type="number" required min="3000" name="tokens" value="' +
-      (c.tokens || 100000) +
-      '"></label><small>今日 ' +
-      (usage?.calls || 0) +
-      " 次 · " +
-      (usage?.tokens || 0) +
-      " Token（请求前预留额度，缺少用量时按估算计）。</small><h4>允许后台处理 · 可随时取消</h4>" +
-      synced()
-        .map(
-          (a, i) =>
-            '<div class="stat"><b>' +
-            h(a.email) +
-            "</b>" +
-            ["summary", "category", "daily"]
-              .map(
-                (kind) =>
-                  '<label><input type="checkbox" name="' +
-                  kind +
-                  i +
-                  '" ' +
-                  (c.grants?.[a.email]?.[kind] ? "checked" : "") +
-                  ">" +
-                  aiNames[kind] +
-                  "</label>",
-              )
-              .join("") +
-            "</div>",
-        )
-        .join("") +
-      '<small>每日 18 点后运行时汇总当天最近 40 封新信。摘要与分类使用正文前 6000 字。后台结果只在助手中展示。</small><div class="chipbar"><button class="primary">保存设置</button><button type="button" id="testAI">测试已保存的接口</button></div></form>',
-  );
-  $("#aiReports").onclick = async () => {
-    const reports = await call("aiResults");
-    panel(
-      "后台处理结果",
-      reports
-        .map(
-          (r) =>
-            "<details><summary>" +
-            h(aiNames[r.kind] + " · " + r.subject + " · " + r.owner) +
-            "</summary><pre>" +
-            h(r.value) +
-            "</pre></details>",
-        )
-        .join("") || "尚无后台任务结果。",
-    );
+function aiSettings() {
+  if ($("#panel").open) $("#panel").close();
+  preferences("ai");
+}
+
+async function aiHome() {
+  const ctx = active && active.m === selected && $("#mailBody") ? active : null;
+  const d = panel("AI 助手", '<div id="aiDesk">正在读取本地结果…</div>');
+  const root = $("#aiDesk");
+  const [{config, logs}, reports] = await Promise.all([call("aiConfig"),call("aiResults")]);
+  if (!root.isConnected || !d.open) return;
+  const tasks = [
+    ["summary","notebook-pen","邮件摘要","提炼重点与结论"],
+    ["reply","reply","起草回复","生成可编辑的草稿"],
+    ["translate","languages","双语翻译","中英文逐段对照"],
+    ["todo","list-checks","提取待办","找出责任人和期限"],
+    ["category","bookmark","邮件分类","建议合适的类别"],
+    ["risk","search","风险提示","检查可疑链接和请求"]
+  ];
+  const files = ctx?.content.files || [];
+  root.innerHTML = `
+    <div class="aiTop"><span>${config.enabled ? "已启用 · 手动分析前可预览发送内容" : "AI 尚未启用，配置接口后即可使用"}</span>
+      <button id="aiSetup">${icon("settings")}AI 设置</button></div>
+    <form id="aiFind"><input aria-label="AI 搜索" placeholder="例如，查找最近一周带附件的报价邮件" value="${h($("#search").value)}">
+      <button class="primary">${icon("search")}AI 搜索</button></form>
+    <div class="aiSubject"><strong>${ctx?"当前邮件":"文本工具"}</strong><span>${h(ctx ? ctx.m.subject || "无主题" : "选择功能后粘贴文字，打开邮件可直接分析和回复")}</span></div>
+    <div class="aiGrid">${tasks.map(([kind,glyph,title,desc])=>
+      `<button data-kind="${kind}" ${kind==="reply"&&!ctx?"disabled":""}>${icon(glyph)}<span><strong>${title}</strong><small>${kind==="reply"&&!ctx?"请先打开一封邮件":desc}</small></span></button>`
+    ).join("")}</div>
+    ${files.length?'<div id="aiFiles"></div>':""}
+    <div class="aiSection"><h4>后台处理结果</h4><button id="aiHistory">${icon("clock")}调用记录</button></div>
+    <div class="aiTabs">${["all","summary","category","daily"].map(k=>
+      '<button data-report="'+k+'">'+(aiNames[k]||"全部")+'</button>').join("")}</div>
+    <div id="aiResults"></div>`;
+  $("#aiSetup").onclick = aiSettings;
+  $("#aiFind").onsubmit = e => {
+    e.preventDefault();
+    if (!synced().length) return notice("请先添加邮箱，再搜索已同步邮件");
+    aiReview("query", e.target.querySelector("input").value, email, null, aiHome);
   };
-  $("#aiHistory").onclick = () => {
-    panel(
-      "调用记录",
-      '<button id="clearAI">清除已缓存的结果和记录</button>' +
-        logs
-          .map(
-            (l) =>
-              "<p>" +
-              h(
-                new Date(l.time).toLocaleString() +
-                  " · " +
-                  aiNames[l.kind] +
-                  " · " +
-                  (l.automatic ? "后台" : "手动") +
-                  " · " +
-                  l.status +
-                  " · " +
-                  l.tokens +
-                  " Token",
-              ) +
-              "</p>",
-          )
-          .join(""),
-    );
-    $("#clearAI").onclick = async () => {
+  for (const button of root.querySelectorAll("[data-kind]")) {
+    button.onclick = () => {
+      if (ctx && active !== ctx) return notice("当前邮件已切换，请重新打开 AI 助手");
+      const body = $("#mailBody iframe")?.contentDocument?.body || $("#mailBody");
+      const text = ctx ? (ctx.m.subject || "") + "\n" + (body?.innerText || quotedText(ctx.content)) : "";
+      aiReview(button.dataset.kind, text, ctx?.owner || email, ctx?.m, aiHome);
+    };
+  }
+  files.forEach(file=>{
+    const b=document.createElement("button");
+    b.textContent="附件总结 · "+file.name;
+    b.onclick=async()=>{
+      if (!config.enabled) return aiSettings();
+      b.disabled=true;
+      try {
+        const text=await extractAttachment(file,ctx.m);
+        if (b.isConnected && d.open) aiReview("attachment",text,ctx.owner,ctx.m,aiHome);
+      } catch(error) {notice(error.message);}
+      finally {b.disabled=false;}
+    };
+    $("#aiFiles").append(b);
+  });
+  const tabs=root.querySelectorAll("[data-report]");
+  function display(kind) {
+    for (const b of tabs) b.setAttribute("aria-pressed",String(b.dataset.report===kind));
+    $("#aiResults").innerHTML=reports.filter(r=>kind==="all"||r.kind===kind).map(r=>
+      `<details><summary><b>${h(aiNames[r.kind])}</b>${h(r.subject||"无主题")}</summary>
+       <small>${h(r.owner)} · ${h(new Date(r.time).toLocaleString())}</small><pre>${h(r.value)}</pre></details>`
+    ).join("") || '<p class="emptyState">'+(config.enabled?"暂无"+(aiNames[kind]||"后台处理")+"结果。可在 AI 设置中按账号授权处理新邮件。":"启用 AI 并授权邮箱后，新的处理结果会显示在这里。")+'</p>';
+  }
+  tabs.forEach(b=>b.onclick=()=>display(b.dataset.report));
+  display("all");
+  $("#aiHistory").onclick=()=>{
+    panel("调用记录", '<div id="aiLogs">'+(logs.map(l=>
+      `<div><strong>${h(aiNames[l.kind]||l.kind)}</strong><span>${l.automatic?"后台":"手动"} · ${h(l.status)}</span><small>${h(new Date(l.time).toLocaleString())}</small><span>${h(l.tokens)} Token</span></div>`
+    ).join("")||'<p class="emptyState">暂无调用记录</p>')+'</div><div class="panelActions"><button id="clearAI">清除缓存和记录</button></div>');
+    panelBack(aiHome);
+    $("#clearAI").onclick=async()=>{
+      if (!confirm("清除全部 AI 缓存、后台结果和调用记录？此操作无法撤销。")) return;
       await call("aiClear");
-      aiSettings();
+      if ($("#clearAI")) aiHome();
     };
   };
-  $("#askSearch").onclick = () => aiReview("query", $("#search").value, email);
+}
+async function loadAISettings(host,d) {
+  const { config:c, usage, hasKey } = await call("aiConfig");
+  if (!host.isConnected || !d.open) return;
+  const accounts=synced();
+  host.innerHTML=`
+    <form id="aiForm">
+      <div class="aiScroll">
+        <div class="aiSection"><h4>模型服务</h4><label><input type="checkbox" name="enabled" ${c.enabled?"checked":""}>启用 AI</label></div>
+        <div class="aiFields">
+          <label>接口地址<input type="url" name="endpoint" placeholder="https://…/v1" value="${h(c.endpoint)}"></label>
+          <label>模型名称<input name="model" placeholder="输入服务商提供的模型名称" value="${h(c.model)}"></label>
+          <label>API Key<input name="secret" type="password" autocomplete="off" placeholder="${hasKey?"已保存，留空不变":"本地服务可留空"}"></label>
+        </div>
+        <label ${hasKey?"":"hidden"}><input name="clear" type="checkbox">删除已保存的密钥</label>
+        <h4>每日额度</h4>
+        <div class="aiLimits">
+          <label>请求上限<input type="number" required min="1" name="limit" value="${c.limit||30}"></label>
+          <label>Token 预算<input type="number" required min="3000" name="tokens" value="${c.tokens||100000}"></label>
+        </div>
+        <small>今日已用 ${usage?.calls||0} 次 · ${usage?.tokens||0} Token，缺少用量时按估算计。</small>
+        <h4>后台处理授权</h4>
+        <p>仅向上述接口发送勾选账号的新邮件主题和正文节选，不上传附件。取消勾选并保存后停止后续处理。</p>
+        ${accounts.length ? '<table><thead><tr><th>邮箱账号</th><th>摘要</th><th>分类</th><th>日报</th></tr></thead><tbody>'+
+          accounts.map((a,i)=>'<tr><td>'+providerIcon(a)+h(a.email)+'</td>'+["summary","category","daily"].map(k=>
+            '<td><input type="checkbox" aria-label="'+h(a.email+" "+aiNames[k])+'" name="'+k+i+'" '+(c.grants?.[a.email]?.[k]?"checked":"")+'></td>'
+          ).join("")+'</tr>').join("")+'</tbody></table>' : '<p>添加邮箱后即可按账号授权。</p>'}
+        <small>摘要和分类使用正文前 6000 字。日报在 18 点后汇总当天最近 40 封新信。</small>
+      </div>
+      <div class="dialogFoot"><button class="standard" type="button" id="testAI">测试已保存的接口</button><button class="standard close" type="button">取消</button><button class="primary">保存 AI 设置</button></div>
+    </form>`;
   $("#testAI").onclick = async (e) => {
     const b = e.target;
     b.disabled = true;
@@ -1657,6 +1679,10 @@ async function aiSettings() {
   $("#aiForm").onsubmit = async (e) => {
     e.preventDefault();
     const v = e.target.elements;
+    if (v.enabled.checked && (!v.endpoint.value.trim() || !v.model.value.trim())) {
+      (!v.endpoint.value.trim() ? v.endpoint : v.model).focus();
+      return notice("启用 AI 前请填写接口地址和模型名称");
+    }
     const config = {
       enabled: v.enabled.checked,
       endpoint: v.endpoint.value.trim(),
@@ -1666,7 +1692,7 @@ async function aiSettings() {
       grants: {},
     };
     let auto = false;
-    synced().forEach((a, i) => {
+    accounts.forEach((a, i) => {
       const g = (config.grants[a.email] = {});
       for (const k of ["summary", "category", "daily"]) {
         g[k] = v[k + i].checked;
@@ -1684,15 +1710,18 @@ async function aiSettings() {
     )
       return;
     try {
+      e.submitter?.setAttribute("disabled", "");
       await call("aiSave", {
         config,
         secret: v.secret.value.trim(),
         clear: v.clear.checked,
       });
-      d.close();
+      if (host.isConnected) d.close();
       notice("AI 设置已保存");
     } catch (ex) {
       alert(ex.message);
+    } finally {
+      e.submitter?.removeAttribute("disabled");
     }
   };
 }
@@ -1742,47 +1771,7 @@ async function extractAttachment(f, m) {
     throw Error("当前附件格式不支持文字提取");
   return new TextDecoder().decode(bytes.subarray(0, 100000));
 }
-function messageAI(m, owner) {
-  const content = active.content;
-  const body = $("#mailBody iframe")?.contentDocument?.body || $("#mailBody");
-  const text = (m.subject || "") + "\n" + body.innerText;
-  const d = panel(
-    "AI 邮件助手",
-    '<div class="chipbar">' +
-      ["summary", "reply", "translate", "todo", "risk", "category"]
-        .map((k) => '<button data-kind="' + k + '">' + aiNames[k] + "</button>")
-        .join("") +
-      "</div><p>下一步可预览、修改将要发送的文字。</p>" +
-      (content.files || [])
-        .map(
-          (f, i) =>
-            '<div class="stat"><button data-extract="' +
-            i +
-            '">提取并预览 · ' +
-            h(f.name) +
-            "</button></div>",
-        )
-        .join(""),
-  );
-  d.querySelectorAll("[data-kind]").forEach(
-    (b) => (b.onclick = () => aiReview(b.dataset.kind, text, owner, m)),
-  );
-  d.querySelectorAll("[data-extract]").forEach(
-    (b) =>
-      (b.onclick = async () => {
-        try {
-          const s = await extractAttachment(
-            content.files[b.dataset.extract],
-            m,
-          );
-          aiReview("attachment", s, owner, m);
-        } catch (e) {
-          alert(e.message);
-        }
-      }),
-  );
-}
-async function aiReview(kind, text, owner, m) {
+async function aiReview(kind, text, owner, m, back) {
   const { config } = await call("aiConfig");
   if (!config.enabled) return aiSettings();
   const d = panel(
@@ -1795,10 +1784,14 @@ async function aiReview(kind, text, owner, m) {
       (text.length > 24000 ? "已截取前 24000 字。" : "") +
       '请先移除敏感信息。</small><button class="primary" id="askAI">确认发送</button><pre id="aiAnswer"></pre><div id="aiApply"></div>',
   );
+  panelBack(back);
+  $("#aiInput").placeholder = kind === "query" ? "例如，最近七天有附件的报价邮件" : "粘贴需要处理的文字";
   $("#aiInput").value = text.slice(0, 24000);
+  if (!text) $("#aiInput").focus();
   $("#askAI").onclick = async (e) => {
     const out = $("#aiAnswer"),
       b = e.target;
+    if (!$("#aiInput").value.trim()) { $("#aiInput").focus(); return notice("请先填写需要处理的内容"); }
     b.disabled = true;
     out.textContent = "处理中…";
     $("#aiApply").replaceChildren();

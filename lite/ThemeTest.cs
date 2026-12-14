@@ -54,7 +54,9 @@ partial class MailWindow {
         await View("library",close+"library()","#panel[open]");
         const string fixture="window.syncSample={stage:'同步 team@example.com / 收件箱',syncedCount:42,errors:0,bytes:74100000,cached:4,root:'C:/Users/Example/Documents/Yunjian-Lite/Mail Archive/2026/YunjianMail',stats:[{owner:'team@example.com',count:1680,bytes:37400000},{owner:'Outlook · an-unusually-long-address-for-testing@example.com',count:70,bytes:1300000}]};drawLibrary(syncSample)";
         await View("library-data",fixture,"#syncPane");
-        await View("ai",close+"aiSettings()","#aiForm");
+        await View("ai",close+"$('#aiHub').click()",".aiGrid");
+        await View("ai-settings","info.accounts=[{email:'team@qq.com',provider:'qq'},{email:'Outlook · team@outlook.com',provider:'ms'}];$('#aiSetup').click()","#aiForm");
+        await Web.ExecuteScriptAsync("info.accounts=[]");
         await View("outbox",close+"showOutbox()","#panel[open]");
         await View("reminders",close+"showMailReminders()","#panel[open]");
         await View("file-hub",close+"fileHub()","#fileQ");
@@ -75,7 +77,7 @@ partial class MailWindow {
         await View("dark-calendar",close+"planner()","#planList");
         await View("dark-contact",close+"$('.mailAvatar').click()","#personProfile");
         await View("attachment",close+"const f={name:'会议纪要.txt',size:32};prefetchedFiles.set(f,new TextEncoder().encode('项目评审 · 下周安排'));attachFiles([f],{});$('.showAttachment').click()",".attachmentStage");
-        await View("dark-ai",close+"aiSettings()","#aiForm");
+        await View("dark-ai",close+"aiHome()",".aiGrid");
         await View("dark-login",close+"add('qq')","#add");
         await View("dark-home",close+"home()","#providers");
         Width=1420;
@@ -86,6 +88,7 @@ partial class MailWindow {
         await View("list","prefs.layout='list';applyPrefs()",".row");
         await View("library-paused","drawLibrary({...syncSample,paused:true})","#syncPane");
         await View("narrow-settings",close+"preferences()",".preferences");
+        await View("narrow-ai-settings",close+"aiSettings()","#aiForm");
         await View("narrow-compose",close+"$('#write').click()","#editor");
         await Web.ExecuteScriptAsync(close);
         using var reader=new MailWindow(JObject.Parse("{'sender':'林夏 <team@example.com>','subject':'项目设计评审','text':'你好，请查收项目安排。','files':[]}"));
