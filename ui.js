@@ -1218,7 +1218,14 @@ all("[data-filter]").forEach(
       render();
     }),
 );
-function render() {
+// Keep folds local to the loaded list, including when returning from a linked mail.
+const listGroups = new WeakMap();
+function mailGroup(m) {
+  if (metadata(m).star) return "置顶";
+  const date = new Date(m.date);
+  return date.toDateString() === new Date().toDateString() ? "今天" : date.toLocaleDateString("zh-CN");
+}
+function render(keepPosition = false) {
   const visible = rows.filter(
     (m) =>
       (m === selected || !filter || (filter === "unread" ? !m.read : metadata(m)[filter])) && (archiveOpen ||
@@ -1240,13 +1247,10 @@ function render() {
       (ascending ? 1 : -1) * (new Date(a.date) - new Date(b.date)),
   );
   const groups = new Map();
+  const folded = listGroups.get(rows)?.folded || new Set();
+  listGroups.set(rows, { folded, visible });
   for (const m of visible) {
-    const dt = new Date(m.date),
-      key = metadata(m).star
-        ? "置顶"
-        : dt.toDateString() === new Date().toDateString()
-          ? "今天"
-          : dt.toLocaleDateString("zh-CN");
+    const key = mailGroup(m);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(m);
   }
@@ -1255,12 +1259,14 @@ function render() {
     [...groups]
       .map(
         ([name, items]) =>
-          '<div class="groupday">▾　' +
+          '<button type="button" class="groupday" aria-expanded="' + !folded.has(name) +
+          '" title="' + (folded.has(name) ? "展开" : "收起") + '该组邮件">' +
+          icon("chevron-right") +
           h(name) +
           "（" +
           items.length +
-          " 封）</div>" +
-          items
+          " 封）</button>" +
+          (folded.has(name) ? [] : items)
             .map((m) => {
               const v = metadata(m);
               return (
@@ -1292,9 +1298,25 @@ function render() {
             .join(""),
       )
       .join("") || "<p>没有匹配的邮件</p>";
-  const ordered = [...groups.values()].flat();
+  const ordered = [];
+  const headers = all("#rows .groupday");
+  let index = 0;
+  for (const [name, items] of groups) {
+    if (!folded.has(name)) ordered.push(...items);
+    const i = index++;
+    headers[i].onclick = () => {
+      const scroll = $("#rows").scrollTop;
+      if (folded.has(name)) folded.delete(name);
+      else folded.add(name);
+      render(true);
+      $("#rows").scrollTop = scroll;
+      const header = all("#rows .groupday")[i];
+      header.focus({ preventScroll: true });
+      revealIn($("#rows"), header);
+    };
+  }
   bindRows(ordered);decorateList(ordered);
-  if (selected) revealIn($("#rows"), $("#rows .row.active"));
+  if (!keepPosition && selected) revealIn($("#rows"), $("#rows .row.active"));
 }
 
 async function flag(m, value) {
@@ -1339,6 +1361,7 @@ async function read(m,restoring=false) {
   const n = ++epoch;
   active = null;
   selected = m;
+  listGroups.get(rows)?.folded.delete(mailGroup(m));
   const location = routeOf(m);
   expanded.add(location.email);
   const sourceStore = stores.get(location.email);

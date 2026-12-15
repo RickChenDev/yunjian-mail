@@ -115,6 +115,15 @@ partial class MailWindow {
           "selected===rows.at(-1) && $('#rows').scrollTop>0 && $('.row.active').getBoundingClientRect().bottom<=$('#rows').getBoundingClientRect().bottom+1");
         await Check("remember position","window.beforeScroll=$('#rows').scrollTop;openLinked(oldMail)","page===1");
         await Check("restore position","tap('#clearView')","rows.length===65 && Math.abs($('#rows').scrollTop-beforeScroll)<2 && selected===rows.at(-1)");
+        await Check("group fixture",@"window.originalRows=rows;rows=rows.slice(0,6).map((m,i)=>({...m,date:new Date(Date.now()-Math.floor(i/2)*86400000)}));read(rows[0],true)",
+          "all('.groupday').length===3 && all('.row').length===6");
+        await Check("fold day","all('.groupday')[1].click()","all('.groupday')[1].getAttribute('aria-expanded')==='false' && all('.row').length===4 && orderedRows.length===4 && selected===rows[0]");
+        using(var image=File.Create(Path.Combine(Base,"../groups.png")))await Web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,image);
+        await Check("expand day","all('.groupday')[1].click()","all('.row').length===6");
+        await Check("fold current","$('.groupday').click()","!!$('#mailBody') && !$('.row.active') && orderedRows.length===4");
+        await Check("locate folded","openLinked({...rows[1]})","selected===rows[1] && !!$('.row.active') && all('.row').length===6");
+        await Check("fold pinned","annotate(rows[0],{star:true})","$('.groupday').textContent.includes('置顶')");
+        await Check("pinned count","$('.groupday').click()","$('.groupday').getAttribute('aria-expanded')==='false' && orderedRows.length===5");
         File.AppendAllText(log,"PASS\n");
     }
 }

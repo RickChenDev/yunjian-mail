@@ -175,7 +175,10 @@
   #rows .row.active div > span {color:var(--accent);font-weight:var(--medium-weight)}
   #rows .row :is(small,.source) {color:var(--muted);font-weight:var(--normal-weight);font-variant-numeric:tabular-nums}
   #rows .row:is(.active,.marked) small {color:var(--ink)}
-  #rows .groupday {font-weight:var(--normal-weight);color:var(--secondary)}
+  #rows .groupday {width:100%;justify-content:flex-start;gap:8px;border-radius:0;font-weight:var(--normal-weight);color:var(--secondary)}
+  #rows .groupday img {width:14px;height:14px;filter:var(--blue)}
+  #rows .groupday[aria-expanded=true] img {transform:rotate(90deg)}
+  #rows .groupday:hover {background:var(--hover);color:var(--accent)}
   #rows .mailAvatar {font-weight:var(--medium-weight)}
   #rows mark {font-weight:var(--strong-weight)}
   .row:hover:enabled {background:var(--surface)}

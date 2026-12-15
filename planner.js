@@ -62,7 +62,7 @@ async function openLinked(row) {
   $("#panel").close();
   clearTimeout(searchTimer);
   const key = uid(row);
-  const match = orderedRows.find(m => uid(m) === key);
+  const match = listGroups.get(rows)?.visible.find(m => uid(m) === key);
   if (match) return read(match, true);
   if (row.source === demo) {
     await openBox(demo, row.box);
