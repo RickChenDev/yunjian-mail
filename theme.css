@@ -819,3 +819,54 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
   .profileHost .contactStats {grid-template-columns:1fr 1fr}
   .profileHost #profileInsights :is(.contactStats div,.profileNotes) {background:var(--pane);color:var(--ink)}
 }
+
+@media screen {
+  /* Keep the title and close button still while data loads or filters change. */
+  #panel[open]:has(#agendaLoad,#planList,#planEdit,#dirLoad,#cq,#person,#contactLoading,#personProfile,#profileForm,#aiDesk,#aiInput,#aiLogs,#cmdInput,#fileQ,#contactsBtn,#sigOwner,#noSignature) {
+    display:flex;flex-direction:column;width:min(680px,94vw);height:min(640px,90vh);overflow:hidden
+  }
+  #panel[open]:has(#personProfile,#profileForm,#contactLoading,#dirLoad,#cq,#person,#contactsBtn,#sigOwner,#noSignature,#agendaLoad,#planList,#planEdit) {width:min(720px,94vw)}
+  #panel[open]:has(#aiDesk,#aiInput,#aiLogs) {width:min(710px,94vw)}
+  #panel[open]:has(#cmdInput) {width:min(580px,92vw);height:min(490px,84vh)}
+  #panel #cmdResults {max-height:none}
+  #panel:has(#cmdInput) .panelContent {display:flex;flex-direction:column}
+  #panel .panelContent {flex:1;min-height:0;scrollbar-gutter:stable}
+  #tools[open]:has(#prefNav) {height:min(740px,92vh);display:flex;flex-direction:column;overflow:hidden;padding-bottom:0}
+  #tools:has(#prefNav) > :is(h3,#prefNav),#tools:has(#prefNav) .dialogFoot {flex:none}
+  #tools :is(#generalPane,#aiPane,#aiForm) {display:flex;flex-direction:column;flex:1;min-height:0}
+  #generalPane .preferences,#aiForm .aiScroll {flex:1;min-height:0;max-height:none}
+  #tools:has(#prefNav) .dialogFoot {margin-bottom:0}
+  #panel > h3 {display:flex;align-items:center;justify-content:flex-start;flex:none}
+  dialog > h3 .close,#panel h3 .panelBack {
+    display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:1;margin-left:auto
+  }
+  #panel h3 .panelBack {gap:3px;margin:0 12px 0 0;padding:0 8px 0 4px;height:30px;border-color:var(--rule)}
+  #panel h3 .panelBack img {width:15px;height:15px;transform:rotate(180deg);filter:var(--blue)}
+  :is(.mailExtra,.readerTools,#sortbar,#letter .bar,#panel .panelNav,.dialogFoot) button,
+  #panel :is(.plannerTop,.monthNav,.chipbar) > button {
+    display:inline-flex;align-items:center;justify-content:center;vertical-align:middle
+  }
+  :is(#toolbar,.mailExtra,.readerTools,#sortbar,#letter .bar,#panel .panelNav,.dialogFoot) button > img,
+  body>aside button > img {flex:none;vertical-align:middle;margin-block:0}
+  #panel :is(.plannerTop,.monthNav,.chipbar,.planFilters) > :is(input,button,select) {
+    height:var(--control);padding-block:0;box-sizing:border-box
+  }
+  #panel .stat:has([data-person]) {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
+  #panel .stat :is([data-write-person],[data-edit]) {min-width:60px}
+  #panel :is(#person,#profileForm) > .primary {justify-self:end;min-width:88px}
+  #panel #planEdit > .chipbar {justify-content:flex-end}
+  #panel #planEdit .primary {min-width:88px}
+  #panel #removePlan {margin-right:auto}
+  #panel :is(#person,#profileForm,#planEdit) > label {display:grid;grid-template-columns:100px minmax(0,1fr);gap:12px;align-items:center}
+  #panel :is(#person,#profileForm,#planEdit) > label > :is(input,textarea,select) {width:100%;min-width:0}
+  #panel :is(#profileForm,#planEdit) label:has(textarea) {align-items:baseline}
+}
+
+@media screen {
+  #panel .calGrid button {position:relative;display:flex;justify-content:center;align-items:center}
+  #panel .calGrid button span {position:absolute;bottom:3px;left:50%;transform:translateX(-50%)}
+  #panel :is(#prevMonth,#nextMonth) img {width:16px;height:16px;display:block;filter:var(--blue)}
+  #panel #prevMonth img {transform:rotate(180deg)}
+  #panel .panelContent > .chipbar:has(#fileQ,#cq) {position:sticky;top:-16px;z-index:1;background:var(--paper);padding-top:12px;margin-top:-12px}
+  #panel #planEdit .chipbar button,#panel .stat button[data-edit],#panel .stat button[data-write-person] {height:var(--control);padding-block:0}
+}

@@ -78,6 +78,10 @@ partial class MailWindow{
         if(db.One("SELECT count(*) FROM kv WHERE k LIKE 'aiLog:%'")!="1")throw new Exception("cache missed");
         await Check("($('#profileAI').click(),$('[data-follow]').click(),$('#planEdit').elements.contact.value==='team0@example.com' && $('#planEdit').elements.title.value.includes('拍摄方案'))");
         await Check("($('#panel').close(),contactsUI('示例设计'),true)");
+        await Check("(window.bounds=()=>['offsetTop','offsetLeft','offsetWidth','offsetHeight'].map(k=>$('#panel')[k]).join(','),window.peopleBounds=bounds(),$('#newPerson').click(),bounds()===peopleBounds)");
+        await Check("($('#panel').dispatchEvent(new Event('cancel',{cancelable:true})),true)");
+        await Check("($('#cq').value==='示例设计' && bounds()===peopleBounds && ($('[data-person]').click(),true))");
+        await Check("(bounds()===peopleBounds && ($('.panelBack').click(),true))");
         await Check("(all('[data-profile]').length===1&&($('[data-profile]').click(),true))");
         await Check("($('#personTask').click(),$('#planEdit').requestSubmit(),true)");
         await Check("all('[data-day]').length===42 && !!$('#planList .planItem')");
@@ -85,6 +89,11 @@ partial class MailWindow{
         await Check("$('#planList').querySelectorAll('.planItem').length===2");
         await Check("$('.planDetails').offsetWidth>250 && $('#planList input').offsetWidth<30");
         await Picture("calendar");
+        await Check("(window.plannerBounds=bounds(),$('#nextMonth').click(),bounds()===plannerBounds)");
+        await Check("(bounds()===plannerBounds && ($('#newTodo').click(),bounds()===plannerBounds))");
+        await Check("($('.panelBack').click(),true)");
+        await Check("(bounds()===plannerBounds && ($('#prevMonth').click(),true))");
+
         await Check("($('#switchPlan').click(),true)");
         await Check("($('#planList input').click(),true)");
         await Check("(!$('#planList input') && ($('#planFilter').value='done',$('#planFilter').onchange({target:$('#planFilter')}),$('#planList input').checked))");

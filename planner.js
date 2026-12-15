@@ -50,13 +50,14 @@ async function planner(
   day = localDay(Date.now()),
   filterBy = "open",
   query = "",
+  snapshot,
 ) {
   const host = panel(
     mode === "month" ? "日历" : "待办",
     '<span id="agendaLoad">正在读取本地日程…</span>',
   );
   const marker = $("#agendaLoad"),
-    items = await call("plans");
+    items = snapshot ?? await call("plans");
   if (!marker.isConnected || !host.open) return;
   const calendar = mode === "month",
     today = localDay(Date.now());
@@ -67,11 +68,11 @@ async function planner(
     '</button><button id="newTodo">＋ 待办</button><button id="newEvent" class="primary">＋ 日程</button></div>';
   if (calendar) {
     html +=
-      '<div class="monthNav"><button id="prevMonth" aria-label="上月">‹</button><b>' +
+      '<div class="monthNav"><button id="prevMonth" aria-label="上月">' + icon("chevron-right") + '</button><b>' +
       pick.getFullYear() +
       " 年 " +
       (pick.getMonth() + 1) +
-      ' 月</b><button id="nextMonth" aria-label="下月">›</button><button id="toToday">今天</button></div><div class="calGrid">' +
+      ' 月</b><button id="nextMonth" aria-label="下月">' + icon("chevron-right") + '</button><button id="toToday">今天</button></div><div class="calGrid">' +
       Array.from("一二三四五六日")
         .map((n) => "<small>" + n + "</small>")
         .join("");
@@ -129,28 +130,31 @@ async function planner(
       h(query) +
       '"></div>';
   }
-  marker.parentNode.innerHTML = html + '<div id="planList"></div>';
-  const refresh = () => planner(mode, day, filterBy, query);
-  const create = (kind) =>
-    editPlan(
-      { kind },
-      day,
-      kind === "todo" && !calendar ? () => planner("todo") : null,
-    );
+  const content = marker.parentNode;
+  content.innerHTML = html + '<div id="planList"></div>';
+  const refresh = async (offset = content.scrollTop) => {
+    await planner(mode, day, filterBy, query);
+    const next = $("#planList")?.parentNode;
+    if (next) next.scrollTop = offset;
+  };
+  const create = (kind) => {
+    const offset = content.scrollTop;
+    editPlan({ kind }, day, () => refresh(offset));
+  };
   $("#newTodo").onclick = () => create("todo");
   $("#newEvent").onclick = () => create("event");
-  $("#switchPlan").onclick = () => planner(calendar ? "todo" : "month", day);
+  $("#switchPlan").onclick = () => planner(calendar ? "todo" : "month", day, "open", "", items);
   if (calendar) {
     const shift = (n) =>
       planner(
         mode,
-        localDay(new Date(pick.getFullYear(), pick.getMonth() + n, 1)),
+        localDay(new Date(pick.getFullYear(), pick.getMonth() + n, 1)), "open", "", items,
       );
     $("#prevMonth").onclick = () => shift(-1);
     $("#nextMonth").onclick = () => shift(1);
-    $("#toToday").onclick = () => planner();
+    $("#toToday").onclick = () => planner(mode, today, "open", "", items);
     all("[data-day]").forEach(
-      (b) => (b.onclick = () => planner(mode, b.dataset.day)),
+      (b) => (b.onclick = () => planner(mode, b.dataset.day, "open", "", items)),
     );
   }
   function draw() {
@@ -207,8 +211,10 @@ async function planner(
         h(item.contact ? " · " + item.contact : "") +
         "</small></button>" +
         (item.row ? '<button class="origin">原邮件</button>' : "");
-      line.querySelector(".planDetails").onclick = () =>
-        editPlan(item, day, refresh);
+      line.querySelector(".planDetails").onclick = () => {
+        const offset = content.scrollTop;
+        editPlan(item, day, () => refresh(offset));
+      };
       if (item.row)
         line.querySelector(".origin").onclick = () => openLinked(item.row);
       if (todo)
@@ -231,7 +237,7 @@ async function planner(
   }
   draw();
 }
-function editPlan(item, day = localDay(Date.now()), back) {
+function editPlan(item, day = localDay(Date.now()), back, afterSave = back) {
   const todo = item.kind === "todo";
   const start =
     item.start ??
@@ -302,7 +308,7 @@ function editPlan(item, day = localDay(Date.now()), back) {
       id,
       plan: { ...item, ...values, start, end, alarm, done: !!item.done },
     });
-    if (back) back();
+    if (afterSave) afterSave();
     else planner("month", localDay(start));
   };
 }
@@ -397,7 +403,7 @@ function addProfileButton(el, m, owner) {
     );
   }
 }
-async function showProfile(person, host = null) {
+async function showProfile(person, host = null, back) {
   const address = person.address.trim().toLowerCase();
   const dialog = $("#panel");
   if (!host && $("#history .profileHost")) {
@@ -409,7 +415,7 @@ async function showProfile(person, host = null) {
       dialog.close();
       if (!host.isConnected) return;
     }
-    showProfile(person, host);
+    showProfile(person, host, back);
   };
   if (host) {
     host.dataset.address = person.address;
@@ -419,6 +425,7 @@ async function showProfile(person, host = null) {
     "联系人画像",
     '<p id="contactLoading">正在整理本地邮件，首次建立联系人索引可能需要一些时间…</p>',
   );
+  if (!host) panelBack(back);
   const loading = d.querySelector("#contactLoading");
   const [profile, plans] = await Promise.all([
     call("profile", { address }),
@@ -549,13 +556,13 @@ async function showProfile(person, host = null) {
   };
   $("#personWrite").disabled = !synced().length || email === demo;
   $("#personTask").onclick = () =>
-    editPlan({ kind: "todo", title: "跟进 " + name, contact: address }, undefined, host ? backToProfile : undefined);
+    editPlan({ kind: "todo", title: "跟进 " + name, contact: address }, undefined, backToProfile, host ? backToProfile : null);
   $("#personEvent").onclick = () =>
     editPlan({
       kind: "event",
       title: "与 " + name + " 会面",
       contact: address,
-    }, undefined, host ? backToProfile : undefined);
+    }, undefined, backToProfile, host ? backToProfile : null);
   $("#personEdit").onclick = () => {
     panel(
       "编辑本地联系人资料",

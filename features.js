@@ -4,6 +4,7 @@ let archiveOpen = false,
   statusLine = "等待同步";
 function panel(title, html) {
   const d = $("#panel");
+  d.oncancel = null;
   d.innerHTML =
     "<h3>" +
     h(title) +
@@ -19,7 +20,8 @@ function panelBack(back) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "panelBack";
-  button.textContent = "‹ 返回";
+  button.innerHTML = icon("chevron-right") + "返回";
+  $("#panel").oncancel = e => { e.preventDefault(); back(); };
   button.onclick = () => back();
   $("#panel h3").prepend(button);
 }
@@ -512,8 +514,8 @@ async function showOutbox() {
         .join(""),
   );
   if (!items.length) d.querySelector(".panelContent").insertAdjacentHTML("beforeend", '<p class="emptyState">这里会显示已保存的草稿和待发送的邮件。</p>');
-  $("#contactsBtn").onclick = () => contactsUI();
-  $("#signBtn").onclick = writerSettings;
+  $("#contactsBtn").onclick = () => contactsUI("", showOutbox);
+  $("#signBtn").onclick = () => writerSettings(showOutbox);
   d.querySelectorAll("[data-task]").forEach(
     (b) =>
       (b.onclick = async () => {
@@ -551,7 +553,7 @@ async function showOutbox() {
   );
 }
 const saveWriter = () => call("writerSave", { settings: writer });
-async function contactsUI(q = "") {
+async function contactsUI(q = "", back, position = 0) {
   const d = panel("联系人", '<span id="dirLoad">正在读取本地联系人…</span>');
   const marker = $("#dirLoad"),
     directory = await call("directory");
@@ -581,31 +583,38 @@ async function contactsUI(q = "") {
   );
   panel(
     "联系人 · " + people.length,
-    '<div class="chipbar"><input id="cq" placeholder="姓名、地址、公司或职位" value="' +
+    '<div class="chipbar"><input type="search" aria-label="查找联系人" id="cq" placeholder="姓名、地址、公司或职位" value="' +
       h(q) +
       '"><button id="findPeople">查询</button><button id="newPerson">新建</button></div>' +
       people
         .map(
           (x, i) =>
-            '<div class="stat"><button data-person="' +
+            '<div class="stat"><button data-profile="' + i + '" title="查看联系人画像" data-person="' +
             i +
             '">' +
             "<strong>" + h(x.alias || x.name || x.address) + "</strong><small>" +
             h([x.alias || x.name ? x.address : "", x.company, x.position, x.group].filter(Boolean).join(" · ")) +
             "</small></button>" +
-            '<button data-profile="' +
+            '<button data-write-person="' +
             i +
-            '">画像</button>' +
+            '">写信</button>' +
             '<button data-edit="' +
             i +
             '">编辑</button></div>',
         )
         .join(""),
   );
+  panelBack(back);
+  const list = d.querySelector(".panelContent");
+  list.scrollTop = position;
+  const returnToList = () => {
+    const offset = list.scrollTop;
+    return () => contactsUI(q, back, offset);
+  };
   d.querySelectorAll("[data-profile]").forEach(
-    (b) => (b.onclick = () => showProfile(people[b.dataset.profile])),
+    (b) => (b.onclick = () => showProfile(people[b.dataset.profile], null, returnToList())),
   );
-  $("#findPeople").onclick = () => contactsUI($("#cq").value);
+  $("#findPeople").onclick = () => contactsUI($("#cq").value, back);
   $("#cq").onkeydown = (e) => {
     if (e.key === "Enter" && !e.isComposing) $("#findPeople").click();
   };
@@ -615,8 +624,9 @@ async function contactsUI(q = "") {
       "<p>未找到联系人，可新建或等待邮件同步完成。</p>",
     );
   function person(x = {}) {
+    const restore = returnToList();
     panel(
-      "编辑联系人",
+      x.address ? "编辑联系人" : "新建联系人",
       '<form id="person" class="fields">' +
         ["name", "address", "group"]
           .map(
@@ -634,6 +644,7 @@ async function contactsUI(q = "") {
           .join("") +
         '<button class="primary">保存</button></form>',
     );
+    panelBack(restore);
     $("#person").onsubmit = async (e) => {
       e.preventDefault();
       const a = Object.fromEntries(new FormData(e.target));
@@ -642,24 +653,27 @@ async function contactsUI(q = "") {
       );
       writer.contacts.unshift(a);
       await saveWriter();
-      contactsUI();
+      restore();
     };
   }
   $("#newPerson").onclick = () => person();
   d.querySelectorAll("[data-edit]").forEach(
     (b) => (b.onclick = () => person(people[b.dataset.edit])),
   );
-  d.querySelectorAll("[data-person]").forEach(
+  d.querySelectorAll("[data-write-person]").forEach(
     (b) =>
       (b.onclick = () => {
         d.close();
         compose();
-        $("#letter").elements.to.value = people[b.dataset.person].address;
+        $("#letter").elements.to.value = people[b.dataset.writePerson].address;
       }),
   );
 }
-function writerSettings() {
-  if (!synced().length) return panel("签名和发送设置", '<p class="emptyState">请先添加发件账号，再设置签名。</p>');
+function writerSettings(back) {
+  if (!synced().length) {
+    panel("签名和发送设置", '<p id="noSignature" class="emptyState">请先添加发件账号，再设置签名。</p>');
+    return panelBack(back);
+  }
   const d = panel(
     "签名和发送设置",
     '<div class="fields"><select id="sigOwner">' +
@@ -668,6 +682,7 @@ function writerSettings() {
       [0, 5, 10, 15, 30].map(v => '<option value="' + v + '">' + (v ? v + " 秒后发送" : "立即发送") + "</option>").join("") +
       '</select></label><button class="primary" id="saveSig">保存</button></div>',
   );
+  panelBack(back);
   const sel = $("#sigOwner");
   sel.options[0].remove();
   sel.onchange = () => ($("#sig").value = writer.signatures[sel.value] || "");
@@ -687,7 +702,7 @@ function writerSettings() {
     writer.delay = +$("#delaySetting").value;
     await saveWriter();
     signature();
-    d.close();
+    if (back) back(); else d.close();
   };
 }
 function inlineReply(m, c, owner) {

@@ -40,7 +40,9 @@ partial class MailWindow {
         await Check("AI logs","tap('#aiHistory')","!!$('#aiLogs')");
         await Check("AI return","tap('.panelBack')","!!$('#aiSetup')");
         await Check("AI config","tap('#aiSetup')","!!$('#tools[open] #aiForm') && $('#generalPane').hidden && !$('#panel').open");
-        await Check("AI settings tabs","tap('#generalTab');tap('#aiTab')","!$('#aiPane').hidden && !$('#aiForm').elements.enabled.checked");
+        await Check("settings size",@"const box=()=>['offsetTop','offsetLeft','offsetWidth','offsetHeight'].map(k=>$('#tools')[k]).join(',');
+          window.initialBox=box();window.settingsBox=box;tap('#generalTab')","initialBox===settingsBox() && $('#savePrefs').getBoundingClientRect().bottom<=innerHeight");
+        await Check("AI settings tabs","tap('#generalTab');tap('#aiTab')","initialBox===settingsBox() && !$('#aiPane').hidden && !$('#aiForm').elements.enabled.checked");
         await Check("AI save local fixture",@"const v=$('#aiForm').elements;v.enabled.checked=true;v.endpoint.value='https://example.invalid/v1';v.model.value='fake';$('#aiForm').requestSubmit()","!$('#tools').open");
         await Check("AI preview","$('#aiHub').click()","!!$('#aiDesk')");
         await Check("AI summary","tap('[data-kind=summary]')","$('#aiInput').value.includes(selected.subject) && !$('#aiAnswer').textContent");
