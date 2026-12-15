@@ -106,6 +106,16 @@ partial class MailWindow {
         db.Rows("DELETE FROM mail WHERE k=?",k);
         db.Rows("INSERT INTO mail VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",k,owner,box,row["id"],date,Pack(row),Pack(body),files,subject,row["name"]+" "+row["address"],body["to"]+" "+body["cc"],text,row["thread"]);
     }
+    static object LocateMail(JObject p){
+        // Use the same order and tie-breaker as FindMail, including equal timestamps.
+        lock(db){
+            var rank=db.One(@"SELECT (SELECT count(*) FROM mail m WHERE m.owner=t.owner AND m.box=t.box
+                AND (m.stamp,m.rowid)>(t.stamp,t.rowid)) FROM mail t WHERE t.k=?",Identity(p));
+            if(rank==null)return null;
+            int index=int.Parse(rank)/50;
+            return new{index,result=FindMail(new JObject{{"owner",p["email"]},{"box",p["folder"]},{"offset",index*50}})};
+        }
+    }
     static object FindMail(JObject p){
         var where=new List<string>{"1=1"};var args=new List<object>();
         void Add(string sql,object v){where.Add(sql);args.Add(v);}

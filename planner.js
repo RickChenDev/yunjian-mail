@@ -30,19 +30,70 @@ function linkedRow(m, owner, box) {
     recipients: m.recipients,
   };
 }
+const linkedOrigins = new WeakMap();
+function folderLabel(owner, box) {
+  return stores.get(owner)?.folders.find(f => f.id === box)?.name || "关联邮件";
+}
+function rememberMailList() {
+  const state = { email, folder, folders, rows, page, tokens:tokens.slice(), selected, filter,
+    archiveOpen, criteria, title:$("#title").textContent, query:$("#search").value,
+    offset:$("#rows").scrollTop, pages:$("#pages").hidden, next:$("#next").disabled };
+  return () => {
+    ++epoch;
+    if (!state.email) return home();
+    clearList("");
+    ({email,folder,folders,rows,page,tokens,filter,archiveOpen,criteria} = state);
+    $("#search").value = state.query;
+    $("#title").textContent = state.title;
+    $("#pages").hidden = state.pages;
+    $("#prev").disabled = !page;
+    $("#next").disabled = state.next;
+    $("#pages span").textContent = "第 " + (page + 1) + " 页";
+    $("#rows").scrollTop = 0;
+    sidebar();
+    render();
+    $("#rows").scrollTop = state.offset;
+    if (state.selected) return read(state.selected, true);
+  };
+}
 async function openLinked(row) {
   if (!stores.has(row.source) && row.source !== demo)
     return notice("此账号已移除或尚未同步");
-  if (row.source === demo)
-    row = {
-      ...(sample.find((m) => m.id === row.id) || row),
-      source: demo,
-      box: row.box,
-    };
   $("#panel").close();
-  if (email !== row.source || folder !== row.box || archiveOpen || filter)
-    await openBox(row.source, row.box);
-  if (email === row.source) await read(row, true);
+  clearTimeout(searchTimer);
+  const key = uid(row);
+  const match = orderedRows.find(m => uid(m) === key);
+  if (match) return read(match, true);
+  if (row.source === demo) {
+    await openBox(demo, row.box);
+    const example = rows.find(m => m.id === row.id);
+    if (email === demo && example) return read(example, true);
+    return;
+  }
+  const revision = ++epoch;
+  const found = await call("locateMail",routeOf(row)).catch(() => null);
+  if (revision !== epoch) return;
+  const origin = linkedOrigins.get(criteria) || rememberMailList();
+  if (!email || email === demo) {
+    email = combined;
+    folder = combined;
+    folders = [];
+    $("#desk").hidden = $("#actions").hidden = false;
+    $("#home").hidden = true;
+  }
+  criteria = { owner:row.source, box:row.box, located:true };
+  linkedOrigins.set(criteria, origin);
+  archiveOpen = true;
+  filter = "";
+  $("#search").value = "";
+  clearList("");
+  $("#title").textContent = found ? folderLabel(row.source,row.box) : "关联邮件";
+  page = found?.index ?? 0;
+  $("#rows").scrollTop = 0;
+  paintPage(found?.result ?? {rows:[row],next:false}, page);
+  const target = rows.find(m => uid(m) === key);
+  if (!target) return notice("未能定位邮件，请重新同步后再试");
+  await read(target, true);
 }
 const addMinutes = (n) => Math.ceil((Date.now() + n * 60000) / 60000) * 60000;
 async function planner(

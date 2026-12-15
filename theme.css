@@ -870,3 +870,8 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
   #panel .panelContent > .chipbar:has(#fileQ,#cq) {position:sticky;top:-16px;z-index:1;background:var(--paper);padding-top:12px;margin-top:-12px}
   #panel #planEdit .chipbar button,#panel .stat button[data-edit],#panel .stat button[data-write-person] {height:var(--control);padding-block:0}
 }
+
+@media screen {
+  #rows .row.active,#rows .row.active:hover:enabled {background:var(--choice);outline:1px solid var(--accent);outline-offset:-1px}
+  #tree :is(#folders,.subtree) button.active {box-shadow:inset 3px 0 var(--accent)}
+}

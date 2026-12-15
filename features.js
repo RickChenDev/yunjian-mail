@@ -34,6 +34,7 @@ function showStatus(s) {
 }
 function exitView() {
   clearTimeout(searchTimer);
+  if (linkedOrigins.has(criteria)) return linkedOrigins.get(criteria)();
   $("#search").value = "";
   criteria = {};
   if (!email) return home();
@@ -85,7 +86,7 @@ async function archivePage(index = 0) {
     return;
   }
   if (current !== epoch) return;
-  $("#title").textContent = criteria.inbox && criteria.unread ? "收件箱未读" : criteria.contact
+  $("#title").textContent = criteria.located ? folderLabel(criteria.owner, criteria.box) : criteria.inbox && criteria.unread ? "收件箱未读" : criteria.contact
     ? "往来 · " + criteria.contact
     : "搜索结果 · 全部已同步邮件";
   $("article").innerHTML = '<div class="blank">选择一封邮件</div>';
@@ -1131,7 +1132,7 @@ async function showMailReminders() {
     (b) =>
       (b.onclick = () => {
         d.close();
-        read(tasks[b.dataset.r].row);
+        openLinked(tasks[b.dataset.r].row);
       }),
   );
   d.querySelectorAll("[data-done]").forEach(

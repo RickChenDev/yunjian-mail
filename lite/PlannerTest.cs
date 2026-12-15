@@ -119,6 +119,9 @@ partial class MailWindow{
         await Picture("sender-filter");
         await Check("($('#criteria').elements.bothWays.checked=true,$('#criteria').elements.q.value='摄影棚',$('#criteria').requestSubmit(),true)");
         await Check("rows.length===1 && rows[0].id===9");
+        for(int i=0;i<55;i++) PutMail("work@example.org","INBOX",JObject.FromObject(new{id=100+i,valid="1",date=incoming["date"],subject="test"}),new JObject());
+        var located=JObject.FromObject(LocateMail(JObject.Parse("{'email':'work@example.org','folder':'INBOX','id':8,'valid':'1'}")));
+        if((int)located["index"]!=1 || (int)located["result"]["rows"].Last["id"]!=8)throw new Exception("locate page and date ties");
         db.Rows("DELETE FROM mail WHERE owner=?","work@example.org");
         if(db.One("SELECT count(*) FROM people WHERE address=?","team0@example.com")!="1")throw new Exception("delete trigger");
         var p=JObject.FromObject(new{id=Guid.NewGuid().ToString(),plan=new{title="alarm",start=Now,end=Now+1000,alarm=Now-10,done=false}});

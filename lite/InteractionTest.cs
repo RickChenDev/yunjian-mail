@@ -96,6 +96,18 @@ partial class MailWindow {
         await Check("badge search","tap('#unreadTotal')","archiveOpen && criteria.unread && criteria.inbox && $('#title').textContent==='收件箱未读'");
         await Check("badge criteria","tap('#advanced')","$('#criteria').elements.box.value==='@inboxes' && $('#criteria').elements.unread.checked");
         await Check("alarm click","$('#panel').close();tap('#mailAlarms')","$('#panel[open] h3').textContent.includes('稍后提醒') && $('#mailAlarms').hidden");
+        await Check("combined owner",@"$('#panel').close();openBox(combined)","rows.length===sample.length");
+        await Check("read source",@"const prev=window.mail;window.mail=async(op,p)=>op==='read'?{value:sample[0]}:op==='locateMail'?{value:{index:1,result:{rows:[window.oldMail],next:false}}}:prev(op,p);
+          window.oldMail={...rows[0],id:9876,subject:'历史邮件'};expanded.clear();sidebar();read(rows[0],true)",
+          "$('#accounts > button.active').dataset.owner===rows[0].source && !!$('.subtree button.active') && all('.row.active').length===1");
+        using(var image=File.Create(Path.Combine(Base,"../locate.png")))await Web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,image);
+        await Check("matching copy","openLinked({...rows[1]})","!archiveOpen && all('.row.active').length===1 && selected===rows[1]");
+        await Check("older page","openLinked(oldMail)","page===1 && $('.row.active').textContent.includes('历史邮件') && $('#clearView').textContent==='返回列表'");
+        await Check("return selection","tap('#clearView')","!archiveOpen && page===0 && selected===rows[1] && !!$('.row.active')");
+        await Check("scroll into view",@"rows=Array.from({length:65},(_,i)=>({...rows[0],id:1000+i,date:new Date(Date.now()-i*1000)}));ascending=false;render();read(rows.at(-1),true)",
+          "selected===rows.at(-1) && $('#rows').scrollTop>0 && $('.row.active').getBoundingClientRect().bottom<=$('#rows').getBoundingClientRect().bottom+1");
+        await Check("remember position","window.beforeScroll=$('#rows').scrollTop;openLinked(oldMail)","page===1");
+        await Check("restore position","tap('#clearView')","rows.length===65 && Math.abs($('#rows').scrollTop-beforeScroll)<2 && selected===rows.at(-1)");
         File.AppendAllText(log,"PASS\n");
     }
 }

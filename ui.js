@@ -329,6 +329,9 @@ accountList.addEventListener("pointerdown", (event) => {
 
 function sidebar() {
   const accounts = groupAccounts(orderedAccounts());
+  const target = selected ? routeOf(selected) : null;
+  const currentOwner = target?.email ?? email;
+  const currentBox = target?.folder ?? folder;
   if (email === demo) accounts.unshift({email: demo, label: "示例邮箱"});
   $("#tree").append($("#folders"));
   $("#combined").title = "每个同步账号最近 50 封邮件";
@@ -339,7 +342,7 @@ function sidebar() {
       .map(
         (a, i) =>
           '<button class="' +
-          (email === a.email ? "active" : "") +
+          (currentOwner === a.email ? "active" : "") +
           '">' +
           providerIcon(a) +
           "<span>" +
@@ -359,7 +362,7 @@ function sidebar() {
     .map(
       (f) =>
         '<button class="' +
-        (folder === f.id ? "active" : "") +
+        (currentOwner === email && currentBox === f.id ? "active" : "") +
         '">' +
         icon(
           /收件|inbox/i.test(f.name)
@@ -380,7 +383,7 @@ function sidebar() {
   all("#folders button").forEach(
     (b, i) => (b.onclick = () => load(folders[i].id)),
   );
-  const activeAccount = $("#accounts > button.active");
+  const activeAccount = all("#accounts > button")[accounts.findIndex(a => a.email === email)];
   decorateFolders(email, $("#folders"), folders);
   bindDrops($("#folders"),email,folders);
   drawPins();
@@ -432,6 +435,7 @@ function sidebar() {
         "</span><em>" +
         (f.count || "") +
         "</em>";
+      btn.classList.toggle("active", currentOwner === a.email && currentBox === f.id);
       btn.onclick = () => openBox(a.email, f.id);
       list.append(btn);
     }
@@ -442,10 +446,27 @@ function sidebar() {
   paintAccounts(accounts);
   badges();
   toggleTools();
+  if (target) {
+    const account = $("#accounts > button.active");
+    const item = $("#tree .subtree button.active, #folders button.active");
+    if (item?.hidden) item.hidden = false;
+    revealIn($("#tree"), item || account, account);
+  }
   $("#write").disabled = !email && !synced().length;
 }
+function revealIn(container, item, heading) {
+  if (!item || !item.offsetHeight) return;
+  const bounds = container.getBoundingClientRect();
+  const row = item.getBoundingClientRect();
+  const first = heading?.getBoundingClientRect() ?? row;
+  const top = row.bottom - first.top <= bounds.height ? first.top : row.top;
+  if (top < bounds.top) container.scrollTop += top - bounds.top;
+  else if (row.bottom > bounds.bottom) container.scrollTop += row.bottom - bounds.bottom;
+}
 function clearReader() {
+  const hadSelection = !!selected;
   active = selected = null;
+  if (hadSelection) sidebar();
   updateHistory();
   $("article").innerHTML = '<div class="blank">' + icon("mail-open") + "选择邮件查看内容</div>";
 }
@@ -723,7 +744,7 @@ async function openBox(id, keep, force = false) {
     const f = await getFolders(id, force);
     if (n !== epoch) return;
     folders = f;
-    return load(f[0].id, 0, false);
+    return load(f.some(box => box.id === keep) ? keep : f[0].id, 0, false);
   } catch (e) {
     if (n === epoch) $("#rows").textContent = e.message;
   }
@@ -858,6 +879,7 @@ function toggleTools() {
     b.disabled = selectedSet.size ? b.dataset.do !== "trash" : !enabled;
     if (b.dataset.do === "trash") b.title = selectedSet.size ? "删除选中的 " + selectedSet.size + " 封邮件" : "删除当前邮件";
   });
+  $("#clearView").textContent = criteria.located ? "返回列表" : "清空筛选";
   $("#clearView").hidden = !(archiveOpen || filter || $("#search").value);
   $("#refresh").disabled = !email || refreshing;
   all("[data-filter]").forEach((b) => {
@@ -1199,7 +1221,7 @@ all("[data-filter]").forEach(
 function render() {
   const visible = rows.filter(
     (m) =>
-      (!filter || (filter === "unread" ? !m.read : metadata(m)[filter])) && (archiveOpen ||
+      (m === selected || !filter || (filter === "unread" ? !m.read : metadata(m)[filter])) && (archiveOpen ||
       [
         m.name,
         m.subject,
@@ -1228,6 +1250,7 @@ function render() {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(m);
   }
+  const readingKey = selected && uid(selected);
   $("#rows").innerHTML =
     [...groups]
       .map(
@@ -1242,7 +1265,7 @@ function render() {
               const v = metadata(m);
               return (
                 '<button class="row ' +
-                (selected === m ? "active " : "") +
+                (readingKey === uid(m) ? "active " : "") +
                 (m.read ? "" : "unread") +
                 '" title="' +
                 h((m.source || email) + " · " + m.subject) +
@@ -1271,6 +1294,7 @@ function render() {
       .join("") || "<p>没有匹配的邮件</p>";
   const ordered = [...groups.values()].flat();
   bindRows(ordered);decorateList(ordered);
+  if (selected) revealIn($("#rows"), $("#rows .row.active"));
 }
 
 async function flag(m, value) {
@@ -1315,7 +1339,18 @@ async function read(m,restoring=false) {
   const n = ++epoch;
   active = null;
   selected = m;
-  updateHistory();
+  const location = routeOf(m);
+  expanded.add(location.email);
+  const sourceStore = stores.get(location.email);
+  if (sourceStore && !sourceStore.folders.some(f => f.id === location.folder)) {
+    getFolders(location.email, false).then(list => {
+      if (n !== epoch || selected !== m) return;
+      if (email === location.email) folders = list;
+      sidebar();
+    }).catch(() => {});
+  }
+  if (location.email === email) $("#folders").hidden = false;
+  sidebar();
   render();
   const el = $("article");
   const owner = m.source || email,

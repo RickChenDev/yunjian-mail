@@ -26,6 +26,7 @@ partial class MailWindow{
           case "directory":return await Task.Run(()=>DirectoryPeople());
           case "profile":return await Task.Run(()=>ContactProfile(p));
           case "info":return Info();
+          case "locateMail":return await Task.Run(()=>LocateMail(p));
           case "cachedPage":{
             if(!accounts.Any(x=>Key(x)==(string)p["email"]))return null;
             return await Task.Run(()=>FindMail(new JObject{{"owner",p["email"]},{"box",p["folder"]},{"offset",p["offset"]}}));
