@@ -22,9 +22,15 @@ document.body.append(contextRoot);
 function contextMenu(e, items) {
   e.preventDefault();
   e.stopPropagation();
+  if (contextRoot.matches(":popover-open")) contextRoot.hidePopover();
   contextRoot.replaceChildren();
   contextRoot.showPopover();
-  const anchor = e.currentTarget.getBoundingClientRect();
+  const target = e.currentTarget;
+  const anchor = target.getBoundingClientRect();
+  if (target.matches(".row")) {
+    target.classList.add("menuTarget");
+    contextRoot.addEventListener("beforetoggle", () => target.classList.remove("menuTarget"), {once:true});
+  }
   function level(items, x, y, depth = 0, parent) {
     while (contextRoot.children.length > depth) contextRoot.lastChild.remove();
     const panel = document.createElement("div");
@@ -38,12 +44,13 @@ function contextMenu(e, items) {
       const b = document.createElement("button");
       b.innerHTML =
         "<i>" +
-        (item.checked ? "✓" : "") +
+        (item.glyph ? icon(item.glyph) : item.checked ? "✓" : "") +
         "</i><span>" +
         h(item.name) +
         "</span><i>" +
         (item.children ? "›" : "") +
         "</i>";
+      if (item.danger) b.classList.add("danger");
       b.setAttribute("role", "menuitem");
       panel.append(b);
       const reveal = () => {

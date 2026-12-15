@@ -1425,24 +1425,20 @@ function decorateList(ordered) {
     const m = ordered[i];
     paintSender(b, m);
     if (archiveOpen) highlight(b, $("#search").value.trim());
-    const actions = document.createElement("aside");
-    actions.className = "hoverRow";
-    actions.innerHTML =
-      '<span title="切换已读">' +
-      (m.read ? "未读" : "已读") +
-      "</span>" +
-      (ownerOf(m) === demo
-        ? ""
-        : '<span>稍后提醒</span><span>移动</span><span title="移动到已删除">删除</span>');
-    actions.onclick = (e) => {
-      e.stopPropagation();
-      if (e.target === actions.firstChild) flag(m, !m.read);
-      else if (e.target === actions.children[1])
-        remindRow(m, ownerOf(m), m.box ?? folder);
-      else if (e.target === actions.children[2]) bulk(4, [m]);
-      else if (e.target === actions.children[3]) bulk(5, [m]);
+    b.oncontextmenu = e => {
+      const {email: owner, folder: box} = routeOf(m);
+      const items = [
+        {name: m.read ? "标为未读" : "标为已读", glyph: m.read ? "mail" : "mail-open",
+          run: () => flag(m, !m.read)},
+      ];
+      if (owner !== demo) items.push(
+        {name:"稍后提醒", glyph:"clock", run:() => remindRow(m, owner, box)},
+        {name:"移动到…", glyph:"folder", run:() => bulk(4, [m])},
+        null,
+        {name:"删除", glyph:"x", danger:true, run:() => bulk(5, [m])},
+      );
+      contextMenu(e, items);
     };
-    b.append(actions);
   });
 }
 function verification(text) {

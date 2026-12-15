@@ -101,6 +101,13 @@ partial class MailWindow {
           window.oldMail={...rows[0],id:9876,subject:'历史邮件'};expanded.clear();sidebar();read(rows[0],true)",
           "$('#accounts > button.active').dataset.owner===rows[0].source && !!$('.subtree button.active') && all('.row.active').length===1");
         using(var image=File.Create(Path.Combine(Base,"../locate.png")))await Web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,image);
+        await Check("row menu",@"window.menuRow=()=>all('.row')[1].dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:345,clientY:215}));window.targetRow=orderedRows[1];window.originalRead=targetRow.read;menuRow()",
+          "!$('.hoverRow') && all('#treeMenu button').length===4 && !!$('.row.menuTarget') && selected!==targetRow && targetRow.read===originalRead");
+        using(var image=File.Create(Path.Combine(Base,"../row-menu.png")))await Web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,image);
+        await Check("row flag","tap('#treeMenu button')","targetRow.read!==originalRead && selected!==targetRow && !$('.row.menuTarget')");
+        await Check("row reminder","menuRow();all('#treeMenu button')[1].click()","!!$('#rtime')");
+        await Check("row move","$('#panel').close();stores.get(targetRow.source).folders.push({id:2,name:'归档'});menuRow();all('#treeMenu button')[2].click()","$('[data-box]').textContent==='归档'");
+        await Check("row trash cancel","$('#panel').close();const original=window.confirm;window.confirm=message=>{window.confirmText=message;return false};menuRow();all('#treeMenu button')[3].click();window.confirm=original","confirmText.includes('1 封') && rows.includes(targetRow)");
         await Check("matching copy","openLinked({...rows[1]})","!archiveOpen && all('.row.active').length===1 && selected===rows[1]");
         await Check("older page","openLinked(oldMail)","page===1 && $('.row.active').textContent.includes('历史邮件') && $('#clearView').textContent==='返回列表'");
         await Check("return selection","tap('#clearView')","!archiveOpen && page===0 && selected===rows[1] && !!$('.row.active')");

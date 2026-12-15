@@ -219,28 +219,6 @@ body[data-density="compact"] .row div {
   border-radius: 10px;
   font-size: 11px;
 }
-aside.hoverRow {
-  position: absolute;
-  right: 3px;
-  bottom: 3px;
-  display: none;
-  flex-direction: row;
-  gap: 5px;
-  min-height: 0;
-  width: auto;
-  cursor: pointer;
-  border: 0;
-  padding: 3px 6px;
-  background: #edf6ff;
-  color: #174873;
-  font-size: 12px;
-}
-.row:hover .hoverRow {
-  display: flex;
-}
-.hoverRow span:hover {
-  text-decoration: underline;
-}
 .copyCode {
   color: #1462a3;
   padding: 4px 8px;
@@ -419,17 +397,6 @@ mark {
   height: 100%;
   object-fit: contain;
   filter: none;
-}
-#rows .row .hoverRow {
-  border-radius: 5px;
-  box-shadow: 0 1px 6px #19365930;
-  gap: 9px;
-}
-#rows .row .hoverRow span {
-  color: #204b78;
-}
-.dark #rows .row .hoverRow span {
-  color: var(--ink);
 }
 .mailExtra {
   flex-wrap: wrap;

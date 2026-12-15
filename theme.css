@@ -195,9 +195,11 @@
   body:not([data-layout=right]) .row .mailAvatar {left:44px;width:24px;height:24px}
   body:not([data-layout=right]) #rows .row:has(.mailAvatar){padding-left:76px}
   body:not([data-layout=right]) .row .rowCheck {top:calc(50% - 7px)}
-  #rows aside.hoverRow {background:var(--paper);box-shadow:var(--menu-shadow);border:1px solid var(--rule);border-radius:6px}
-  #rows .hoverRow span {color:var(--accent)}
-  #rows .hoverRow [title="移动到已删除"] {color:var(--danger)}
+  #rows .row.menuTarget {background:var(--hover);outline:1px solid var(--accent);outline-offset:-1px}
+  #treeMenu i img {width:15px;height:15px;vertical-align:middle;filter:var(--blue)}
+  #treeMenu button.danger,#treeMenu button.danger:hover {color:var(--danger)}
+  #treeMenu button.danger i {background:currentColor;mask:url(node_modules/lucide-static/icons/x.svg) center/15px no-repeat}
+  #treeMenu button.danger i:last-child {background:none}
   article {background:var(--canvas);color:var(--ink);padding:0 12px 12px}
   .mailTitle {color:var(--emphasis);min-height:48px;padding:9px 3px;font-size:17px;line-height:1.5;font-weight:var(--strong-weight)}
   .paper {background:var(--paper);border:1px solid var(--rule);box-shadow:none;border-radius:10px;min-height:calc(100% - 48px)}
