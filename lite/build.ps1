@@ -42,7 +42,7 @@ if($LASTEXITCODE){throw "Updater compile failed"}
 if($LASTEXITCODE){throw 'Compile failed'}
 Copy-Item lite/*.LICENSE "$root/licenses"
 Copy-Item LICENSE,lite/README.md $root
-Copy-Item index.html,today.js,safety.js,actions.js,dialogs.js,separate.html,separate.js,ui.js,body.js,tree-menu.js,workspace.js,profile.js,planner.js,main-menu.js,inbox-alerts.js,attachments.js,theme.css,style.css,classic.css,service-*.svg,yunjian.png,lite/bridge.js,features.js,features.css $web
+Copy-Item index.html,deals.js,today.js,safety.js,actions.js,dialogs.js,separate.html,separate.js,ui.js,body.js,tree-menu.js,workspace.js,profile.js,planner.js,main-menu.js,inbox-alerts.js,attachments.js,theme.css,style.css,classic.css,service-*.svg,yunjian.png,lite/bridge.js,features.js,features.css $web
 $env:LITE_ROOT=$web
 node lite/assets.cjs
 if($LASTEXITCODE){throw 'Asset build failed'}

@@ -463,6 +463,7 @@ function menuItems() {
       action("打开企业微信", () => call("workchat")),
     ]),
     null,
+    action("业务跟进…", () => dealDesk()),
     action("账号管理…", () => $("#manage").click()),
     action("设置…", preferences),
     action("数据与安全…", () => safetyPage()),

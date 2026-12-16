@@ -478,9 +478,9 @@ async function showProfile(person, host = null, back) {
   );
   if (!host) panelBack(back);
   const loading = d.querySelector("#contactLoading");
-  const [profile, plans] = await Promise.all([
+  const [profile, plans, deals] = await Promise.all([
     call("profile", { address }),
-    call("plans"),
+    call("plans"),call("deals",{contact:address}),
   ]);
   if (!loading.isConnected || (!host && !d.open)) return;
   const { totals, evidence, fields } = profile;
@@ -497,7 +497,7 @@ async function showProfile(person, host = null, back) {
   const sum = (k) => totals.reduce((n, t) => n + t[k], 0);
   const dates = totals.map((t) => t.first).filter(Boolean);
   const related = plans.filter(
-    (t) => !t.done && t.contact?.toLowerCase() === address,
+    (t) => !t.done && !t.dealId && t.contact?.toLowerCase() === address,
   );
   const recentDate = totals[0]?.last;
   const domain = address.split("@")[1] || "";
@@ -530,7 +530,7 @@ async function showProfile(person, host = null, back) {
     heading +
     '<div class="chipbar"><button id="personWrite" class="primary">写邮件</button><button id="personTask">新建待办</button><button id="personEvent">新建日程</button><button id="personEdit">编辑资料</button></div>' +
     '<div id="profileInsights"><nav aria-label="联系人画像"><button data-view="follow" aria-pressed="true">跟进</button><button data-view="mail" aria-pressed="false">往来邮件</button><button data-view="info" aria-pressed="false">联系人资料</button></nav>' +
-    '<section data-page="follow"><div id="profileLatest"></div>' +
+    '<section data-page="follow"><div id="profileLatest"></div><div id="dealProfile"></div>' +
     (fields.next ? '<h4>下一步</h4><div class="profileNotes">'+h(fields.next)+'</div>' : "") +
     (related.length
       ? "<h4>已安排的日程与待办</h4>" +
@@ -597,6 +597,7 @@ async function showProfile(person, host = null, back) {
     for (const page of all("#profileInsights [data-page]")) page.hidden = page.dataset.page !== tab.dataset.view;
   };
   renderInsights({address, name, fields, evidence, backToProfile});
+  dealProfile(address,fields,deals||[],evidence,backToProfile);
   const badge = $("#personProfile .personHead b");
   badge.textContent = Array.from(name)[0]?.toUpperCase() || "?";
   applyTone(badge, mailTone(domain, false));

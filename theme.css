@@ -931,7 +931,7 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
 .dataSafety button {margin:2px 6px 2px 0;padding:5px 12px}
 #dataSecret label {display:flex;align-items:center;gap:10px;padding:6px 0}
 #dataSecret input[type=password]{width:65%;margin-left:auto}
-#dataSecret .dialogFoot {display:flex;justify-content:flex-end;gap:6px}
+#dataSecret .dialogFoot {margin:10px 0 0;display:flex;justify-content:flex-end;gap:6px}
 
 #panel:has(#todayPane){width:min(800px,94vw)}
 #todayPane {display:flex;flex-direction:column;gap:14px}
@@ -953,3 +953,34 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
 .workLine time{font-size:12px;color:var(--secondary)}
 #todayPane .panelNote {margin:0}
 #deskTabs button {min-width:0}
+
+#panel:has(#dealEditor,#dealDetail,#dealDesk) {width:min(690px,94vw)}
+#dealDesk .workActions input{flex:2}
+#dealRows {height:clamp(240px,52vh,490px);overflow:auto;margin-top:12px}
+#dealRows .dealRow,#dealProfile .dealRow,.dealHeading {display:flex;text-align:left;align-items:center;gap:8px;justify-content:space-between;width:100%;min-width:0;height:auto;padding:10px 6px;border:0;border-bottom:1px solid var(--rule)}
+.dealSummary {display:grid;min-width:0;gap:4px}
+.dealSummary strong,.dealSummary small {text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.dealSummary strong{font-weight:var(--strong-weight);color:var(--emphasis)}
+.dealSummary small{color:var(--secondary)}
+.dealPhase {color:var(--accent);font-size:12px;flex:none;background:var(--surface);padding:4px 6px;border-radius:6px}
+#dealProfile {margin:12px 0}
+#dealProfile h4 {margin:0}
+#dealProfile #fromMailDeal{margin-top:8px;color:var(--accent)}
+#dealDetail .chipbar{flex-wrap:wrap;overflow-wrap:anywhere}
+#dealContact{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.dealGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:0 0 10px}
+#panel #dealEditor label{display:grid;gap:4px;margin:0;padding:0;color:var(--secondary);min-width:0}
+#dealEditor :is(input,select,textarea){width:100%;min-width:0}
+#dealEditor .dealGrid label:first-child {grid-column:1/-1}
+#dealEditor .dialogFoot {margin:10px 0 0;padding:10px 0;position:sticky;bottom:-16px;background:var(--paper);display:flex;justify-content:flex-end;gap:8px}
+#dealEditor .danger {margin-right:auto;color:var(--danger)}
+#dealHelp,.dealSource {margin:6px 0;font-size:12px;color:var(--secondary);overflow-wrap:anywhere}
+.dealEntry{border-left:2px solid var(--line);padding:0 14px 16px;display:grid;gap:5px;overflow-wrap:anywhere}
+.dealEntry p{margin:0;white-space:pre-wrap}
+
+#dealProfile .followSignal {color:var(--accent);white-space:normal;text-align:left}
+#dealProfile .relatedFiles {margin-top:10px}
+#dealProfile .relatedFiles button {display:block;width:100%;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:4px}
+.customerGroup {padding:10px 0;border-bottom:1px solid var(--rule)}
+.customerGroup summary,.relatedFiles summary{cursor:pointer;color:var(--emphasis);font-weight:var(--medium-weight)}
+.customerGroup>button:not(.dealRow){margin:6px;color:var(--accent);max-width:95%;overflow:hidden;text-overflow:ellipsis}

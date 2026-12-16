@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using Newtonsoft.Json.Linq;
 using Microsoft.Web.WebView2.Core;
@@ -148,6 +149,34 @@ partial class MailWindow{
         await Check("$('.workLine').textContent.includes('订单交期')");
         await Check("($('.workLine button:last-child').click(),true)");
         await Check("($('[data-work=waiting]').click(),$('.workLine button:nth-of-type(2)').click(),!!$('#panel form'))");
+        await Check("($('#panel').close(),showProfile({address:'buyer@example.org'}),true)");
+        await Check("(!!$('#fromMailDeal') && ($('#fromMailDeal').click(),$('#dealEditor').elements.contact.value==='buyer@example.org'))");
+        await Check("(window.dealForm=$('#dealEditor').elements,dealForm.company.value='蓝海贸易',dealForm.relationship.value='采购方',dealForm.reference.value='PO-98761',dealForm.phase.value='等待对方',dealForm.category.value='订单',dealForm.note.value='客户要求确认海运时间',dealForm.next.value='核实交期',dealForm.at.value=localMinute(addMinutes(90)),true)");
+        await Check("$('#dealEditor').scrollWidth<=$('#dealEditor').clientWidth+1");
+        await Picture("business-form");
+        await Check("$('#dealEditor .primary').getBoundingClientRect().bottom<=innerHeight");
+        await Check("($('#dealEditor').requestSubmit(),true)");
+        await Check("!!$('[data-deal]') && $('#dealProfile').textContent.includes('核实交期')");
+        await Picture("business-profile");
+        var created=(JObject)Deals("buyer@example.org").First;
+        string dealId=(string)created["id"];
+        if(db.Get("plan:"+dealId)==null||created["row"]==null)throw new Exception("linked plan or source");
+        await Check("($('[data-deal]').click(),!!$('#dealMail') && $('.dealEntry').textContent.includes('客户要求'))");
+        await Check("($('#dealEdit').click(),$('#dealEditor').elements.note.value='对方已确认日期',$('#dealEditor').requestSubmit(),true)");
+        await Check("($('#viewDeals').click(),true)");
+        await Check("($('#dealMode').click(),$('.customerGroup').textContent.includes('蓝海贸易'))");
+        await Check("($('.customerGroup').open=true, $('.customerGroup .dealRow').click(),all('.dealEntry').length===2)");
+        await Picture("business-details");
+        await Check("dealHint({subject:'RFQ PO-12345'}).reference==='PO-12345' && !!followSignal({updated:0,phase:'等待对方',reference:'PO-12345'},[{stamp:1,row:{subject:'Re: PO-12345'}}]).row");
+        var pending=Obj(db.Get("plan:"+dealId));pending["done"]=true;
+        UpdateDealPlan("savePlan",new JObject{{"id",dealId},{"plan",pending}});
+        db.Dispose();InitStore();
+        var closed=(JObject)Deals("buyer@example.org").First;
+        if((long)closed["at"]!=0||closed["history"].Count()!=3||Obj(db.Get("person:buyer@example.org"))["relationship"].ToString()!="采购方")
+            throw new Exception("linked completion or customer persistence");
+        DealCommand("deleteDeal",new JObject{{"id",dealId},{"revision",closed["revision"]}});
+        if(Deals("buyer@example.org").Count!=0||db.Get("plan:"+dealId)!=null)throw new Exception("deal deletion");
+        File.AppendAllText(log,"PASS deals, linked task, history, customer group, follow-up signal, persistence and deletion\n");
         File.AppendAllText(log,"PASS persistence, directory search, toolbar, calendar, todo, profile, alarm, command palette, group, dark theme");
     }
 }

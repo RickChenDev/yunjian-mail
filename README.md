@@ -2,13 +2,14 @@
 
 轻量、开源的 Windows 桌面邮件客户端。把多个邮箱放进一个收件箱，读信时就能查阅过往沟通、安排下一步跟进。
 
-**[下载安装版 EXE](https://github.com/RickChenDev/yunjian-mail/releases/download/v1.9.0/Yunjian-Lite-1.9.0-Windows-x64-Setup.exe)** · **[下载免安装版 ZIP](https://github.com/RickChenDev/yunjian-mail/releases/download/v1.9.0/Yunjian-Lite-1.9.0-Windows-x64.zip)** · [使用手册](docs/guide.md) · [反馈问题](https://github.com/RickChenDev/yunjian-mail/issues)
+**[下载安装版 EXE](https://github.com/RickChenDev/yunjian-mail/releases/download/v2.0.0/Yunjian-Lite-2.0.0-Windows-x64-Setup.exe)** · **[下载免安装版 ZIP](https://github.com/RickChenDev/yunjian-mail/releases/download/v2.0.0/Yunjian-Lite-2.0.0-Windows-x64.zip)** · [使用手册](docs/guide.md) · [反馈问题](https://github.com/RickChenDev/yunjian-mail/issues)
 
 ![云笺邮箱的统一收件箱、邮件阅读区和联系人画像侧栏](docs/contact-sidebar.png)
 
 ## 核心功能
 
 - **多邮箱收发**　统一管理 Outlook、Microsoft 365、QQ 邮箱、网易 163、企微邮箱、Gmail 和自定义 IMAP/SMTP 邮箱。
+- **客户与业务跟进**　从原邮件创建报价、订单、合同等业务记录，按客户汇总，安排提醒并跟踪进展。
 - **今日工作**　从待回复、等待对方回复、日程和到期提醒中快速找到今天要处理的事。
 - **联系人画像**　右侧边栏随邮件切换，显示最近往来、联系人资料和可能需要跟进的事项。点击线索可回看原邮件。
 - **待办与日历**　把邮件转为待办或日程，设置提醒，到期后直接打开关联邮件。

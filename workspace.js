@@ -241,6 +241,7 @@ function customizeTools() {
 }
 function quickCommands() {
   const entries = [
+    ["业务跟进", () => dealDesk()],
     ["今日工作", () => todayView()],
     ["日历", () => planner("month")],
     ["待办", () => planner("todo")],

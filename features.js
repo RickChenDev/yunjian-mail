@@ -638,7 +638,7 @@ async function contactsUI(q = "", back, position = 0) {
     "联系人 · " + people.length,
     '<div class="chipbar"><input type="search" aria-label="查找联系人" id="cq" placeholder="姓名、地址、公司或职位" value="' +
       h(q) +
-      '"><button id="findPeople">查询</button><button id="newPerson">新建</button></div>' +
+      '"><button id="findPeople">查询</button><button id="newPerson">新建</button><button id="allDeals">业务跟进</button></div>' +
       people
         .map(
           (x, i) =>
@@ -667,6 +667,7 @@ async function contactsUI(q = "", back, position = 0) {
   d.querySelectorAll("[data-profile]").forEach(
     (b) => (b.onclick = () => showProfile(people[b.dataset.profile], null, returnToList())),
   );
+  $("#allDeals").onclick=()=>dealDesk("","进行中",returnToList());
   $("#findPeople").onclick = () => contactsUI($("#cq").value, back);
   $("#cq").onkeydown = (e) => {
     if (e.key === "Enter" && !e.isComposing) $("#findPeople").click();

@@ -28,7 +28,9 @@ partial class MailWindow{
         switch(op){
           case "workInbox":return await Task.Run(WorkInbox);
           case "resolveWork":return ResolveWork(p);
-          case "plans":case "savePlan":case "removePlan":return Planner(op,p);
+          case "plans":return Planner(op,p);
+          case "savePlan":case "removePlan":return UpdateDealPlan(op,p);
+          case "deals":case "saveDeal":case "deleteDeal":return DealCommand(op,p);
           case "directory":return await Task.Run(()=>DirectoryPeople());
           case "profile":return await Task.Run(()=>ContactProfile(p));
           case "info":return Info();

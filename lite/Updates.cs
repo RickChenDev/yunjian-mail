@@ -92,7 +92,7 @@ partial class MailWindow {
     }
     static void UpdateReady(){
         var args=Environment.GetCommandLineArgs();
-        if(args.Length==3 && args[1]=="--updated" && Guid.TryParseExact(args[2],"N",out var id)
+        if((args.Length==3||Test&&args.Length==4) && args[1]=="--updated" && Guid.TryParseExact(args[2],"N",out var id)
             && EventWaitHandle.TryOpenExisting(@"Local\YunjianReady"+id.ToString("N"),out var signal)){
             using(signal)signal.Set();
         }
