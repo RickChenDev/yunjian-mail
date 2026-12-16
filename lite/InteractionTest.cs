@@ -3,6 +3,7 @@ using System.IO;
 using System.Threading.Tasks;
 
 partial class MailWindow {
+    bool simulateDownload;
     async Task TestInteractions() {
         var log=Path.Combine(Base,"../interactions.log");
         File.WriteAllText(log,"");
@@ -36,6 +37,27 @@ partial class MailWindow {
         await Check("security close","$('#panel').close()","!$('#panel').open");
         await Check("release badge","prefs.updates=true;checkUpdates(true)","availableUpdate==='9.0.0' && !$('#panel').open");
         await Check("manual update","versions()","$('#downloadUpdate').textContent==='立即更新'");
+        await Check("update highlights","", "$('.releaseNotes h4').textContent==='同步状态与一键更新' && document.querySelectorAll('.releaseNotes li').length===3 && !$('.releaseNotes details').open && !releaseNotes('- <img src=x>').includes('<img')");
+        await Check("mute updates","tap('#disableUpdates');checkUpdates(true)","!availableUpdate && !JSON.parse(localStorage.getItem('view-settings')).updates && $('#skipRelease').hidden");
+        await Check("manual while muted","versions()","$('#disableUpdates').checked && !availableUpdate && !$('#downloadUpdate').disabled");
+        await Check("restore updates","tap('#disableUpdates')","availableUpdate==='9.0.0' && prefs.updates");
+        await Check("progress unknown","releaseProgress({received:100})","!$('#releaseProgress').hasAttribute('value')");
+        simulateDownload=true;
+        await Check("progress measured","tap('#downloadUpdate')","updatingNow && $('#releaseProgress').position===0.4 && $('#releaseStatus').textContent.includes('40%')");
+        using(var image=File.Create(Path.Combine(Base,"../update-preview.png")))await Web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,image);
+        await Check("cancel download","tap('#panel .dialogFoot .close')","!updatingNow && !$('#panel').open");
+        if(updateRequest!=null||prepared!=null)throw new Exception("update still active");
+        simulateDownload=false;
+        await Check("manual after cancellation","versions()","!!$('#downloadUpdate')");
+        await Check("progress verify","releaseProgress({stage:'verify'})","$('#releaseStatus').textContent.includes('校验')");
+        using(var input=new MemoryStream(new byte[130000])){
+            if((await ReadRelease(input,input.Length,System.Threading.CancellationToken.None)).Length!=130000)throw new Exception("download size");
+            input.Position=0;
+            try{await ReadRelease(input,input.Length+1,System.Threading.CancellationToken.None);throw new Exception("short download");}catch(IOException){}
+            using var cancelled=new System.Threading.CancellationTokenSource();
+            cancelled.Cancel();
+            try{await ReadRelease(input,input.Length,cancelled.Token);throw new Exception("cancel download");}catch(OperationCanceledException){}
+        }
         await Check("skip release","tap('#skipRelease');checkUpdates(true)","!availableUpdate && !$('#panel').open");
         await Check("manual after skip","versions()","!!$('#downloadUpdate')");
         await Check("blocked test download","tap('#downloadUpdate')","!$('#downloadUpdate').disabled && $('#releaseStatus').textContent.includes('未完成')");

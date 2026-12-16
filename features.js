@@ -1606,6 +1606,46 @@ function updateBadge(version) {
   menu.classList.toggle("hasUpdate", !!version);
   menu.title = version ? "发现新版 " + version + "，打开菜单查看" : "主菜单";
 }
+function releaseNotes(notes) {
+  const lines = (notes || "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const clean = line => h(line.replace(/^#{1,6}\s+|^[-*+]\s+|^\d+[.)]\s+/, "")
+    .replace(/\[([^\]]+)\]\(https?:\/\/[^)]+\)/g, "$1").replaceAll("**", "").replaceAll("`", ""));
+  const title = lines[0]?.match(/^#+\s*云笺邮箱\s*v?[\d.]+\s*[·—-]?\s*(.*)/);
+  if (title) lines.shift();
+  const highlights = [], other = [];
+  let extra = false;
+  for (const line of lines) {
+    if (/^#+\s*(如何升级|升级|安装|注意)/.test(line)) extra = true;
+    if (!extra && highlights.length < 3 && /^([-*+]|\d+[.)])\s+/.test(line))
+      highlights.push('<li>' + clean(line) + '</li>');
+    else other.push(/^#+\s/.test(line) ? '<strong>' + clean(line) + '</strong>' : '<p>' + clean(line) + '</p>');
+  }
+  if (!highlights.length && !other.length && !title?.[1]) return "";
+  return '<div class="releaseNotes"><h4>' + clean(title?.[1] || "本次更新") + '</h4>' +
+    (highlights.length ? '<ul>' + highlights.join("") + '</ul>' : "") +
+    (other.length ? '<details' + (highlights.length ? "" : " open") + '><summary>详细说明</summary>' + other.join("") + '</details>' : "") + '</div>';
+}
+function releaseProgress({stage, received = 0, total = 0}) {
+  const bar = $("#releaseProgress"), status = $("#releaseStatus");
+  if (!bar || !status) return;
+  bar.hidden = false;
+  bar.removeAttribute("value");
+  if (stage === "prepare") status.textContent = "正在确认版本并连接下载服务…";
+  else if (stage === "verify") status.textContent = "下载完成，正在校验文件…";
+  else if (stage === "install") status.textContent = "校验通过，正在启动更新程序…";
+  else {
+    const mb = bytes => (bytes / 1048576).toFixed(1);
+    status.textContent = "正在下载 · " + mb(received) + " MB";
+    if (total > 0) {
+      bar.max = total;
+      bar.value = received;
+      status.textContent += " / " + mb(total) + " MB（" + Math.floor(bar.position * 100) + "%）";
+    }
+  }
+}
+window.onDesktopEvent((action, data) => {
+  if (action === "updateProgress" && updatingNow) releaseProgress(data);
+});
 async function checkUpdates(silent) {
   if (updatingNow) return;
   const dialog = silent ? null : panel("版本更新", '<p id="checkingRelease">正在检查新版本…</p>');
@@ -1615,24 +1655,50 @@ async function checkUpdates(silent) {
     const r = await checkingRelease;
     const skipped = localStorage.getItem("skip-release") === r.version;
     if (silent && !prefs.updates) return;
-    updateBadge(r.newer && !skipped ? r.version : "");
+    updateBadge(prefs.updates && r.newer && !skipped ? r.version : "");
     if (silent || !dialog.open || !loading.isConnected) return;
     const type = r.installed ? "安装版" : "免安装版";
     panel("版本更新",
-      '<div class="releaseInfo"><h4>' + (r.newer ? "发现新版本 " + h(r.version) : "当前已是最新版本") +
-      '</h4><p>当前版本 ' + h(r.current) + ' · ' + type + '</p>' +
-      (r.notes ? '<pre>' + h(r.notes) + '</pre>' : "") +
-      '<p role="status" id="releaseStatus">' + (r.newer ? "更新会自动关闭并重启云笺，保留邮件和设置。请先保存正在编辑的内容。" : "") +
-      '</p></div><div class="dialogFoot">' +
-      (r.newer ? '<button id="skipRelease">跳过此版本</button><button class="close">稍后提醒</button><button id="downloadUpdate" class="primary">立即更新</button>' :
+      '<div class="releaseInfo"><div class="releaseHeading">' +
+      (r.newer ? "发现新版本 " + h(r.version) : "当前已是最新版本") +
+      '</div><div class="releaseMeta">当前版本 ' + h(r.current) + ' · ' + type + '</div>' +
+      releaseNotes(r.notes) +
+      '<div class="releaseState" role="status"><span id="releaseStatus">' +
+      (r.newer ? "更新将保留邮件和设置，并自动重启云笺。请先保存草稿。" : "") +
+      '</span><progress hidden id="releaseProgress" aria-label="更新进度"></progress></div>' +
+      '<label class="releaseOption"><input id="disableUpdates" type="checkbox"' + (prefs.updates ? "" : " checked") +
+      '>永久关闭更新提醒</label><div id="releaseHint"></div></div><div class="dialogFoot">' +
+      (r.newer ? '<button id="skipRelease"></button><button class="close">稍后再说</button><button id="downloadUpdate" class="primary">立即更新</button>' :
        '<button class="primary close">完成</button>') + '</div>');
-    if (!r.newer) return;
-    $("#skipRelease").onclick = () => {
-      localStorage.setItem("skip-release", r.version);
-      updateBadge("");
-      dialog.close();
+    const opt = $("#disableUpdates"), skip = $("#skipRelease");
+    function reminderState() {
+      const ignored = localStorage.getItem("skip-release") === r.version;
+      if (skip) {
+        skip.textContent = ignored ? "恢复此版本提醒" : "忽略此版本";
+        skip.hidden = !prefs.updates;
+      }
+      $("#releaseHint").textContent = !prefs.updates ? "已停止自动检查。仍可手动更新，或在设置中重新开启。" :
+        ignored && r.newer ? "已忽略此版本，后续新版本仍会提醒。" : "";
+      updateBadge(prefs.updates && r.newer && !ignored ? r.version : "");
+    }
+    opt.onchange = () => {
+      prefs.updates = !opt.checked;
+      applyPrefs();
+      reminderState();
     };
-    const button = $("#downloadUpdate"), status = $("#releaseStatus");
+    reminderState();
+    if (!r.newer) return;
+    skip.onclick = () => {
+      if (localStorage.getItem("skip-release") === r.version) {
+        localStorage.removeItem("skip-release");
+        reminderState();
+      } else {
+        localStorage.setItem("skip-release", r.version);
+        updateBadge("");
+        dialog.close();
+      }
+    };
+    const button = $("#downloadUpdate"), status = $("#releaseStatus"), later = dialog.querySelector(".dialogFoot .close");
     button.onclick = async () => {
       if (updatingNow) return;
       if ($(".inlineReply input")?.value.trim() || $("#compose").open) {
@@ -1640,23 +1706,29 @@ async function checkUpdates(silent) {
         return;
       }
       updatingNow = true;
-      button.disabled = $("#skipRelease").disabled = true;
-      button.textContent = "下载中…";
-      status.textContent = "正在下载并校验" + type + "，关闭窗口可取消本次安装。";
+      button.disabled = skip.disabled = opt.disabled = true;
+      button.textContent = "更新中…";
+      later.textContent = "取消下载";
+      releaseProgress({stage:"prepare"});
+      const cancel = () => call("discardUpdate").catch(() => {});
+      dialog.addEventListener("close", cancel);
       try {
         await call("checkVersion", { download: true, version: r.version });
-        if (!dialog.open || !button.isConnected) { await call("discardUpdate"); return; }
-        status.textContent = "校验通过，正在重启云笺…";
+        if (!dialog.open || !button.isConnected) { await cancel(); return; }
+        dialog.removeEventListener("close", cancel);
+        later.disabled = true;
+        releaseProgress({stage:"install"});
         await call("installUpdate", { version: r.version });
       } catch (err) {
-        await call("discardUpdate").catch(() => {});
+        await cancel();
         status.textContent = "更新未完成。" + err.message;
+        status.nextElementSibling.hidden = true;
       } finally {
+        dialog.removeEventListener("close", cancel);
         updatingNow = false;
-        if (button.isConnected) {
-          button.disabled = $("#skipRelease").disabled = false;
-          button.textContent = "立即更新";
-        }
+        button.disabled = skip.disabled = opt.disabled = later.disabled = false;
+        later.textContent = "稍后再说";
+        button.textContent = "立即更新";
       }
     };
   } catch (err) {

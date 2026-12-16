@@ -899,11 +899,26 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
 
 #appMenuButton.hasUpdate {position:relative}
 #appMenuButton.hasUpdate::after {content:"";position:absolute;right:2px;top:3px;width:8px;height:8px;border-radius:50%;background:#df3443}
-.releaseInfo pre {white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.7;max-height:32vh;overflow:auto;padding:12px;border:1px solid var(--rule);border-radius:8px}
-.releaseInfo h4 {font-size:16px;margin:0;color:var(--emphasis)}
-.releaseInfo p {color:var(--secondary);line-height:1.65}
-.releaseInfo + .dialogFoot {display:flex;gap:8px;justify-content:flex-end}
-#skipRelease {margin-right:auto}
+.releaseInfo {overflow-wrap:anywhere;color:var(--ink)}
+.releaseHeading {font-size:20px;font-weight:600;line-height:1.45;color:var(--emphasis)}
+.releaseMeta,#releaseHint {font-size:12px;color:var(--secondary);margin-top:4px}
+.releaseNotes {margin:16px 0;padding:14px 16px;background:var(--surface);border:1px solid var(--rule);border-radius:9px;max-height:35vh;overflow:auto;font-size:14px;line-height:1.65}
+.releaseNotes h4 {font-size:16px;font-weight:600;margin:0;color:var(--emphasis)}
+.releaseNotes ul {margin:8px 0 0;padding-left:20px}
+.releaseNotes li + li {margin-top:6px}
+.releaseNotes li::marker {color:var(--accent)}
+.releaseNotes summary {color:var(--accent);font-size:13px;cursor:pointer;margin-top:10px}
+.releaseNotes details {font-size:13px;color:var(--secondary)}
+.releaseNotes details strong {display:block;margin-top:10px}
+.releaseNotes p {margin:6px 0}
+.releaseState {line-height:1.6;margin:12px 0;color:var(--secondary)}
+.releaseState:has(progress:not([hidden])) {color:var(--accent);font-weight:500;font-variant-numeric:tabular-nums}
+#releaseProgress:not([hidden]) {display:block;width:100%;height:12px;margin-top:6px;accent-color:var(--primary)}
+.releaseInfo .releaseOption {display:flex;align-items:center;gap:7px;cursor:pointer;width:fit-content}
+.releaseOption input {margin:0}
+.releaseInfo + .dialogFoot {display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:flex-end;margin:16px 0 0;padding:14px 0 0;background:transparent;border-top:1px solid var(--rule)}
+#skipRelease {margin-right:auto;color:var(--secondary);background:transparent;border-color:transparent}
+#skipRelease:hover {background:var(--surface);border-color:var(--line)}
 
 #accounts button .syncDot {display:grid;place-items:center;flex:0 0 13px;height:22px;cursor:pointer}
 .syncDot::before {content:"";height:7px;width:7px;background:var(--muted);border-radius:50%}
