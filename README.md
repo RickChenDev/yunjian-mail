@@ -2,7 +2,7 @@
 
 轻量、开源的 Windows 桌面邮件客户端。把多个邮箱放进一个收件箱，读信时就能查阅过往沟通、安排下一步跟进。
 
-**[下载 Windows x64 免安装包](https://github.com/RickChenDev/yunjian-mail/releases/latest)** · [使用手册](docs/guide.md) · [反馈问题](https://github.com/RickChenDev/yunjian-mail/issues)
+**[下载安装版 EXE](https://github.com/RickChenDev/yunjian-mail/releases/download/v1.6.1/Yunjian-Lite-1.6.1-Windows-x64-Setup.exe)** · **[下载免安装版 ZIP](https://github.com/RickChenDev/yunjian-mail/releases/download/v1.6.1/Yunjian-Lite-1.6.1-Windows-x64.zip)** · [使用手册](docs/guide.md) · [反馈问题](https://github.com/RickChenDev/yunjian-mail/issues)
 
 ![云笺邮箱的统一收件箱、邮件阅读区和联系人画像侧栏](docs/contact-sidebar.png)
 
@@ -17,7 +17,7 @@
 
 ## 开始使用
 
-将 ZIP 完整解压到可写目录，运行 **YunjianLite.exe**。点击「添加邮箱」连接账号，或选择「体验示例邮箱」先试用。
+安装版按向导安装，从开始菜单启动。免安装版将 ZIP 完整解压到可写目录，运行 **YunjianLite.exe**。点击「添加邮箱」连接账号，或选择「体验示例邮箱」先试用。
 
 需要 Windows x64、.NET Framework 和 Microsoft Edge WebView2 Runtime。
 

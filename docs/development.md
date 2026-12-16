@@ -45,3 +45,13 @@ npm start
 ## 许可与致谢
 
 云笺自身代码采用 [ISC 许可证](../LICENSE)。第三方组件及品牌标识归各自权利人所有。项目使用 Microsoft WebView2、MailKit、MimeKit、Newtonsoft.Json、Lucide、PDF.js 和 fflate。第三方许可随发行版提供。
+
+## 构建 Windows 安装包
+
+准备好仅含程序文件的免安装 ZIP，顶层目录为 Yunjian-Lite。先运行 npm run build 准备 NuGet，再从项目根目录执行下列命令。
+
+```powershell
+./lite/setup.ps1 -Archive ./release/portable.zip
+```
+
+脚本使用 Inno Setup 编译当前用户安装包。首次运行会下载编译器并检查数字签名。若使用代码签名，请先用可信证书签署主程序再生成 ZIP，然后给脚本传入 `-CertificateThumbprint` 指定当前用户证书库中同一张证书。脚本会核对主程序签名，为安装程序签名并检查时间戳。私钥不得提交到仓库。
