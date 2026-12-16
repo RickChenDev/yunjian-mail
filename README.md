@@ -2,7 +2,7 @@
 
 轻量、开源的 Windows 桌面邮件客户端。把多个邮箱放进一个收件箱，读信时就能查阅过往沟通、安排下一步跟进。
 
-**[下载安装版 EXE](https://github.com/RickChenDev/yunjian-mail/releases/download/v1.7.0/Yunjian-Lite-1.7.0-Windows-x64-Setup.exe)** · **[下载免安装版 ZIP](https://github.com/RickChenDev/yunjian-mail/releases/download/v1.7.0/Yunjian-Lite-1.7.0-Windows-x64.zip)** · [使用手册](docs/guide.md) · [反馈问题](https://github.com/RickChenDev/yunjian-mail/issues)
+**[下载安装版 EXE](https://github.com/RickChenDev/yunjian-mail/releases/download/v1.8.0/Yunjian-Lite-1.8.0-Windows-x64-Setup.exe)** · **[下载免安装版 ZIP](https://github.com/RickChenDev/yunjian-mail/releases/download/v1.8.0/Yunjian-Lite-1.8.0-Windows-x64.zip)** · [使用手册](docs/guide.md) · [反馈问题](https://github.com/RickChenDev/yunjian-mail/issues)
 
 ![云笺邮箱的统一收件箱、邮件阅读区和联系人画像侧栏](docs/contact-sidebar.png)
 
@@ -13,6 +13,7 @@
 - **待办与日历**　把邮件转为待办或日程，设置提醒，到期后直接打开关联邮件。
 - **全文搜索与附件预览**　跨账号搜索正文，按发件人、日期或附件筛选。点击附件卡片即可预览 PDF、图片等文件。
 - **本地加密与离线阅读**　已同步的邮件保存在本机加密库中，断网也能查阅。附件按需下载。
+- **数据与安全**　加密备份和换机恢复，支持应用密码和可选的 Windows Hello。
 - **可选 AI 助手**　自选模型服务，生成邮件摘要、回复草稿和日报。默认关闭，后台处理需要按账号授权。
 
 ## 开始使用

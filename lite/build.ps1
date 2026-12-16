@@ -30,6 +30,11 @@ Copy-Item dist/lib/Microsoft.Web.WebView2.*/runtimes/win-x64/native/WebView2Load
 Get-Package SQLitePCLRaw.lib.e_sqlcipher 2.1.11 dist/crypto
 Copy-Item dist/crypto/SQLitePCLRaw.lib.e_sqlcipher.2.1.11/runtimes/win-x64/native/e_sqlcipher.dll $root
 $refs=Get-ChildItem $root/*.dll|Where-Object Name -notin 'WebView2Loader.dll','e_sqlcipher.dll'|ForEach-Object {"/r:$($_.FullName)"}
+$runtime=Get-Item "$env:windir/Microsoft.NET/assembly/GAC_MSIL/System.Runtime/*/System.Runtime.dll" |Select-Object -First 1
+$winrt=Get-Item "$env:windir/Microsoft.NET/assembly/GAC_MSIL/System.Runtime.WindowsRuntime/*/System.Runtime.WindowsRuntime.dll" |Select-Object -First 1
+$sdk=Get-ChildItem "${env:ProgramFiles(x86)}/Windows Kits/10/UnionMetadata/10.*/Windows.winmd" | Sort-Object FullName -Descending|Select-Object -First 1
+if(!$sdk){throw "Install Windows 10/11 SDK for Windows Hello support"}
+$refs+=@("/r:$($runtime.FullName)","/r:$($winrt.FullName)","/r:$($sdk.FullName)")
 $csc="dist/tools/Microsoft.Net.Compilers.Toolset.4.8.0/tasks/net472/csc.exe"
 & $csc /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/out:$root/YunjianUpdate.exe" /r:System.Windows.Forms.dll /r:System.IO.Compression.dll lite/updater/Updater.cs
 if($LASTEXITCODE){throw "Updater compile failed"}
@@ -37,7 +42,7 @@ if($LASTEXITCODE){throw "Updater compile failed"}
 if($LASTEXITCODE){throw 'Compile failed'}
 Copy-Item lite/*.LICENSE "$root/licenses"
 Copy-Item LICENSE,lite/README.md $root
-Copy-Item index.html,actions.js,dialogs.js,separate.html,separate.js,ui.js,body.js,tree-menu.js,workspace.js,profile.js,planner.js,main-menu.js,inbox-alerts.js,attachments.js,theme.css,style.css,classic.css,service-*.svg,yunjian.png,lite/bridge.js,features.js,features.css $web
+Copy-Item index.html,safety.js,actions.js,dialogs.js,separate.html,separate.js,ui.js,body.js,tree-menu.js,workspace.js,profile.js,planner.js,main-menu.js,inbox-alerts.js,attachments.js,theme.css,style.css,classic.css,service-*.svg,yunjian.png,lite/bridge.js,features.js,features.css $web
 $env:LITE_ROOT=$web
 node lite/assets.cjs
 if($LASTEXITCODE){throw 'Asset build failed'}

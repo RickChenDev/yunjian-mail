@@ -43,7 +43,6 @@ partial class MailWindow : Form {
     Timer timer=new Timer();
     JObject popup;
     void Event(string action,object owner=null)=>Web?.PostWebMessageAsJson(JsonConvert.SerializeObject(new{action,owner}));
-    void Restore(){Show();WindowState=FormWindowState.Normal;Activate();}
     [STAThread] static void Main(){
         Application.EnableVisualStyles();
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
@@ -55,7 +54,25 @@ partial class MailWindow : Form {
         try{
             if(File.Exists(Vault))accounts=JsonConvert.DeserializeObject<List<JObject>>(Encoding.UTF8.GetString(LoadFile(Vault)),new JsonSerializerSettings{DateParseHandling=DateParseHandling.None});
             CleanOldPackages();
-            InitStore();
+            if(!Test){
+                try{ActivateRestore();}
+                catch(Exception ex){MessageBox.Show("恢复未完成，保留原库。"+ex.Message,"云笺邮箱");File.Delete(PendingLibrary);}
+            }
+            try{InitStore();}
+            catch(Exception) when(!Test){
+                if(HasLock&&!VerifyPassword(SecretPrompt("请先验证应用密码",false)))return;
+                using var choose=new OpenFileDialog{Title="邮件库不可用，选择云笺备份恢复到新目录",Filter="云笺备份|*.yjb"};
+                if(choose.ShowDialog()!=DialogResult.OK)throw;
+                string password=SecretPrompt("请输入备份密码",false);
+                if(password==null)return;
+                string dest=Path.Combine(Data,"Recovery-"+Guid.NewGuid().ToString("N"));
+                ReadArchive(choose.FileName,password,dest);
+                Store(PendingLibrary,Encoding.UTF8.GetBytes(dest));ActivateRestore();InitStore();
+            }
+            if(!Test&&accounts.Count>0&&db.Get("restoredNotes")!=null){
+                foreach(var account in accounts)ApplyRestoredNotes(account);
+                Save();
+            }
             main=new MailWindow(null);
             using var wake=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,Test?null:"Local\\YunjianLiteOpen");
             System.Threading.ThreadPool.RegisterWaitForSingleObject(wake,(s,b)=>main.BeginInvoke((Action)main.Restore),null,-1,false);
@@ -72,20 +89,26 @@ partial class MailWindow : Form {
         Controls.Add(browser);
         if(content==null){
             InitDesktop();
+            if(!Test){
+                locked=HasLock;
+                if(locked)browser.Visible=false;
+                Microsoft.Win32.SystemEvents.SessionSwitch+=SessionChanged;
+                FormClosed+=(s,e)=>Microsoft.Win32.SystemEvents.SessionSwitch-=SessionChanged;
+            }
             var menu=new ContextMenuStrip();
             menu.Items.Add("打开云笺",null,(s,e)=>Restore());
             menu.Items.Add("退出",null,(s,e)=>Exit());
             tray=new NotifyIcon{Text=Text,Visible=!Test,Icon=this.Icon,ContextMenuStrip=menu};
             tray.MouseClick+=(s,e)=>{if(e.Button==MouseButtons.Left)Restore();};
-            tray.BalloonTipClicked+=(s,e)=>{Restore();Event("open");};
+            tray.BalloonTipClicked+=(s,e)=>{Restore();if(!locked)Event("open");};
             timer.Tick+=(s,e)=>Event("poll");
-            Recover();clock.Tick+=(s,e)=>{try{Schedule();_=Dispatch();_=AssistantTick();}catch(Exception ex){clock.Stop();Signal("邮件库暂不可用 · "+ex.GetType().Name);}};clock.Tick+=(s,e)=>{try{PlannerTick();}catch(Exception){Signal("日程提醒暂不可用");}};clock.Start();
-            FormClosing+=(s,e)=>{if(!quit&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;Hide();}};
+            Recover();clock.Tick+=(s,e)=>{try{_=DailyBackup();Schedule();_=Dispatch();_=AssistantTick();}catch(Exception ex){clock.Stop();Signal("邮件库暂不可用 · "+ex.GetType().Name);}};clock.Tick+=(s,e)=>{try{PlannerTick();}catch(Exception){Signal("日程提醒暂不可用");}};clock.Start();
+            FormClosing+=(s,e)=>{if(archiving&&quit&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;quit=false;MessageBox.Show("正在处理备份，请完成后再退出。","云笺邮箱");return;}if(!quit&&e.CloseReason==CloseReason.UserClosing){e.Cancel=true;SecureHide();}};
             FormClosed+=(s,e)=>{syncing?.Cancel();idle?.Cancel();clock.Dispose();timer.Dispose();tray.Dispose();};
         }
         Shown+=async(s,e)=>{
             try{
-                if(Environment.GetCommandLineArgs().Contains("--tray")&&popup==null)Hide();
+                if(popup==null && (locked||Environment.GetCommandLineArgs().Contains("--tray")))Hide();
                 environment??=await CoreWebView2Environment.CreateAsync(null,Path.Combine(Data,"WebView"));
                 await browser.EnsureCoreWebView2Async(environment);
                 Web.SetVirtualHostNameToFolderMapping("app.yunjian.invalid",Path.Combine(Base,"ui"),CoreWebView2HostResourceAccessKind.Deny);
@@ -108,7 +131,12 @@ partial class MailWindow : Form {
                     }catch(Exception err){if(!IsDisposed)Web.PostWebMessageAsJson(JsonConvert.SerializeObject(new{id,error=err.Message}));}
                 };
                 if(Test&&popup==null)Web.NavigationCompleted+=async(o,a)=>{try{if(InteractionTest)await TestInteractions();else if(ThemeTest)await TestTheme();else if(PlannerTest)await TestPlanner();else await TestUI();}catch(Exception ex){Failed(ex);}finally{Exit();}};
+                if(popup==null && db.Get("restoredSettings") is string restored){
+                    string json=Convert.ToBase64String(Encoding.UTF8.GetBytes(restored));
+                    await Web.AddScriptToExecuteOnDocumentCreatedAsync("if(location.href==='"+url+"' && window===window.top){const saved=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('"+json+"'),c=>c.charCodeAt(0))));for(const [key,v] of Object.entries(saved))localStorage.setItem(key,v);}");
+                }
                 Web.Navigate(url);
+                if(locked&&!Environment.GetCommandLineArgs().Contains("--tray"))BeginInvoke((Action)Restore);
             }catch(Exception ex){if(Test)Failed(ex);else MessageBox.Show("请检查 Microsoft Edge WebView2 运行时。\n"+ex.Message);Exit();}
         };
     }

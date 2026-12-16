@@ -465,6 +465,7 @@ function menuItems() {
     null,
     action("账号管理…", () => $("#manage").click()),
     action("设置…", preferences),
+    action("数据与安全…", () => safetyPage()),
     group("帮助", [
       action("使用说明", () =>
         tools(

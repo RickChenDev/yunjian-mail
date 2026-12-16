@@ -226,6 +226,7 @@ partial class MailWindow{
             File.Copy(Path.Combine(root,"Database","mail.db"),Path.Combine(next,"mail.db"));
             foreach(var file in Directory.GetFiles(ImportDir,"*.mail"))
                 File.Copy(file,Path.Combine(next,Path.GetFileName(file)));
+            if(File.Exists(Path.Combine(ImportDir,"restored.key")))File.Copy(Path.Combine(ImportDir,"restored.key"),Path.Combine(next,"restored.key"));
             var copy=new Database(dest);
             try{
                 if(copy.One("PRAGMA integrity_check")!="ok"||copy.One("SELECT count(*) FROM mail")!=old.One("SELECT count(*) FROM mail")||copy.One("SELECT count(*) FROM kv")!=old.One("SELECT count(*) FROM kv"))
@@ -243,6 +244,7 @@ partial class MailWindow{
         if(op=="purge")db.Rows("DELETE FROM kv WHERE k LIKE 'file:%'");
         if(op=="reindex")await Task.Run(()=>db.Rows("INSERT INTO search(search) VALUES('rebuild')"));
         if(op=="relocate"){
+            if(archiving)throw new IOException("请等待备份操作完成");
             using var d=new FolderBrowserDialog{Description="请选择新目录，将保留旧库作为备份"};
             if(d.ShowDialog(this)==DialogResult.OK){
                 string dest=Path.Combine(d.SelectedPath,"YunjianMail");

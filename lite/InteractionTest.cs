@@ -29,6 +29,11 @@ partial class MailWindow {
           addEventListener('unhandledrejection',e=>faults.push(String(e.reason)));
           window.tap=q=>{const el=$(q); if(!el || el.disabled || !el.offsetWidth) throw Error(q+' unavailable'); el.click()};
           filters();tap('#resetSearch')","!email && !$('#home').hidden");
+        await Check("security page","safetyPage()","!!$('[data-safe=backup]') && !!$('[data-safe=restore]')");
+        await Check("security form","tap('[data-safe=autoOn]')","$('#dataSecret').elements.repeat.minLength===10");
+        await Check("password mismatch","$('#dataSecret').elements.password.value='1234567890';$('#dataSecret').elements.repeat.value='1234567899';$('#dataSecret').requestSubmit()","$('#dataSecret [role=status]').textContent.includes('不一致')");
+        await Check("security back","tap('#cancelSecret')","!!$('[data-safe=integrity]')");
+        await Check("security close","$('#panel').close()","!$('#panel').open");
         await Check("release badge","prefs.updates=true;checkUpdates(true)","availableUpdate==='9.0.0' && !$('#panel').open");
         await Check("manual update","versions()","$('#downloadUpdate').textContent==='立即更新'");
         await Check("skip release","tap('#skipRelease');checkUpdates(true)","!availableUpdate && !$('#panel').open");

@@ -61,3 +61,5 @@ npm start
 保持 package.json 版本与正式标签 vX.Y.Z 一致。使用干净构建目录，ZIP 内保留顶层 Yunjian-Lite 文件夹及 program-files.txt 清单。由同一份 ZIP 构建安装版。在 GitHub Release 草稿先上传 Yunjian-Lite-X.Y.Z-Windows-x64.zip 和 Yunjian-Lite-X.Y.Z-Windows-x64-Setup.exe，确认两个资产都有 SHA-256 digest 后再标为最新正式版。为兼容旧版，继续提供 SHA256SUMS.txt。客户端只读取固定仓库最新正式版，点击更新时再核对版本及校验值。校验值与包来自同一发布渠道，不能代替独立代码签名。
 
 在构建主程序和安装包后，运行 ./lite/updater/test.ps1。测试在 dist 独立目录内使用模拟主程序及无注册表写入的测试安装程序，验证正常升级、损坏包拒绝与启动失败回滚。已发布的旧客户端需先手动升级一次才能使用新入口。
+
+构建应用锁还需要安装 Windows 10 或 11 SDK（Windows.winmd）和 .NET Framework 4.8，终端用户无需安装 SDK。

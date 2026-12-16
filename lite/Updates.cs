@@ -76,6 +76,7 @@ partial class MailWindow {
     }
     bool InstallUpdate(string version){
         if(Test||prepared==null||preparedVersion!=version)throw new IOException("请重新检查更新");
+        if(archiving)throw new IOException("请等待备份操作完成");
         if(sending)throw new IOException("正在发送邮件，请稍后再试");
         if(OwnedForms.Length!=0)throw new IOException("请先关闭独立阅读窗口");
         string root=Base.TrimEnd('\\');

@@ -17,6 +17,10 @@ partial class MailWindow{
                 if(source["local"]!=null)return FileAction(op,p,LoadFile(LocalFile((string)source["local"])));
             }else if(op!="external")throw new Exception("无效操作");
         }
+        if(new[]{"dataStatus","autoOff","autoOn","integrity","repairIndex","discardRestore","backup","restore"}.Contains(op))return await BackupCommand(op,p);
+        if(op=="setLock")return await SetLock(p);
+        if(op=="lockNow"){if(!HasLock)throw new IOException("请先启用应用锁");SecureHide();return true;}
+        if(op=="backupPrefs"){if(File.Exists(AutoFile))db.Set("backupPrefs",Pack(p["prefs"]));return true;}
         if(new[]{"aiConfig","aiSave","aiCall","aiClear","aiResults"}.Contains(op))return await Assistant(op,p);
         const string reg=@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run";
         if(new[]{"draftSave","draftOpen","draftDelete","queueCancel","outbox","enqueue","writerRead","writerSave","contacts","addFiles"}.Contains(op))return Outbox(op,p);
@@ -48,13 +52,13 @@ partial class MailWindow{
             timer.Interval=Math.Max(1,(int)p["minutes"])*60000;timer.Enabled=true;
             SyncIdle(timer.Enabled&&(bool)p["realtime"]);return true;
           case "testNotification":case "notifyMail":
-            var items=p["items"] as JArray;
+            var items=locked?null:p["items"] as JArray;
             tray.ShowBalloonTip(6000,(bool?)p["vip"]==true?"云笺 · 重要联系人":"云笺邮箱",items==null?"这是一条测试通知":items.Count==1&&items[0]["sender"]!=null?items[0]["sender"]+" · "+items[0]["subject"]:"收到 "+items.Count+" 封邮件",ToolTipIcon.Info);return null;
           case "version":return new{current=CurrentVersion+" Lite",online=false};
           case "checkVersion":return await CheckUpdate((bool?)p["download"]==true,(string)p["version"]);
           case "discardUpdate":DiscardUpdate();return null;
           case "installUpdate":return InstallUpdate((string)p["version"]);
-          case "updateReady":UpdateReady();return null;
+          case "updateReady":db.Set("restoredSettings",null);UpdateReady();return null;
           case "badge":Badge((int)p["count"]);return null;
           case "external":if(MessageBox.Show(this,(string)p["url"],"确认在浏览器打开链接？",MessageBoxButtons.YesNo)==DialogResult.Yes)Open((string)p["url"]);return null;
           case "exmailSite":Open("https://exmail.qq.com/");return null;
@@ -78,6 +82,7 @@ partial class MailWindow{
                 if((string)added["provider"]=="ms")throw new Exception("请选择微软授权");
                 await Imap(added,"verify",p);
             }
+            ApplyRestoredNotes(added);
             var old=accounts.FindIndex(x=>Key(x)==Key(added));
             if(old<0)accounts.Add(added);
             else{

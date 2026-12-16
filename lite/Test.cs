@@ -78,6 +78,7 @@ partial class MailWindow{
         if(!denied||await Ask("summary","fixture","demo",false)!="模拟结果"||await Ask("summary","fixture","demo",false)!="模拟结果")throw new Exception("AI access/cache");
         denied=false;try{await Ask("translate","fixture","demo",false);}catch{denied=true;}
         if(!denied)throw new Exception("budget");
+        await TestBackup();
         File.AppendAllText(log,"PASS install-relative library, saved path, imported mail, Graph delta, migration, offline, reindex, AI mock/consent/budget/cache,  update fixture, theme, OTP, multi-select, rule match, drafts, scheduled send cancellation, encrypted search, sync panel,  loopback IMAP + SMTP, MIME, DPAPI, WebView2, Compose");
     }
 }

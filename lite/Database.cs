@@ -34,7 +34,7 @@ partial class MailWindow {
         public Database(string dir){
             var dest=Path.Combine(dir,"Database");
             Directory.CreateDirectory(dest);
-            var secret=auditKeyPath??Path.Combine(Data,"library.key");
+            var secret=LibrarySecret(dir);
             if(!File.Exists(secret)){
                 if(File.Exists(Path.Combine(dest,"mail.db")))throw new IOException("现有邮件库缺少当前用户的密钥，已停止打开。");
                 var bytes=new byte[32];using var rng=RandomNumberGenerator.Create();rng.GetBytes(bytes);Store(secret,bytes);
