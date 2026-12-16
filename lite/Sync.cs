@@ -58,7 +58,7 @@ partial class MailWindow{
                 var folders=ms?JArray.FromObject(await Graph(a,"folders",new JObject())):
                     JArray.FromObject((await c.GetFoldersAsync(c.PersonalNamespaces[0],StatusItems.Unread,false,ct))
                     .Where(f=>!f.Attributes.HasFlag(FolderAttributes.NoSelect)).OrderBy(f=>f.FullName=="INBOX"?0:1)
-                    .Select(f=>new{id=f.FullName,name=f.FullName=="INBOX"?"收件箱":f.FullName,count=f.Unread}));
+                    .Select(f=>new{id=f.FullName,name=FolderCaption(f.FullName),count=f.Unread}));
                 ct.ThrowIfCancellationRequested();
                 db.Set("folders:"+owner,Pack(folders));
                 foreach(JObject f in folders){

@@ -14,6 +14,14 @@ partial class MailWindow {
             File.AppendAllText(log,name+" "+result+"\n");
             if(result!="true")throw new Exception(name+" "+result);
         }
+        var cached=Newtonsoft.Json.Linq.JObject.Parse(@"{'folders':[{'id':'Sent Messages','name':'Sent Messages'},{'id':'test','name':'Projects/Drafts'}]}");
+        var shown=PreviewForDisplay(cached)["folders"];
+        if((string)shown[0]["name"]!="已发送"||(string)shown[0]["id"]!="Sent Messages"||
+           (string)shown[1]["name"]!="Projects/Drafts"||(string)cached["folders"][0]["name"]!="Sent Messages"||
+           FolderCaption("Drafts")!="草稿箱"||FolderCaption("Deleted Messages")!="已删除"||
+           FolderCaption("Junk")!="垃圾邮件"||FolderCaption("Sent Reports")!="Sent Reports")
+            throw new Exception("folder captions");
+        File.AppendAllText(log,"folder captions true\n");
         Width=980;Height=640;
         await Task.Delay(820);
         await Check("home reset",@"window.faults=[];

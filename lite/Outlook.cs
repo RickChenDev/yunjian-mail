@@ -98,7 +98,7 @@ partial class MailWindow {
                 while(next!=null){
                     var page=await Json(a,next);
                     foreach(var f in page["value"]){
-                        string name=prefix+(string)f["displayName"];
+                        string name=prefix==""?FolderCaption((string)f["displayName"]):prefix+(string)f["displayName"];
                         folders.Add(new JObject{{"id",f["id"]},{"name",name},{"count",f["unreadItemCount"]}});
                         if((int)f["childFolderCount"]>0)await Visit("/mailFolders/"+Esc(f["id"])+"/childFolders",name+" / ");
                     }

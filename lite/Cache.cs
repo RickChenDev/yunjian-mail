@@ -48,7 +48,7 @@ partial class MailWindow{
         object result;
         try{result=ms?await Graph(a,op,p):await Imap(a,op,p);}
         catch when(op=="folders"&&db.Get("folders:"+owner)!=null){
-            Signal("离线 · 显示缓存");return JArray.Parse(db.Get("folders:"+owner));
+            Signal("离线 · 显示缓存");return LocalizeFolders(JArray.Parse(db.Get("folders:"+owner)));
         }
         catch when(op=="list"&&db.One("SELECT 1 FROM mail WHERE owner=? AND box=?",owner,p["folder"])!=null){
             Signal("离线 · 显示缓存");return FindMail(new JObject{{"owner",owner},{"box",p["folder"]},{"offset",p["offset"]}});

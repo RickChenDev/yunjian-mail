@@ -15,6 +15,32 @@ using MailKit.Security;
 using Newtonsoft.Json.Linq;
 
 partial class MailWindow {
+    // Only translate recognized system names. Keep server paths and IDs intact.
+    static string FolderCaption(string name) => name?.ToLowerInvariant() switch {
+        "inbox" => "收件箱",
+        "sent" or "sent messages" or "sent mail" or "sent items" or "[gmail]/sent mail" => "已发送",
+        "draft" or "drafts" or "[gmail]/drafts" => "草稿箱",
+        "deleted messages" or "deleted items" or "trash" or "[gmail]/trash" => "已删除",
+        "junk" or "junk email" or "junk e-mail" or "junk mail" or "spam" or "[gmail]/spam" => "垃圾邮件",
+        "archive" or "archives" => "归档",
+        "outbox" => "发件箱",
+        "all mail" or "[gmail]/all mail" => "所有邮件",
+        "[gmail]/starred" => "星标邮件",
+        "[gmail]/important" => "重要邮件",
+        _ => name
+    };
+    static JToken LocalizeFolders(JToken folders){
+        if(folders is JArray list)
+            foreach(var f in list.OfType<JObject>())
+                if(f["name"]?.Type==JTokenType.String)f["name"]=FolderCaption((string)f["name"]);
+        return folders;
+    }
+    static JToken PreviewForDisplay(JToken preview){
+        if(preview is not JObject data)return preview;
+        var copy=(JObject)data.DeepClone();
+        LocalizeFolders(copy["folders"]);
+        return copy;
+    }
     static byte[] Bytes(MimeEntity part){
         using var stream=new MemoryStream();
         if(part is MimePart file)file.Content.DecodeTo(stream);
@@ -160,7 +186,7 @@ partial class MailWindow {
         if(op=="folders"){
             var list=await c.GetFoldersAsync(c.PersonalNamespaces[0],StatusItems.Unread);
             return list.Where(f=>!f.Attributes.HasFlag(FolderAttributes.NoSelect)).OrderBy(f=>f.FullName=="INBOX"?0:1).Select(f=>new{
-                id=f.FullName,name=f.FullName=="INBOX"?"收件箱":f.FullName,count=f.Unread,
+                id=f.FullName,name=FolderCaption(f.FullName),count=f.Unread,
                 role=f.Attributes.HasFlag(FolderAttributes.Trash)?"\\Trash":f.Attributes.HasFlag(FolderAttributes.Junk)?"\\Junk":f.Attributes.HasFlag(FolderAttributes.Sent)?"\\Sent":""
             }).ToArray();
         }

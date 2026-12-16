@@ -35,7 +35,7 @@ partial class MailWindow : Form {
     static byte[] LoadFile(string path)=>ProtectedData.Unprotect(File.ReadAllBytes(path),null,DataProtectionScope.CurrentUser);
     static void Save(){if(Audit)return;Store(Vault,Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(accounts)));}
     static string Key(JObject a)=> (a["provider"]?.ToString()=="ms"?"Outlook · ":"")+(string)a["email"];
-    static object Info()=>new {client=true,accounts=accounts.Select(a=>new{email=Key(a),address=(string)a["email"],provider=(string)a["provider"],ms=a["provider"]?.ToString()=="ms",annotations=a["annotations"]??new JObject(),preview=a["preview"]}).ToArray()};
+    static object Info()=>new {client=true,accounts=accounts.Select(a=>new{email=Key(a),address=(string)a["email"],provider=(string)a["provider"],ms=a["provider"]?.ToString()=="ms",annotations=a["annotations"]??new JObject(),preview=PreviewForDisplay(a["preview"])}).ToArray()};
     WebView2 browser=new WebView2{Dock=DockStyle.Fill};
     CoreWebView2 Web=>browser.CoreWebView2;
     NotifyIcon tray;
