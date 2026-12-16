@@ -264,6 +264,18 @@ function newVirtual(owner, search) {
   );
 }
 const modeNames = ["完整收取", "仅收取正文", "仅收取邮件头"];
+function renewCredential(a) {
+  const owner = a.email;
+  if (a.ms) return add(a.google ? "gmail" : "ms");
+  return treeForm(
+    "更新账号访问密码", owner,
+    '<label>新的客户端专用密码或授权码<input type="password" autocomplete="new-password" name="secret" required></label><small>验证成功后替换本机凭据。</small>',
+    async data => {
+      await call("updateCredential", {email:owner,password:requiredField(data, "secret")});
+      return "凭据已更新";
+    }
+  );
+}
 function accountMenu(e, a) {
   const owner = a.email,
     t = treeFor(owner);
@@ -285,26 +297,7 @@ function accountMenu(e, a) {
     null,
     action("新建文件夹…", () => createBox(owner)),
     null,
-    action(a.ms ? "重新授权…" : "账号访问密码…", () =>
-      a.ms
-        ? add(
-            info.accounts.find((x) => x.email === owner)?.google
-              ? "gmail"
-              : "ms",
-          )
-        : treeForm(
-            "更新账号访问密码",
-            owner,
-            '<label>新的客户端专用密码或授权码<input type="password" autocomplete="new-password" name="secret" required></label><small>验证成功后替换本机凭据。</small>',
-            async (data) => {
-              await call("updateCredential", {
-                email: owner,
-                password: requiredField(data, "secret"),
-              });
-              return "凭据已更新";
-            },
-          ),
-    ),
+    action(a.ms ? "重新授权…" : "账号访问密码…", () => renewCredential(a)),
     null,
     group("更多操作", [
       group(

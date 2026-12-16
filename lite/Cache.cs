@@ -17,7 +17,7 @@ partial class MailWindow{
             db.Rows("DELETE FROM mail WHERE owner=?",owner);
             db.Rows("UPDATE kv SET v=json_remove(v,'$.row') WHERE k GLOB 'plan:*' AND CASE WHEN json_valid(v) THEN json_extract(v,'$.row.source')=? ELSE 0 END",owner);
             db.Rows("DELETE FROM kv WHERE (k LIKE 'draft:%' OR k LIKE 'queue:%') AND CASE WHEN json_valid(v) THEN json_extract(v,'$.email')=? ELSE 0 END",owner);
-            db.Set("folders:"+owner,null);db.Set("ready:"+owner,null);
+            db.Set("health:"+owner,null);db.Set("folders:"+owner,null);db.Set("ready:"+owner,null);
             foreach(string k in db.Rows("SELECT k FROM kv WHERE instr(k,?)>0",Pack(owner)))db.Set(k,null);
         });
     }

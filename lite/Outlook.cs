@@ -25,6 +25,7 @@ partial class MailWindow {
     static async Task Token(JObject a,Dictionary<string,string> values,CancellationToken ct=default){
         values["client_id"]=client;values["scope"]=scope;
         using var res=await http.PostAsync(auth+"token",new FormUrlEncodedContent(values),ct);
+        if((int)res.StatusCode==429||(int)res.StatusCode>=500)throw new HttpRequestException("微软授权服务暂不可用，请稍后重试");
         if(!res.IsSuccessStatusCode)throw new Exception("微软授权失败，请重新登录");
         var t=JObject.Parse(await res.Content.ReadAsStringAsync());
         a["access"]=t["access_token"];a["refresh"]=t["refresh_token"]??a["refresh"];

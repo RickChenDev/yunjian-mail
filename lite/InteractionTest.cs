@@ -75,6 +75,19 @@ partial class MailWindow {
           f.start.value='2026-12-14T08:00';f.end.value='2026-12-14T09:30';f.end.onchange();
           f.start.value='2026-12-14T11:00';f.start.onchange()","$('#planEdit').elements.end.value==='2026-12-14T12:30'");
         await Check("sync center","$('#panel').close();tap('#commands');all('#cmdResults button').find(b=>b.textContent==='同步中心').click()","!!$('#syncPane') && !!$('[data-op=library]')");
+        RecordSync("first",null,null);
+        var stamp=(long)Health("first")["success"];
+        RecordSync("first",SyncProblem(new TimeoutException()),"收件箱");
+        RecordSync("second",null,null);
+        if((long)Health("first")["success"]!=stamp||(string)Health("first")["problem"]!="timeout" ||
+            (string)Health("second")["problem"]!=null||Health("second")["success"]==null)
+            throw new Exception("independent sync state");
+        await Check("account health",@"drawLibrary({health:[{owner:'hello@example.com',enabled:true,success:Date.now()},
+          {owner:'Outlook · case@example.com',enabled:true,problem:'auth'},
+          {owner:'team@example.com',enabled:true,problem:'timeout',folder:'收件箱',success:Date.now()-3600000}],
+          stats:[{owner:'hello@example.com',count:128,bytes:2048000}],stage:'账号同步异常，点击查看',errors:2,syncedCount:12,root:'D:/YunjianMail',cached:3,bytes:4096000})",
+          "all('[data-health]').length===3 && all('[data-health] button').map(b=>b.textContent).join(',')==='重新登录,重试'");
+        using(var image=File.Create(Path.Combine(Base,"../sync-health.png")))await Web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,image);
         await Check("pause local sync","tap('[data-op=pause]')","!$('[data-op=pause]') && $('[data-op=resume]').textContent==='继续同步'");
         await Check("resume local sync","tap('[data-op=resume]')","!!$('[data-op=pause]')");
         await Check("sync refresh","tap('[data-op=library]')","!!$('#syncStage') && !!$('#syncPane input[readonly]')");

@@ -904,3 +904,13 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
 .releaseInfo p {color:var(--secondary);line-height:1.65}
 .releaseInfo + .dialogFoot {display:flex;gap:8px;justify-content:flex-end}
 #skipRelease {margin-right:auto}
+
+#accounts button .syncDot {display:grid;place-items:center;flex:0 0 13px;height:22px;cursor:pointer}
+.syncDot::before {content:"";height:7px;width:7px;background:var(--muted);border-radius:50%}
+.syncDot[data-state=ok]::before {background:#189979}
+.syncDot[data-state=busy]::before {background:var(--accent)}
+.syncDot[data-state=error]::before {content:"!";width:14px;height:14px;line-height:14px;text-align:center;font:600 12px/14px sans-serif;background:var(--danger);color:var(--warning-bg)}
+#syncPane [data-health] {padding-left:24px}
+#syncPane [data-health] small {display:block;margin-top:4px;color:var(--secondary);font-size:12px}
+#syncPane .syncIssue {color:var(--danger);font-size:12px;white-space:normal;overflow-wrap:anywhere}
+#syncPane [data-health] button {color:var(--accent);padding:0 10px;margin-top:4px;height:26px;min-height:26px;font-size:12px}

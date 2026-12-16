@@ -445,6 +445,7 @@ function sidebar() {
   });
   paintAccounts(accounts);
   badges();
+  paintHealth();
   toggleTools();
   if (target) {
     const account = $("#accounts > button.active");

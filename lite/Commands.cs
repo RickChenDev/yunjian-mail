@@ -26,6 +26,7 @@ partial class MailWindow{
           case "directory":return await Task.Run(()=>DirectoryPeople());
           case "profile":return await Task.Run(()=>ContactProfile(p));
           case "info":return Info();
+          case "retrySync":return RetrySync((string)p["email"]);
           case "locateMail":return await Task.Run(()=>LocateMail(p));
           case "cachedPage":{
             if(!accounts.Any(x=>Key(x)==(string)p["email"]))return null;
@@ -88,10 +89,10 @@ partial class MailWindow{
         }
         var a=accounts.FirstOrDefault(x=>Key(x)==(string)p["email"])??throw new Exception("请先添加邮箱");
         switch(op){
-          case "remove":syncing?.Cancel();await running;Forget(Key(a));accounts.Remove(a);Save();SyncIdle(live);return Info();
+          case "remove":syncing?.Cancel();await running;retries.Remove(Key(a));Forget(Key(a));accounts.Remove(a);Save();SyncIdle(live);return Info();
           case "preview":a["preview"]=new JObject{{"folders",p["folders"]},{"result",p["result"]}};Save();return null;
           case "annotate":a["annotations"]??=new JObject();a["annotations"][(string)p["key"]]=p["value"];var parts=JArray.Parse((string)p["key"]);db.Rows("UPDATE mail SET summary=json_set(summary,'$.tag',?) WHERE k=?",p["value"]?["tag"],Identity(Key(a),(string)parts[0],parts[1],parts[2]));Save();return null;
-          case "updateCredential":var b=(JObject)a.DeepClone();b["pass"]=p["password"];await Imap(b,"verify",p);a["pass"]=b["pass"];Save();SyncIdle(live);return true;
+          case "updateCredential":var b=(JObject)a.DeepClone();b["pass"]=p["password"];await Imap(b,"verify",p);a["pass"]=b["pass"];Save();syncing?.Cancel();due=DateTime.MinValue;SyncIdle(live);return true;
         }
         return await Cached(a,op,p);
     }

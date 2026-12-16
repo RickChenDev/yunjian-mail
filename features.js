@@ -172,7 +172,7 @@ function filters() {
 }
 const mb = (n) => (Number(n) / 1e6).toFixed(1) + " MB";
 function syncSummary(text, count, errors) {
-  $("#syncStage").textContent = text;
+  $("#syncStage").textContent = text === "账号同步异常，点击查看" ? "部分账号需要处理" : text;
   $("#syncCount").classList.toggle("needsAttention", !!errors);
   $("#syncCount").textContent = "本轮同步 " + count + " 封" + (errors ? " · 异常 " + errors : "");
 }
@@ -182,9 +182,70 @@ async function library(op = "library") {
   if (current !== $("#panel[open] .panelContent")) return;
   drawLibrary(s);
 }
+let syncHealth = [];
+const syncIssues = {
+  auth:"登录失效，请更新授权", permission:"访问受限，请检查邮箱权限", limit:"服务商限流，请稍后重试",
+  network:"连接失败，请检查网络", timeout:"连接超时", tls:"安全连接失败，请检查系统时间及服务器地址",
+  space:"磁盘剩余不足 5 GB，请释放空间",storage:"无法访问邮件库，请检查目录权限",partial:"同步不完整，请重试"
+};
+function healthLabel(x) {
+  if (!x.enabled) return "未开启同步";
+  if (x.paused) return "已暂停";
+  if (x.active) return "同步中";
+  if (x.queued) return "等待重试";
+  return x.problem ? "异常" : x.success ? "同步成功" : "等待首次同步";
+}
+function lastSync(x) {
+  return x.success ? "上次成功 " + new Date(x.success).toLocaleString("zh-CN", {month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}) : "暂无成功记录";
+}
+function paintHealth(data = syncHealth) {
+  syncHealth = data;
+  for (const b of all("#accounts > button[data-owner]")) {
+    const x = data.find(v => v.owner === b.dataset.owner);
+    b.querySelector(".syncDot")?.remove();
+    if (!x) continue;
+    b.dataset.ownerTip ??= b.title;
+    const dot = document.createElement("i");
+    dot.className = "syncDot";
+    dot.dataset.state = !x.enabled ? "off" : x.problem ? "error" : x.paused ? "off" : x.active || x.queued ? "busy" : x.success ? "ok" : "off";
+    const hint = [healthLabel(x), lastSync(x), x.enabled && syncIssues[x.problem]].filter(Boolean).join(" · ");
+    dot.title = hint + "，点击查看同步中心";
+    dot.onclick = e => {e.stopPropagation();library();};
+    b.title = b.dataset.ownerTip + "\n" + hint;
+    b.append(dot);
+  }
+  for (const cell of all("#syncPane [data-health]")) {
+    const x = data.find(v => v.owner === cell.dataset.health);
+    if (!x) continue;
+    const message = x.enabled && x.problem ? (x.folder ? x.folder + " · " : "") + (syncIssues[x.problem] || "同步异常") : "";
+    cell.innerHTML = '<small>' + h(healthLabel(x)) + " · " + h(lastSync(x)) + '</small>' +
+      (message ? '<div class="syncIssue">' + h(message) + '</div>' : "");
+    if (!message || x.active || x.queued || x.paused) continue;
+    const reset = ["auth","permission"].includes(x.problem);
+    const button = document.createElement("button");
+    button.textContent = reset ? "重新登录" : "重试";
+    button.onclick = async () => {
+      const account = info.accounts.find(a => a.email === x.owner);
+      if (!account) return notice("请刷新账号列表");
+      if (reset) {
+        $("#panel").close();
+        return renewCredential(account);
+      }
+      button.disabled = true;
+      try {paintHealth(await call("retrySync",{email:x.owner}));}
+      catch(e){notice(e.message);button.disabled=false;}
+    };
+    cell.append(button);
+  }
+}
+window.onDesktopEvent((action, data) => {
+  if (action === "health") paintHealth(data);
+});
 function drawLibrary(s) {
-  const stats = s.stats.map(x => `
-    <tr><td><span class="syncOwner">${accountIcon(x.owner) || icon("mail")}<span title="${h(x.owner)}">${h(x.owner)}</span></span></td>
+  const rows = s.health?.length ? s.health.map(({owner}) =>
+    s.stats.find(x => x.owner === owner) || {owner,count:0,bytes:0}) : s.stats;
+  const stats = rows.map(x => `
+    <tr><td><span class="syncOwner">${accountIcon(x.owner) || icon("mail")}<span title="${h(x.owner)}">${h(x.owner)}</span></span><div data-health="${h(x.owner)}"></div></td>
     <td>${Number(x.count).toLocaleString()}</td><td>${mb(x.bytes)}</td></tr>`).join("");
   const d = panel("同步中心", `
     <section id="syncPane">
@@ -209,6 +270,7 @@ function drawLibrary(s) {
       </div>
       <p class="panelNote">同步所有文件夹的历史正文，附件按需下载。剩余空间不足 5 GB 时自动暂停。</p>
     </section>`);
+  paintHealth(s.health || []);
   syncSummary(s.paused ? "已暂停同步" : s.stage, s.syncedCount, s.errors);
   const pane = $("#syncPane");
   const path = pane.querySelector("input");
@@ -235,9 +297,10 @@ window.addEventListener("DOMContentLoaded", () => {
   $("#aiHub").onclick = aiHome;
   $("#advanced").onclick = filters;
   $("#statusLine").onclick = () => library();
-  call("library").then((s) =>
-    showStatus({ text: s.stage, count: s.syncedCount, errors: s.errors }),
-  );
+  call("library").then(s => {
+    paintHealth(s.health || []);
+    showStatus({ text: s.stage, count: s.syncedCount, errors: s.errors });
+  });
   $("#combined").title = "点击查看收件箱，使用筛选搜索全部历史";
   $("#search").addEventListener("keydown", (e) => {
     if (e.isComposing) return;

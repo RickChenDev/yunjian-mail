@@ -39,18 +39,23 @@ partial class MailWindow{
     }
     static bool SyncEnabled(string owner)=>(bool?)Obj(db.Get("organize"))?["accounts"]?[owner]?["sync"]!=false;
     void Schedule(){
-        if(Test||Audit||!running.IsCompleted||db.Get("paused")=="1"||accounts.Count==0||DateTime.Now<due)return;
+        if(Test||Audit||!running.IsCompleted||db.Get("paused")=="1"||accounts.Count==0||(DateTime.Now<due&&retries.Count==0))return;
         syncing=new CancellationTokenSource();
-        running=SyncAll(syncing.Token);
+        var retry=retries.FirstOrDefault();
+        if(retry!=null)retries.Remove(retry);
+        running=SyncAll(syncing.Token,retry);
     }
-    async Task SyncAll(CancellationToken ct){
+    async Task SyncAll(CancellationToken ct,string retry=null){
         errors=syncedCount=0;
         foreach(var a in accounts.ToArray()){
             if(ct.IsCancellationRequested)break;
+            var owner=Key(a);
+            if((retry!=null&&retry!=owner)||(!Audit&&!SyncEnabled(owner)))continue;
+            string issue=null,failedFolder=null;
             try{
+                syncingOwner=owner;
+                HealthChanged();
                 CheckSpace(ct);
-                var owner=Key(a);
-                if(!Audit&&!SyncEnabled(owner))continue;
                 Signal("连接 "+owner);
                 var ms=(string)a["provider"]=="ms";
                 using var c=ms?null:new ImapClient();
@@ -60,6 +65,7 @@ partial class MailWindow{
                     .Where(f=>!f.Attributes.HasFlag(FolderAttributes.NoSelect)).OrderBy(f=>f.FullName=="INBOX"?0:1)
                     .Select(f=>new{id=f.FullName,name=FolderCaption(f.FullName),count=f.Unread}));
                 ct.ThrowIfCancellationRequested();
+                if(folders.Count==0)throw new IOException("没有可同步的文件夹");
                 db.Set("folders:"+owner,Pack(folders));
                 foreach(JObject f in folders){
                     try{
@@ -69,20 +75,28 @@ partial class MailWindow{
                         if(ms)await GraphFolder(a,box,f==folders.First,ct);
                         else await ImapFolder(c,owner,box,f==folders.First,ct);
                         if(Audit)break;
-                    }catch(OperationCanceledException){throw;}
-                    catch(Exception ex){Fail(ex);errors++;Signal("文件夹同步失败 · "+ex.GetType().Name);if(Audit||(!ms&&!c.IsConnected)||db.Get("paused")=="1")break;}
+                    }catch(OperationCanceledException) when(ct.IsCancellationRequested){throw;}
+                    catch(Exception ex){Fail(ex);errors++;issue=SyncProblem(ex);failedFolder=(string)f["name"];Signal(owner+" · 文件夹同步失败");if(Audit||(!ms&&!c.IsConnected)||db.Get("paused")=="1")break;}
                 }
-                if(!Audit&&folders.Count>0&&errors==0){
+                ct.ThrowIfCancellationRequested();
+                if(!Audit&&issue==null){
                     db.Set("ready:"+owner,"1");
                     var known=folders.Select(f=>(string)f["id"]).ToHashSet();
                     foreach(var old in db.Rows("SELECT DISTINCT box FROM mail WHERE owner=?",owner))
                         if(!known.Contains(old))db.Rows("DELETE FROM mail WHERE owner=? AND box=?",owner,old);
                 }
-            }catch(OperationCanceledException){break;}
-            catch(Exception e){Fail(e);errors++;Signal("同步失败 · "+e.GetType().Name);}
+                if(!Audit)RecordSync(owner,issue,failedFolder);
+            }catch(OperationCanceledException) when(ct.IsCancellationRequested){break;}
+            catch(Exception e){
+                Fail(e);errors++;
+                if(!Audit)RecordSync(owner,SyncProblem(e),null);
+                Signal(owner+" · 同步失败");
+            }finally{syncingOwner=null;HealthChanged();}
         }
-        due=DateTime.Now.AddMinutes(errors>0?1:5);
-        Signal(db.Get("paused")=="1"?"已暂停 · 请检查剩余空间":ct.IsCancellationRequested?"同步暂停":errors>0?"部分同步失败，1 分钟后重试":"同步完成 "+DateTime.Now.ToString("HH:mm"));
+        if(!Audit)errors=accounts.Count(a=>SyncEnabled(Key(a))&&(string)Health(Key(a))["problem"]!=null);
+        if(!ct.IsCancellationRequested&&(retry==null||errors>0&&due>DateTime.Now.AddMinutes(1)))
+            due=DateTime.Now.AddMinutes(errors>0?1:5);
+        Signal(db.Get("paused")=="1"?"已暂停同步":ct.IsCancellationRequested?"本轮同步已中止":errors>0?"账号同步异常，点击查看":"同步完成 "+DateTime.Now.ToString("HH:mm"));
     }
     static void UpdateFlag(string key,bool value){
         var raw=db.One("SELECT summary FROM mail WHERE k=?",key);
@@ -224,7 +238,7 @@ partial class MailWindow{
     }
     async Task<object> Library(string op,JObject p){
         if(op=="search")return await Task.Run(()=>FindMail(p));
-        if(op=="pause"){syncing?.Cancel();db.Set("paused","1");Signal("已暂停");}
+        if(op=="pause"){retries.Clear();syncing?.Cancel();db.Set("paused","1");Signal("已暂停");}
         if(op=="resume"){db.Set("paused",null);due=DateTime.MinValue;Schedule();}
         if(op=="purge")db.Rows("DELETE FROM kv WHERE k LIKE 'file:%'");
         if(op=="reindex")await Task.Run(()=>db.Rows("INSERT INTO search(search) VALUES('rebuild')"));
@@ -236,7 +250,7 @@ partial class MailWindow{
                 MoveLibrary(dest);
             }
         }
-        return new{stage,root,syncedCount,errors,paused=db.Get("paused")=="1",bytes=Directory.GetFiles(Path.Combine(root,"Database")).Sum(f=>new FileInfo(f).Length),
+        return new{health=HealthRows(),stage,root,syncedCount,errors,paused=db.Get("paused")=="1",bytes=Directory.GetFiles(Path.Combine(root,"Database")).Sum(f=>new FileInfo(f).Length),
             cached=db.One("SELECT count(*) FROM kv WHERE k LIKE 'file:%'"),stats=db.Rows("SELECT json_object('owner',owner,'count',count(*),'bytes',sum(length(CAST(body AS blob)))) FROM mail GROUP BY owner").Select(Obj).ToArray()};
     }
 }
