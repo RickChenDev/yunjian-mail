@@ -241,6 +241,7 @@ function customizeTools() {
 }
 function quickCommands() {
   const entries = [
+    ["今日工作", () => todayView()],
     ["日历", () => planner("month")],
     ["待办", () => planner("todo")],
     ["联系人画像 · 通讯录", () => contactsUI()],

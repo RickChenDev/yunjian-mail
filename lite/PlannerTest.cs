@@ -131,6 +131,23 @@ partial class MailWindow{
         if(db.One("SELECT count(*) FROM kv WHERE k GLOB 'plan:*'")!="2")throw new Exception("remove plan");
         db.Dispose();InitStore();
         if(db.One("SELECT count(*) FROM kv WHERE k GLOB 'plan:*'")!="2"||Obj(db.Get("person:team0@example.com"))?["company"]?.ToString()!="示例设计工作室")throw new Exception("profile/plan persistence");
+        long recent=Now-3600000;
+        void Sample(int id,string subject,bool sent,int minutes){
+            PutMail("desk@example.com",sent?"Sent":"INBOX",JObject.FromObject(new{id,subject,address=sent?"desk@example.com":"buyer@example.org",
+                recipients=new[]{sent?"buyer@example.org":"desk@example.com"},date=DateTimeOffset.FromUnixTimeMilliseconds(recent+minutes*60000).ToString("o")}),
+                JObject.FromObject(new{thread=subject}));
+        }
+        Sample(201,"合同签署时间确认",false,1);Sample(202,"订单交期",false,2);Sample(203,"订单交期",true,3);
+        await Check("($('#todayView').click(),true)");
+        await Check("!!$('#todayPane') && $('[data-work=reply] b').textContent==='1' && $('[data-work=waiting] b').textContent==='1'");
+        await Check("($('[data-work=waiting]').click(),$('.workLine').textContent.includes('订单交期'))");
+        await Picture("today");
+        await Check("($('.workLine button:last-child').click(),true)");
+        await Check("($('[data-work=done]').click(),$('.workLine').textContent.includes('恢复'))");
+        await Check("($('#workReload').click(),true)");
+        await Check("$('.workLine').textContent.includes('订单交期')");
+        await Check("($('.workLine button:last-child').click(),true)");
+        await Check("($('[data-work=waiting]').click(),$('.workLine button:nth-of-type(2)').click(),!!$('#panel form'))");
         File.AppendAllText(log,"PASS persistence, directory search, toolbar, calendar, todo, profile, alarm, command palette, group, dark theme");
     }
 }

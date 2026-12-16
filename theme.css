@@ -932,3 +932,24 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
 #dataSecret label {display:flex;align-items:center;gap:10px;padding:6px 0}
 #dataSecret input[type=password]{width:65%;margin-left:auto}
 #dataSecret .dialogFoot {display:flex;justify-content:flex-end;gap:6px}
+
+#panel:has(#todayPane){width:min(800px,94vw)}
+#todayPane {display:flex;flex-direction:column;gap:14px}
+.workActions,#workTabs,.workLine {display:flex;align-items:center;gap:8px}
+.workActions :is(select,input) {min-width:0;flex:1}
+.workActions button,.workLine>button:not(.workDetail){padding:5px 10px;flex:none}
+#workTabs {display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+#workTabs button {display:flex;flex-direction:column;gap:5px;align-items:start;border:1px solid var(--rule);padding:10px 12px;height:auto;color:var(--secondary)}
+#workTabs b{color:var(--emphasis);font-size:20px}
+#workTabs [aria-pressed=true]{background:var(--surface);border-color:var(--accent);color:var(--accent)}
+#workTabs [aria-pressed=true] b{color:var(--accent)}
+#workTabs [data-work=urgent]:not([data-count="0"],[aria-pressed=true]) b{color:var(--danger)}
+#workLines {overflow:auto;height:clamp(180px,42vh,430px);scrollbar-gutter:stable}
+.workLine {padding:10px 4px;border-bottom:1px solid var(--rule)}
+#todayPane .workDetail{height:auto;display:block;text-align:left;flex:1;min-width:0;border:0;padding:5px 6px}
+.workDetail strong,.workDetail small {display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.workDetail strong {color:var(--emphasis);font-weight:var(--medium-weight)}
+.workDetail small {margin-top:5px;color:var(--secondary)}
+.workLine time{font-size:12px;color:var(--secondary)}
+#todayPane .panelNote {margin:0}
+#deskTabs button {min-width:0}
