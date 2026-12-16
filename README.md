@@ -2,7 +2,7 @@
 
 轻量、开源的 Windows 桌面邮件客户端。把多个邮箱放进一个收件箱，读信时就能查阅过往沟通、安排下一步跟进。
 
-**[下载安装版 EXE](https://github.com/RickChenDev/yunjian-mail/releases/download/v2.0.1/Yunjian-Lite-2.0.1-Windows-x64-Setup.exe)** · **[下载免安装版 ZIP](https://github.com/RickChenDev/yunjian-mail/releases/download/v2.0.1/Yunjian-Lite-2.0.1-Windows-x64.zip)** · [使用手册](docs/guide.md) · [反馈问题](https://github.com/RickChenDev/yunjian-mail/issues)
+**[下载安装版 EXE](https://github.com/RickChenDev/yunjian-mail/releases/download/v2.0.2/Yunjian-Lite-2.0.2-Windows-x64-Setup.exe)** · **[下载免安装版 ZIP](https://github.com/RickChenDev/yunjian-mail/releases/download/v2.0.2/Yunjian-Lite-2.0.2-Windows-x64.zip)** · [使用手册](docs/guide.md) · [反馈问题](https://github.com/RickChenDev/yunjian-mail/issues)
 
 ![云笺邮箱的统一收件箱、邮件阅读区和联系人画像侧栏](docs/contact-sidebar.png)
 
