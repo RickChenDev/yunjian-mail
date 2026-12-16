@@ -26,6 +26,7 @@ partial class MailWindow{
         if(new[]{"draftSave","draftOpen","draftDelete","queueCancel","outbox","enqueue","writerRead","writerSave","contacts","addFiles"}.Contains(op))return Outbox(op,p);
         if(new[]{"search","library","pause","resume","purge","relocate","reindex"}.Contains(op))return await Library(op,p);
         switch(op){
+          case "judgeWork":return await JudgeWork(p);
           case "workInbox":return await Task.Run(WorkInbox);
           case "resolveWork":return ResolveWork(p);
           case "plans":return Planner(op,p);

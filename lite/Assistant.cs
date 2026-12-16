@@ -18,7 +18,7 @@ partial class MailWindow{
         using var h=SHA256.Create();return B64(h.ComputeHash(Encoding.UTF8.GetBytes(text)));
     }
     static readonly Dictionary<string,string> prompts=new Dictionary<string,string>{
-        {"test","只回答连接成功。"},{"summary","用简体中文概括要点、结论和风险。"},
+        {"work",workPrompt},{"test","只回答连接成功。"},{"summary","用简体中文概括要点、结论和风险。"},
         {"category","只输出一个简短中文分类，例如工作、订单、账单、验证码、订阅、其他。"},
         {"daily","生成简体中文邮件日报，列出重要事项、待跟进和时间。"},
         {"reply","根据邮件起草可编辑的中文回复，未知信息用括号注明。仅输出正文。"},
@@ -49,7 +49,7 @@ partial class MailWindow{
         if(text.Length>24000)throw new Exception("内容超过 24000 字，请缩短后重试");
         var cache="response:"+Hash(Pack(new{owner,uri,model=cfg["model"],kind,text}));
         var answer=db.Get(cache);
-        if(kind!="test"&&answer!=null)return answer;
+        if(kind!="test"&&kind!="work"&&answer!=null)return answer;
         if(cachedOnly)return "";
         var usageKey="usage:"+Day;
         var usage=Obj(db.Get(usageKey))??JObject.FromObject(new{calls=0,tokens=0});
@@ -74,13 +74,14 @@ partial class MailWindow{
                 if(!result.IsSuccessStatusCode)throw new Exception("AI 服务返回 "+(int)result.StatusCode);
                 response=JObject.Parse(await result.Content.ReadAsStringAsync());
             }
+            if(Test && kind=="work")response["choices"][0]["message"]["content"]=Pack(new[]{new{id=0,need=true,quote="订单交期",reason="询问订单交期"}});
             if(Test && kind=="profile")response["choices"][0]["message"]["content"]="[{\"类别\":\"项目进展\",\"内容\":\"测试进展\",\"来源\":1}]";
             if(version!=revision)throw new Exception("授权已变化，结果已丢弃");
             answer=(string)response["choices"]?[0]?["message"]?["content"];
             if(string.IsNullOrWhiteSpace(answer))throw new Exception("AI 接口未返回有效文字");
             charged=Math.Max(1,(int?)response["usage"]?["total_tokens"]??cost);
             status="成功";
-            if(kind!="test")db.Set(cache,answer);
+            if(kind!="test"&&kind!="work")db.Set(cache,answer);
             return answer;
         }finally{
             var current=Obj(db.Get(usageKey));
@@ -122,6 +123,7 @@ partial class MailWindow{
             if(!lookup&&(bool?)p["confirmed"]!=true)throw new Exception("请确认本次画像分析");
             return await Ask("profile",(string)p["input"],owner,false,lookup);
         }
+        if((string)p["kind"]=="work")throw new Exception("请从今日工作分析");
         return await Ask((string)p["kind"],(string)p["input"],(string)p["email"],false);
     }
     bool aiBusy;

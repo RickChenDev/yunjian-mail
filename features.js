@@ -1287,7 +1287,7 @@ function mailExtras(m, owner, box) {
   };
   el.children[1].onclick = () => remindRow(m, owner, box);
 }
-function remindRow(m, owner, box) {
+function remindRow(m, owner, box, back) {
   const d = panel(
     "稍后提醒",
     '<input id="rtime" type="datetime-local"><button id="saveR">保存</button>',
@@ -1302,6 +1302,7 @@ function remindRow(m, owner, box) {
     });
     d.close();
     updateMailAlarms(await call("reminders"));
+    if(back)back();
   };
 }
 function matchesRule(rule, m, body) {
@@ -1746,6 +1747,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
 const aiNames = {
   summary: "摘要",
+  work: "回复判断",
   category: "分类",
   daily: "日报",
   profile: "联系人画像",
@@ -1863,9 +1865,9 @@ async function loadAISettings(host,d) {
         </div>
         <small>今日已用 ${usage?.calls||0} 次 · ${usage?.tokens||0} Token，缺少用量时按估算计。</small>
         <h4>后台处理授权</h4>
-        <p>仅向上述接口发送勾选账号的新邮件主题和正文节选，不上传附件。取消勾选并保存后停止后续处理。</p>
-        ${accounts.length ? '<table><thead><tr><th>邮箱账号</th><th>摘要</th><th>分类</th><th>日报</th></tr></thead><tbody>'+
-          accounts.map((a,i)=>'<tr><td>'+providerIcon(a)+h(a.email)+'</td>'+["summary","category","daily"].map(k=>
+        <p>仅处理勾选的账号，不上传附件。打开「今日工作」时，回复判断会发送近 60 天会话最新邮件的收发方向、主题及最多 600 字正文，每轮最多 3 批，每批最多 8 封。取消勾选并保存后停止后续处理。</p>
+        ${accounts.length ? '<table><thead><tr><th>邮箱账号</th><th>摘要</th><th>分类</th><th>日报</th><th>回复判断</th></tr></thead><tbody>'+
+          accounts.map((a,i)=>'<tr><td>'+providerIcon(a)+h(a.email)+'</td>'+["summary","category","daily","work"].map(k=>
             '<td><input type="checkbox" aria-label="'+h(a.email+" "+aiNames[k])+'" name="'+k+i+'" '+(c.grants?.[a.email]?.[k]?"checked":"")+'></td>'
           ).join("")+'</tr>').join("")+'</tbody></table>' : '<p>添加邮箱后即可按账号授权。</p>'}
         <small>摘要和分类使用正文前 6000 字。日报在 18 点后汇总当天最近 40 封新信。</small>
@@ -1902,7 +1904,7 @@ async function loadAISettings(host,d) {
     let auto = false;
     accounts.forEach((a, i) => {
       const g = (config.grants[a.email] = {});
-      for (const k of ["summary", "category", "daily"]) {
+      for (const k of ["summary", "category", "daily", "work"]) {
         g[k] = v[k + i].checked;
         auto ||= g[k];
       }
@@ -1911,7 +1913,7 @@ async function loadAISettings(host,d) {
       auto &&
       config.enabled &&
       !await mailDialog("授权后台 AI 处理",
-        "确认允许所选账号的新邮件主题、正文节选自动发送至 " +
+        "确认允许所选账号按勾选项自动发送邮件主题和正文节选（回复判断含近 60 天历史邮件及收发方向）至 " +
           config.endpoint +
           "？取消勾选并保存可停止后续任务。", "允许并保存",
       )

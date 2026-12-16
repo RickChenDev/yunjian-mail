@@ -659,7 +659,7 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
   #aiForm table {border-collapse:collapse;width:100%;margin:9px 0;table-layout:fixed}
   #aiForm :is(th,td) {text-align:center;border-bottom:1px solid var(--rule);padding:8px 4px}
   #aiForm th {background:var(--surface);color:var(--secondary);font-weight:var(--medium-weight)}
-  #aiForm :is(th,td):first-child {text-align:left;width:60%;overflow-wrap:anywhere}
+  #aiForm :is(th,td):first-child {text-align:left;width:47%;overflow-wrap:anywhere}
   #aiForm td img {width:16px;height:16px;vertical-align:middle;margin-right:6px}
   #aiForm #testAI {margin-right:auto}
   @media(max-width:640px){.aiGrid {grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -948,12 +948,12 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
 #dataSecret input[type=password]{width:65%;margin-left:auto}
 #dataSecret .dialogFoot {margin:10px 0 0;display:flex;justify-content:flex-end;gap:6px}
 
-#panel:has(#todayPane){width:min(800px,94vw)}
+#panel:has(#todayPane){width:min(960px,94vw)}
 #todayPane {display:flex;flex-direction:column;gap:14px}
 .workActions,#workTabs,.workLine {display:flex;align-items:center;gap:8px}
 .workActions :is(select,input) {min-width:0;flex:1}
 .workActions button,.workLine>button:not(.workDetail){padding:5px 10px;flex:none}
-#workTabs {display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+#workTabs {display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 #workTabs button {display:flex;flex-direction:column;gap:5px;align-items:start;border:1px solid var(--rule);padding:10px 12px;height:auto;color:var(--secondary)}
 #workTabs b{color:var(--emphasis);font-size:20px}
 #workTabs [aria-pressed=true]{background:var(--surface);border-color:var(--accent);color:var(--accent)}
@@ -965,6 +965,11 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
 .workDetail strong,.workDetail small {display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .workDetail strong {color:var(--emphasis);font-weight:var(--medium-weight)}
 .workDetail small {margin-top:5px;color:var(--secondary)}
+.workMode {display:flex;align-items:center;gap:10px;color:var(--secondary);font-size:12px}
+#todayPane .workAdjust {width:72px;flex:none}
+#todayPane .workWhy {display:block;margin-top:6px;white-space:normal;overflow-wrap:anywhere;font-size:13px;line-height:1.6;color:var(--ink);font-weight:400}
+.workWhy b {display:inline-block;background:var(--pane);color:var(--accent);font-size:12px;border-radius:4px;padding:0 5px;margin-right:6px;font-weight:500}
+@media(max-width:820px){#workTabs{gap:3px}#todayPane #workTabs button{padding:6px;font-size:12px}.workLine{flex-wrap:wrap}#todayPane .workLine .workDetail{flex-basis:75%}}
 .workLine time{font-size:12px;color:var(--secondary)}
 #todayPane .panelNote {margin:0}
 #deskTabs button {min-width:0}

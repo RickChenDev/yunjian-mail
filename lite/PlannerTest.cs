@@ -133,16 +133,36 @@ partial class MailWindow{
         db.Dispose();InitStore();
         if(db.One("SELECT count(*) FROM kv WHERE k GLOB 'plan:*'")!="2"||Obj(db.Get("person:team0@example.com"))?["company"]?.ToString()!="示例设计工作室")throw new Exception("profile/plan persistence");
         long recent=Now-3600000;
-        void Sample(int id,string subject,bool sent,int minutes){
+        void Sample(int id,string subject,bool sent,int minutes,string text){
             PutMail("desk@example.com",sent?"Sent":"INBOX",JObject.FromObject(new{id,subject,address=sent?"desk@example.com":"buyer@example.org",
                 recipients=new[]{sent?"buyer@example.org":"desk@example.com"},date=DateTimeOffset.FromUnixTimeMilliseconds(recent+minutes*60000).ToString("o")}),
-                JObject.FromObject(new{thread=subject}));
+                JObject.FromObject(new{thread=subject,text}));
         }
-        Sample(201,"合同签署时间确认",false,1);Sample(202,"订单交期",false,2);Sample(203,"订单交期",true,3);
+        Sample(201,"合同签署时间确认",false,1,"请问何时可以签署？");Sample(202,"订单交期",false,2,"请提供交期");Sample(203,"订单交期",true,5,"请确认订单交期，谢谢。");
+        Sample(204,"测试邮件",true,3,"你好，这是一封测试邮件");Sample(205,"报价",true,4,"收到，谢谢。\n-----原始邮件-----\n请提供报价。");
         await Check("($('#todayView').click(),true)");
         await Check("!!$('#todayPane') && $('[data-work=reply] b').textContent==='1' && $('[data-work=waiting] b').textContent==='1'");
         await Check("($('[data-work=waiting]').click(),$('.workLine').textContent.includes('订单交期'))");
         await Picture("today");
+        await Check("$('.workWhy').textContent.includes('本地') && $('.workWhy').textContent.includes('请确认订单交期')");
+        await Check("($('[data-work=skip]').click(),$('#workLines').textContent.includes('测试邮件') && $('#workLines').textContent.includes('致谢'))");
+        await Check("($('.workAdjust').value='follow',$('.workAdjust').dispatchEvent(new Event('change')),true)");
+        await Check("($('[data-work=waiting]').click(),$('#workLines').textContent.includes('手动'))");
+        await Check("($('.workAdjust').value='auto',$('.workAdjust').dispatchEvent(new Event('change')),true)");
+        await Check("$('[data-work=waiting] b').textContent==='1'");
+        var desk=JObject.Parse("{'email':'desk@example.com'}");
+        accounts.Add(desk);
+        var cfg=AIConfig();
+        cfg["grants"]["desk@example.com"]=new JObject{{"work",true}};
+        db.Set("assistant",Pack(cfg));
+        if(WorkVerdict(new JObject{{"excerpt","谢谢"}},JObject.Parse("{'need':true,'reason':'不存在','quote':'假引用'}"))!=null)throw new Exception("bad quote");
+        await Check("($('#workReload').click(),true)");
+        await Check("$('.workWhy b').textContent==='AI' && $('.workWhy').textContent.includes('询问订单交期')");
+        await Picture("today-ai");
+        accounts.Remove(desk);
+        await Check("($('#workReload').click(),true)");
+        await Check("$('.workWhy b').textContent==='本地'");
+
         await Check("($('.workLine button:last-child').click(),true)");
         await Check("($('[data-work=done]').click(),$('.workLine').textContent.includes('恢复'))");
         await Check("($('#workReload').click(),true)");
