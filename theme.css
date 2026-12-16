@@ -914,3 +914,12 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
 #syncPane [data-health] small {display:block;margin-top:4px;color:var(--secondary);font-size:12px}
 #syncPane .syncIssue {color:var(--danger);font-size:12px;white-space:normal;overflow-wrap:anywhere}
 #syncPane [data-health] button {color:var(--accent);padding:0 10px;margin-top:4px;height:26px;min-height:26px;font-size:12px}
+
+#undoStack {position:fixed;bottom:38px;left:50%;transform:translateX(-50%);display:grid;gap:6px;z-index:1000;max-height:32vh;overflow:auto}
+.undoLine {background:#203a5c;color:white;padding:7px 12px;display:flex;align-items:center;gap:12px;border-radius:8px}
+.undoLine span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.undoLine time {color:#d2e3fa;font-variant-numeric:tabular-nums;white-space:nowrap}
+.undoLine button {padding:4px 8px;color:white;border:1px solid #b4d8ff;border-radius:6px}
+.undoLine button:hover {color:#173056;background:#ecf4ff}
+#sortbar #mailBack {font-size:17px;color:var(--accent);padding:2px 4px}
+.mailDialog .dialogContent p {white-space:pre-line}

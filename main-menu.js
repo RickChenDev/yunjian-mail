@@ -475,7 +475,7 @@ function menuItems() {
       action("快捷键", () =>
         tools(
           "快捷键",
-          '<div class="preview">Ctrl + K　快速命令<br>Ctrl + Alt + M　唤出云笺<br>Ctrl + R　回复 · Ctrl + Shift + F　转发<br>Ctrl + N　写邮件<br>Ctrl + F　搜索邮件<br>F5　收取邮件<br>Alt + M　主菜单<br>Esc　关闭菜单或弹窗</div>',
+          '<div class="preview">Alt + ←　返回上一列表<br>↑ / ↓　阅读上一封、下一封<br>Ctrl + Z　撤销倒计时中的操作<br>Ctrl + K　快速命令<br>Ctrl + Alt + M　唤出云笺<br>Ctrl + R　回复 · Ctrl + Shift + F　转发<br>Ctrl + N　写邮件<br>Ctrl + F　搜索邮件<br>F5　收取邮件<br>Alt + M　主菜单<br>Esc　关闭菜单或弹窗</div>',
         ),
       ),
       action("体验示例邮箱", () => openBox(demo)),

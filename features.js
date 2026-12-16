@@ -495,11 +495,12 @@ async function submitLetter(e) {
     when = $("#when").value;
   p.time = when ? +new Date(when) : Date.now() + delay * 1000;
   if (when && p.time <= Date.now()) return mailNotice("请选择未来时间");
+  if (!p.to.length) return mailNotice("请填写收件人");
   const details = [["发件人", p.email], ["收件人", p.to.join(", ")]];
   if (p.cc.length) details.push(["抄送", p.cc.join(", ")]);
   if (p.bcc.length) details.push(["密送", p.bcc.join(", ")]);
   details.push(["主题", p.subject || "无主题"], ["发送时间", when ? when.replace("T"," ") : delay ? delay + " 秒后发送" : "立即发送"]);
-  if (!await mailDialog("确认发送邮件", "", when ? "定时发送" : "发送", {details})) return;
+  if (!await mailDialog("确认发送邮件", sendingWarnings(p), when ? "定时发送" : "发送", {details})) return;
   if (when && p.time <= Date.now()) return mailNotice("定时时间已过，请重新选择时间");
   if (!when) p.time = Date.now() + delay * 1000;
   p.originalHtml = p.html;
@@ -511,7 +512,7 @@ async function submitLetter(e) {
   try {
     await call("enqueue", p);
     $("#compose").close();
-    toastUndo(p.draft, when ? "已加入定时发件箱" : "已加入发件箱", delay);
+    toastUndo(p.draft, when ? "已加入定时发件箱" : "已加入发件箱", when ? Math.min(8, Math.ceil((p.time-Date.now())/1000)) : delay);
   } catch (ex) {
     closing = false;
     mailNotice(ex.message);
@@ -521,17 +522,10 @@ async function submitLetter(e) {
   }
 }
 function toastUndo(id, msg, seconds) {
-  $("#undo")?.remove();
-  const el = document.createElement("div");
-  el.id = "undo";
-  el.innerHTML = h(msg) + " <button>撤销</button>";
-  document.body.append(el);
-  el.querySelector("button").onclick = async () => {
-    await call("queueCancel", { draft: id });
-    el.remove();
-    showOutbox();
-  };
-  setTimeout(() => el.remove(), (seconds || 6) * 1000);
+  undoWindow(msg, seconds, async () => {
+    await call("queueCancel", { draft:id });
+    await showOutbox();
+  });
 }
 async function showOutbox() {
   const items = await call("outbox"),
@@ -782,6 +776,10 @@ function inlineReply(m, c, owner) {
     if (!el.isConnected || selected !== m) return mailNotice("当前邮件已变化，请重新确认回复。");
     const draft = crypto.randomUUID(),
       sig = cleanRich(writer.signatures[owner] || "");
+    const send = el.querySelector("button");
+    if (send.disabled) return;
+    send.disabled = true;
+    try {
     await call("enqueue", {
       email: owner,
       draft,
@@ -796,6 +794,7 @@ function inlineReply(m, c, owner) {
     });
     el.querySelector("input").value = "";
     toastUndo(draft, "回复已排队", writer.delay);
+    } catch (err) { notice(err.message); } finally { send.disabled=false; }
   };
 }
 async function addDropped(list, paste) {
@@ -1114,6 +1113,16 @@ async function bulk(
     return;
   const revision = epoch;
   const ops = items.map((m) => ({ m, p: routeOf(m) }));
+  if (action >= 4) {
+    for (const op of ops) {
+      const target = dest || stores.get(op.p.email)?.folders.find(f =>
+        f.role === "\\Trash" || /^(trash|deleted items|已删除邮件|已删除|回收站)$/i.test(f.name));
+      if (!target || target.id === op.p.folder || (dest && owner !== op.p.email))
+        return notice("请先选择有效的目标文件夹");
+      op.target = target.id;
+    }
+    return waitForMove(ops, dest?.name || "已删除文件夹");
+  }
   let failed = 0;
   for (const { m, p } of ops)
     try {
@@ -1121,24 +1130,6 @@ async function bulk(
       if (action < 2) await flag(m, action === 0);
       if (action === 2 || action === 3)
         await annotate(m, action === 2 ? { star: true } : { tag });
-      if (action >= 4) {
-        const target =
-          dest ||
-          (stores.get(p.email)?.folders || []).find(
-            (f) =>
-              f.role === "\\Trash" ||
-              /^(trash|deleted items|已删除邮件|已删除|回收站)$/i.test(f.name),
-          );
-        if (!target || target.id === p.folder || (dest && owner !== p.email))
-          throw Error("目标不可用");
-        await call("move", { ...p, target: target.id });
-        stores.get(p.email)?.pages.clear();
-        if (epoch !== revision) continue;
-        if (selected && uid(selected) === uid(m)) {
-          clearReader();
-        }
-        rows = rows.filter((r) => uid(r) !== uid(m));
-      }
       if (revision === epoch) selectedSet.delete(uid(m));
     } catch {
       failed++;

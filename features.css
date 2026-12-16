@@ -136,21 +136,6 @@ body:not(.separate) {
 .inlineReply input {
   flex: 1;
 }
-#undo {
-  position: fixed;
-  bottom: 32px;
-  left: 45%;
-  background: #244666;
-  color: white;
-  padding: 9px 14px;
-  z-index: 1000;
-}
-#undo button {
-  display: inline;
-  color: #fff;
-  text-decoration: underline;
-}
-
 #batch:not([hidden]) {
   display: flex;
   align-items: center;

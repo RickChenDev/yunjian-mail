@@ -593,6 +593,7 @@ function bounded(map, key, value, limit) {
   if (map.size > limit) map.delete(map.keys().next().value);
 }
 function resetCache() {
+  navigationTrail.length = 0;
   for (const owner of inboxHistory.keys())
     if (!synced().some((a) => a.email === owner)) inboxHistory.delete(owner);
   if (synced().length === 1) expanded.add(synced()[0].email);
@@ -708,6 +709,7 @@ async function openBox(id, keep, force = false) {
     )
       return;
   }
+  if (!force) recordMailbox(id,keep);
   const n = ++epoch;
   $("#folders").hidden = false;
   if (stores.has(id)) expanded.add(id);
@@ -880,6 +882,7 @@ function toggleTools() {
     b.disabled = selectedSet.size ? b.dataset.do !== "trash" : !enabled;
     if (b.dataset.do === "trash") b.title = selectedSet.size ? "删除选中的 " + selectedSet.size + " 封邮件" : "删除当前邮件";
   });
+  backState();
   $("#clearView").textContent = criteria.located ? "返回列表" : "清空筛选";
   $("#clearView").hidden = !(archiveOpen || filter || $("#search").value);
   $("#refresh").disabled = !email || refreshing;
@@ -1002,21 +1005,7 @@ async function moveMail(ctx, mode) {
   async function commit(f) {
     if (!await mailDialog("移动邮件", "将“" + (m.subject || "无主题") + "”移到「" + f.name + "」？", "移动"))
       return;
-    await call("move", {
-      email: owner,
-      folder: box,
-      id: m.id,
-      valid: m.valid,
-      target: f.id,
-    });
-    state.pages.clear();
-    state.bodies.clear();
-    state.time = 0;
-    if (m === selected) {
-      active = null;
-      await openBox(email, folder, true);
-    }
-    notice("已移到 " + f.name);
+    waitForMove([{m,p:routeOf(m),target:f.id}], f.name);
   }
 }
 function quotedText(content) {
@@ -1229,7 +1218,7 @@ function mailGroup(m) {
 function render(keepPosition = false) {
   const visible = rows.filter(
     (m) =>
-      (m === selected || !filter || (filter === "unread" ? !m.read : metadata(m)[filter])) && (archiveOpen ||
+      !waitingMoves.has(uid(m)) && (m === selected || !filter || (filter === "unread" ? !m.read : metadata(m)[filter])) && (archiveOpen ||
       [
         m.name,
         m.subject,

@@ -12,6 +12,7 @@
     <script defer src="attachments.js"></script>
     <script defer src="body.js"></script>
     <script defer src="features.js"></script><script defer src="ui.js"></script>
+    <script defer src="actions.js"></script>
     <script defer src="main-menu.js"></script>
     <script defer src="inbox-alerts.js"></script>
     <script defer src="tree-menu.js"></script>
@@ -94,7 +95,7 @@
       <section id="desk" hidden>
         <div id="column">
           <div id="sortbar">
-            <b id="title">邮件</b>
+            <button id="mailBack" aria-label="返回上一列表" title="返回上一列表 (Alt + ←)" hidden>←</button><b id="title">邮件</b>
             <button id="advanced" aria-haspopup="dialog" title="筛选全部已同步邮件"><i data-i="list-filter"></i>筛选</button>
             <button id="clearView" hidden>清空筛选</button>
             <button id="sort" title="按日期排列本页邮件">日期 ↓</button>
@@ -138,6 +139,7 @@
         ></textarea>
       </form>
     </dialog>
+    <div id="undoStack" aria-live="polite"></div>
     <div id="notice" role="status" hidden></div>
   </body>
 </html>

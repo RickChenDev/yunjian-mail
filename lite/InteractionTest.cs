@@ -143,6 +143,9 @@ partial class MailWindow {
         await Check("row move","$('#panel').close();stores.get(targetRow.source).folders.push({id:2,name:'归档'});menuRow();all('#treeMenu button')[2].click()","$('[data-box]').textContent==='归档'");
         await Check("row trash","$('#panel').close();menuRow();all('#treeMenu button')[3].click()","$('.mailDialog').textContent.includes('1 封') && !!$('.mailDialog .destructive')");
         await Check("row trash cancel","tap('.mailDialog .cancel')","!$('.mailDialog') && rows.includes(targetRow)");
+        await Check("attachment guard","window.guard={to:['a@x'],cc:['A@x'],bcc:[],files:[],subject:'合同',text:'请见附件'}","sendingWarnings(guard).includes('附件') && sendingWarnings(guard).includes('重复')");
+        await Check("pending move","bulk(4,[targetRow],{id:2,name:'归档'});tap('.mailDialog .primary')","waitingMoves.size===1 && !orderedRows.includes(targetRow)");
+        await Check("undo before move","tap('#undoStack .undoLine:last-child button')","!waitingMoves.size && orderedRows.includes(targetRow)");
         await Check("matching copy","openLinked({...rows[1]})","!archiveOpen && all('.row.active').length===1 && selected===rows[1]");
         await Check("older page","openLinked(oldMail)","page===1 && $('.row.active').textContent.includes('历史邮件') && $('#clearView').textContent==='返回列表'");
         await Check("return selection","tap('#clearView')","!archiveOpen && page===0 && selected===rows[1] && !!$('.row.active')");
@@ -159,6 +162,9 @@ partial class MailWindow {
         await Check("locate folded","openLinked({...rows[1]})","selected===rows[1] && !!$('.row.active') && all('.row').length===6");
         await Check("fold pinned","annotate(rows[0],{star:true})","$('.groupday').textContent.includes('置顶')");
         await Check("pinned count","$('.groupday').click()","$('.groupday').getAttribute('aria-expanded')==='false' && orderedRows.length===5");
+        await Check("keyboard next","window.keyMail=(key,altKey=false)=>document.body.dispatchEvent(new KeyboardEvent('keydown',{key,altKey,bubbles:true}));window.iMail=orderedRows.indexOf(selected);keyMail('ArrowDown')","selected===orderedRows[iMail+1]");
+        await Check("back trail","window.historyRows=rows;openBox(demo,1)","email===demo && !$('#mailBack').hidden");
+        await Check("keyboard back","keyMail('ArrowLeft',true)","rows===historyRows");
         File.AppendAllText(log,"PASS\n");
     }
 }
