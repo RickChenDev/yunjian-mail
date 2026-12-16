@@ -49,8 +49,11 @@ partial class MailWindow{
           case "testNotification":case "notifyMail":
             var items=p["items"] as JArray;
             tray.ShowBalloonTip(6000,(bool?)p["vip"]==true?"云笺 · 重要联系人":"云笺邮箱",items==null?"这是一条测试通知":items.Count==1&&items[0]["sender"]!=null?items[0]["sender"]+" · "+items[0]["subject"]:"收到 "+items.Count+" 封邮件",ToolTipIcon.Info);return null;
-          case "version":return new{current="1.6.1 Lite",online=false};
-          case "checkVersion":return await CheckUpdate((bool?)p["download"]==true);
+          case "version":return new{current=CurrentVersion+" Lite",online=false};
+          case "checkVersion":return await CheckUpdate((bool?)p["download"]==true,(string)p["version"]);
+          case "discardUpdate":DiscardUpdate();return null;
+          case "installUpdate":return InstallUpdate((string)p["version"]);
+          case "updateReady":UpdateReady();return null;
           case "badge":Badge((int)p["count"]);return null;
           case "external":if(MessageBox.Show(this,(string)p["url"],"确认在浏览器打开链接？",MessageBoxButtons.YesNo)==DialogResult.Yes)Open((string)p["url"]);return null;
           case "exmailSite":Open("https://exmail.qq.com/");return null;

@@ -31,6 +31,8 @@ Get-Package SQLitePCLRaw.lib.e_sqlcipher 2.1.11 dist/crypto
 Copy-Item dist/crypto/SQLitePCLRaw.lib.e_sqlcipher.2.1.11/runtimes/win-x64/native/e_sqlcipher.dll $root
 $refs=Get-ChildItem $root/*.dll|Where-Object Name -notin 'WebView2Loader.dll','e_sqlcipher.dll'|ForEach-Object {"/r:$($_.FullName)"}
 $csc="dist/tools/Microsoft.Net.Compilers.Toolset.4.8.0/tasks/net472/csc.exe"
+& $csc /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/out:$root/YunjianUpdate.exe" /r:System.Windows.Forms.dll /r:System.IO.Compression.dll lite/updater/Updater.cs
+if($LASTEXITCODE){throw "Updater compile failed"}
 & $csc /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 "/out:$root/YunjianLite.exe" /r:System.Net.Http.dll /r:System.Security.dll /r:System.Web.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.Linq.dll $refs lite/*.cs
 if($LASTEXITCODE){throw 'Compile failed'}
 Copy-Item lite/*.LICENSE "$root/licenses"
@@ -39,6 +41,9 @@ Copy-Item index.html,dialogs.js,separate.html,separate.js,ui.js,body.js,tree-men
 $env:LITE_ROOT=$web
 node lite/assets.cjs
 if($LASTEXITCODE){throw 'Asset build failed'}
+$basePath=(Resolve-Path $root).Path
+Set-Content "$root/program-files.txt" "program-files.txt" -Encoding UTF8
+Get-ChildItem $root -Recurse -File | ForEach-Object { $_.FullName.Substring($basePath.Length+1) } | Sort-Object | Set-Content "$root/program-files.txt" -Encoding UTF8
 $size=(Get-ChildItem $root -Recurse -File|Measure-Object Length -Sum).Sum
 if($size -ge 50000000){throw "Too large ($size bytes)"}
 Write-Output "$size bytes"

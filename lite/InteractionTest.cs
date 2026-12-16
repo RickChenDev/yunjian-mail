@@ -29,6 +29,12 @@ partial class MailWindow {
           addEventListener('unhandledrejection',e=>faults.push(String(e.reason)));
           window.tap=q=>{const el=$(q); if(!el || el.disabled || !el.offsetWidth) throw Error(q+' unavailable'); el.click()};
           filters();tap('#resetSearch')","!email && !$('#home').hidden");
+        await Check("release badge","prefs.updates=true;checkUpdates(true)","availableUpdate==='9.0.0' && !$('#panel').open");
+        await Check("manual update","versions()","$('#downloadUpdate').textContent==='立即更新'");
+        await Check("skip release","tap('#skipRelease');checkUpdates(true)","!availableUpdate && !$('#panel').open");
+        await Check("manual after skip","versions()","!!$('#downloadUpdate')");
+        await Check("blocked test download","tap('#downloadUpdate')","!$('#downloadUpdate').disabled && $('#releaseStatus').textContent.includes('未完成')");
+        await Check("later","tap('#panel .dialogFoot .close')","!$('#panel').open");
         await Check("demo","tap('#demo')","$('.row') && !$('#moreTools').hidden");
         await Check("overflow","tap('#moreTools')","$('#extraTools button') && $('#toolbar').scrollWidth<=$('#toolbar').clientWidth");
         await Check("overflow link","all('#extraTools button').find(b=>b.textContent==='添加邮箱').click()","!$('#home').hidden && !orderedRows.length");

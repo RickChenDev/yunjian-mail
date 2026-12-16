@@ -1544,40 +1544,77 @@ document.addEventListener(
   },
   true,
 );
+let availableUpdate = "", checkingRelease, updatingNow = false;
+function updateBadge(version) {
+  availableUpdate = version;
+  const menu = $("#appMenuButton");
+  menu.classList.toggle("hasUpdate", !!version);
+  menu.title = version ? "发现新版 " + version + "，打开菜单查看" : "主菜单";
+}
 async function checkUpdates(silent) {
+  if (updatingNow) return;
+  const dialog = silent ? null : panel("版本更新", '<p id="checkingRelease">正在检查新版本…</p>');
+  const loading = dialog?.querySelector("#checkingRelease");
   try {
-    const r = await call("checkVersion");
-    if (silent && !r.newer) return;
-    const d = panel(
-      "版本更新",
-      "<h4>" +
-        (r.newer ? "新版本 " + h(r.version) : "当前已经是最新版本") +
-        "</h4><pre>" +
-        h(r.notes || "") +
-        "</pre>" +
-        (r.newer
-          ? '<button id="downloadUpdate" class="primary">下载并校验</button>'
-          : ""),
-    );
-    if (r.newer)
-      $("#downloadUpdate").onclick = async (e) => {
-        e.target.disabled = true;
-        try {
-          if (await call("checkVersion", { download: true })) {
-            d.close();
-            notice("校验通过，请退出后解压到新目录。");
-          }
-        } finally {
-          e.target.disabled = false;
+    checkingRelease ??= call("checkVersion").finally(() => checkingRelease = null);
+    const r = await checkingRelease;
+    const skipped = localStorage.getItem("skip-release") === r.version;
+    if (silent && !prefs.updates) return;
+    updateBadge(r.newer && !skipped ? r.version : "");
+    if (silent || !dialog.open || !loading.isConnected) return;
+    const type = r.installed ? "安装版" : "免安装版";
+    panel("版本更新",
+      '<div class="releaseInfo"><h4>' + (r.newer ? "发现新版本 " + h(r.version) : "当前已是最新版本") +
+      '</h4><p>当前版本 ' + h(r.current) + ' · ' + type + '</p>' +
+      (r.notes ? '<pre>' + h(r.notes) + '</pre>' : "") +
+      '<p role="status" id="releaseStatus">' + (r.newer ? "更新会自动关闭并重启云笺，保留邮件和设置。请先保存正在编辑的内容。" : "") +
+      '</p></div><div class="dialogFoot">' +
+      (r.newer ? '<button id="skipRelease">跳过此版本</button><button class="close">稍后提醒</button><button id="downloadUpdate" class="primary">立即更新</button>' :
+       '<button class="primary close">完成</button>') + '</div>');
+    if (!r.newer) return;
+    $("#skipRelease").onclick = () => {
+      localStorage.setItem("skip-release", r.version);
+      updateBadge("");
+      dialog.close();
+    };
+    const button = $("#downloadUpdate"), status = $("#releaseStatus");
+    button.onclick = async () => {
+      if (updatingNow) return;
+      if ($(".inlineReply input")?.value.trim() || $("#compose").open) {
+        status.textContent = "还有未完成的回复或草稿，请先处理后再更新。";
+        return;
+      }
+      updatingNow = true;
+      button.disabled = $("#skipRelease").disabled = true;
+      button.textContent = "下载中…";
+      status.textContent = "正在下载并校验" + type + "，关闭窗口可取消本次安装。";
+      try {
+        await call("checkVersion", { download: true, version: r.version });
+        if (!dialog.open || !button.isConnected) { await call("discardUpdate"); return; }
+        status.textContent = "校验通过，正在重启云笺…";
+        await call("installUpdate", { version: r.version });
+      } catch (err) {
+        await call("discardUpdate").catch(() => {});
+        status.textContent = "更新未完成。" + err.message;
+      } finally {
+        updatingNow = false;
+        if (button.isConnected) {
+          button.disabled = $("#skipRelease").disabled = false;
+          button.textContent = "立即更新";
         }
-      };
-  } catch (e) {
-    if (!silent) notice("检查失败 " + e.message);
+      }
+    };
+  } catch (err) {
+    if (loading?.isConnected) loading.textContent = "检查失败，请稍后重试。" + err.message;
   }
 }
 window.addEventListener("DOMContentLoaded", () => {
   $("article").addEventListener("wheel", zoomMail, { passive: false });
-  if (prefs.updates) setTimeout(() => checkUpdates(true), 3000);
+  if (typeof menuItems === "function" && typeof openBox === "function")
+    call("updateReady").catch(() => {});
+  const poll = () => { if (prefs.updates) checkUpdates(true); };
+  setTimeout(poll, 3000);
+  setInterval(poll, 6 * 60 * 60 * 1000);
 });
 
 const aiNames = {

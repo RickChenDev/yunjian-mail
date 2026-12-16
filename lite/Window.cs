@@ -47,12 +47,14 @@ partial class MailWindow : Form {
     [STAThread] static void Main(){
         Application.EnableVisualStyles();
         ServicePointManager.SecurityProtocol=SecurityProtocolType.Tls12;
+        if(!Test && !Environment.GetCommandLineArgs().Contains("--updated") && System.Threading.Mutex.TryOpenExisting(@"Local\YunjianLiteUpdate",out var updating)){updating.Dispose();return;}
         Directory.CreateDirectory(Data);
         if(Audit||Bench){Probe();return;}
         using var mutex=new System.Threading.Mutex(true,Test?Guid.NewGuid().ToString():"Local\\YunjianLiteMail",out var first);
         if(!first){System.Threading.EventWaitHandle.TryOpenExisting("Local\\YunjianLiteOpen",out var handle);handle?.Set();return;}
         try{
             if(File.Exists(Vault))accounts=JsonConvert.DeserializeObject<List<JObject>>(Encoding.UTF8.GetString(LoadFile(Vault)),new JsonSerializerSettings{DateParseHandling=DateParseHandling.None});
+            CleanOldPackages();
             InitStore();
             main=new MailWindow(null);
             using var wake=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset,Test?null:"Local\\YunjianLiteOpen");

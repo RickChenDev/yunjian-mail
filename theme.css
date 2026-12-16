@@ -896,3 +896,11 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
   .mailDialog .dialogFoot button.primary.destructive {background:#b91c1c;color:white}
   .mailDialog .dialogFoot button.primary.destructive:hover {background:#991b1b}
 }
+
+#appMenuButton.hasUpdate {position:relative}
+#appMenuButton.hasUpdate::after {content:"";position:absolute;right:2px;top:3px;width:8px;height:8px;border-radius:50%;background:#df3443}
+.releaseInfo pre {white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.7;max-height:32vh;overflow:auto;padding:12px;border:1px solid var(--rule);border-radius:8px}
+.releaseInfo h4 {font-size:16px;margin:0;color:var(--emphasis)}
+.releaseInfo p {color:var(--secondary);line-height:1.65}
+.releaseInfo + .dialogFoot {display:flex;gap:8px;justify-content:flex-end}
+#skipRelease {margin-right:auto}

@@ -1,5 +1,5 @@
 const defaults = {
-  theme:'system',density:'normal',updates:false,
+  theme:'system',density:'normal',updates:true,
   common: true,
   history: false,
   layout: "right",
@@ -223,7 +223,7 @@ function preferences(section) {
       dialogOptions(sizes, prefs.font) +
       "</select></label><h4>常规</h4>" +
       [
-        ["updates","启动时检查 GitHub 更新"],["common", "显示常用文件夹"],
+        ["updates","自动检查 GitHub 更新（启动时和每 6 小时）"],["common", "显示常用文件夹"],
         ["history", "显示阅读区右侧边栏"],
         ["autoRead", "打开邮件后自动标为已读"],
       ]
@@ -313,6 +313,7 @@ function preferences(section) {
             : el.value;
     }
     applyPrefs();
+    if (prefs.updates) checkUpdates(true); else updateBadge("");
     configureAlerts();
     if (!startup.disabled && startup.checked !== original) {
       const saveButton = $("#savePrefs");
@@ -480,7 +481,7 @@ function menuItems() {
       action("体验示例邮箱", () => openBox(demo)),
     ]),
     action("AI 助手…", aiHome),
-    action("检查新版本…", versions),
+    action(availableUpdate ? "更新到 " + availableUpdate + "…" : "检查新版本…", versions),
     action("关于云笺邮箱…", async () => {
       const r = await call("version");
       tools(

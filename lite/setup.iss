@@ -29,6 +29,12 @@ Name: desktopicon; Description: "创建桌面快捷方式"; Flags: unchecked
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs
 Source: "{#Output}\yunjian.ico"; DestDir: "{app}"; Flags: ignoreversion
 
+[INI]
+Filename: "{app}\installed.flag"; Section: "Setup"; Key: "Name"; String: "YunjianLite"; Flags: uninsdeleteentry uninsdeletesectionifempty
+
+[UninstallDelete]
+Type: files; Name: "{app}\installed.flag"
+
 [Icons]
 Name: "{userprograms}\云笺邮箱"; Filename: "{app}\YunjianLite.exe"; IconFilename: "{app}\yunjian.ico"
 Name: "{userdesktop}\云笺邮箱"; Filename: "{app}\YunjianLite.exe"; IconFilename: "{app}\yunjian.ico"; Tasks: desktopicon

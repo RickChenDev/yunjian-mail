@@ -53,26 +53,4 @@ partial class MailWindow{
             if(quit)UnregisterHotKey(Handle,901);
         };
     }
-    const string project="RickChenDev/yunjian-mail";
-    static readonly HttpClient releases=new HttpClient{Timeout=TimeSpan.FromSeconds(90)};
-    static bool VerifyZip(byte[] data,string hash){
-        using var sha=SHA256.Create();
-        return string.Equals(BitConverter.ToString(sha.ComputeHash(data)).Replace("-",""),hash,StringComparison.OrdinalIgnoreCase);
-    }
-    static async Task<object> CheckUpdate(bool download){
-        if(!releases.DefaultRequestHeaders.UserAgent.Any())releases.DefaultRequestHeaders.UserAgent.ParseAdd("YunjianMail/1");
-        var release=Test?JObject.Parse("{'tag_name':'v9.0.0','body':'模拟版本'}"):JObject.Parse(await releases.GetStringAsync("https://api.github.com/repos/"+project+"/releases/latest"));
-        var version=Version.Parse(((string)release["tag_name"]).TrimStart('v'));
-        bool newer=version>Version.Parse(File.ReadAllText(Path.Combine(Base,"ui","version.txt")).Trim());
-        if(!download||!newer)return new{version=version.ToString(),newer,notes=(string)release["body"]};
-        if(Test)throw new InvalidOperationException("测试时不连接发布服务");
-        string name="Yunjian-Lite-"+version+"-Windows-x64.zip";
-        string prefix="https://github.com/"+project+"/releases/download/v"+version+"/";
-        string digest=(await releases.GetStringAsync(prefix+"SHA256SUMS.txt")).Split('\n').Single(l=>l.Trim().EndsWith(" "+name)).Split(' ')[0];
-        byte[] data=await releases.GetByteArrayAsync(prefix+name);
-        if(!VerifyZip(data,digest))throw new IOException("文件校验失败，已放弃更新");
-        using var d=new SaveFileDialog{FileName=name,Filter="压缩包|*.zip"};
-        if(d.ShowDialog()!=DialogResult.OK)return false;
-        File.WriteAllBytes(d.FileName,data);return true;
-    }
 }
