@@ -216,7 +216,7 @@ function drawLibrary(s) {
   path.onfocus = () => path.select();
   const actions = pane.querySelectorAll("[data-op]");
   for (const b of actions) b.onclick = async () => {
-    if (b.dataset.op === "purge" && !confirm("清除已下载的附件缓存？服务器文件不受影响。")) return;
+    if (b.dataset.op === "purge" && !await mailDialog("清理附件缓存", "清除已下载的附件缓存？服务器文件不受影响。", "清理", {danger:true})) return;
     actions.forEach(btn => btn.disabled = true);
     pane.setAttribute("aria-busy", "true");
     try {
@@ -431,19 +431,14 @@ async function submitLetter(e) {
     delay = Number(writer.delay),
     when = $("#when").value;
   p.time = when ? +new Date(when) : Date.now() + delay * 1000;
-  if (when && p.time <= Date.now()) return alert("请选择未来时间");
-  if (
-    !confirm(
-      [
-        p.email,
-        "收件人 " + p.to.join(", "),
-        "抄送 " + p.cc.join(", "),
-        "密送 " + p.bcc.join(", "),
-        when ? "定时 " + when : delay + " 秒后发送",
-      ].join("\n"),
-    )
-  )
-    return;
+  if (when && p.time <= Date.now()) return mailNotice("请选择未来时间");
+  const details = [["发件人", p.email], ["收件人", p.to.join(", ")]];
+  if (p.cc.length) details.push(["抄送", p.cc.join(", ")]);
+  if (p.bcc.length) details.push(["密送", p.bcc.join(", ")]);
+  details.push(["主题", p.subject || "无主题"], ["发送时间", when ? when.replace("T"," ") : delay ? delay + " 秒后发送" : "立即发送"]);
+  if (!await mailDialog("确认发送邮件", "", when ? "定时发送" : "发送", {details})) return;
+  if (when && p.time <= Date.now()) return mailNotice("定时时间已过，请重新选择时间");
+  if (!when) p.time = Date.now() + delay * 1000;
   p.originalHtml = p.html;
   p.html += cleanRich($("#signature").innerHTML);
   p.text += "\n" + $("#signature").innerText;
@@ -456,7 +451,7 @@ async function submitLetter(e) {
     toastUndo(p.draft, when ? "已加入定时发件箱" : "已加入发件箱", delay);
   } catch (ex) {
     closing = false;
-    alert(ex.message);
+    mailNotice(ex.message);
     markDraft();
   } finally {
     $("#send").disabled = false;
@@ -526,7 +521,7 @@ async function showOutbox() {
           return showOutbox();
         }
         if (!synced().some((a) => a.email === m.email))
-          return alert("请先添加原发件账号");
+          return mailNotice("请先添加原发件账号");
         const saved = await call("draftOpen", m);
         d.close();
         const old = email;
@@ -546,7 +541,7 @@ async function showOutbox() {
   d.querySelectorAll("[data-del]").forEach(
     (b) =>
       (b.onclick = async () => {
-        if (confirm("删除本地草稿？")) {
+        if (await mailDialog("删除本地草稿", "删除后无法恢复，确定删除这封草稿吗？", "删除", {danger:true})) {
           await call("draftDelete", items[b.dataset.del]);
           showOutbox();
         }
@@ -691,7 +686,7 @@ function writerSettings(back) {
   $("#sigImage").onchange = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    if (file.size > 500000) return alert("签名图片请控制在 500 KB 以内");
+    if (file.size > 500000) return mailNotice("签名图片请控制在 500 KB 以内");
     const reader = new FileReader();
     reader.onload = () =>
       ($("#sig").value += '<img width="180" src="' + reader.result + '">');
@@ -720,7 +715,8 @@ function inlineReply(m, c, owner) {
     }
     const to = c.reply || m.address;
     if (!to) return notice("这封邮件没有可用的回复地址");
-    if (!confirm("使用 " + owner + " 回复 " + to + "？")) return;
+    if (!await mailDialog("确认回复", "", "发送回复", {details:[["发件人", owner], ["收件人", to], ["回复内容", value]]})) return;
+    if (!el.isConnected || selected !== m) return mailNotice("当前邮件已变化，请重新确认回复。");
     const draft = crypto.randomUUID(),
       sig = cleanRich(writer.signatures[owner] || "");
     await call("enqueue", {
@@ -817,7 +813,7 @@ function setupWriter() {
   };
   all("[data-fmt]").forEach((b) => {
     b.onmousedown = (e) => e.preventDefault();
-    b.onclick = () => {
+    b.onclick = async () => {
       const i = +b.dataset.fmt;
       if (i < 5)
         return cmd(
@@ -836,7 +832,10 @@ function setupWriter() {
           '<table border="1"><tr><td>列一</td><td>列二</td></tr><tr><td>&nbsp;</td><td>&nbsp;</td></tr></table><br>',
         );
       if (i === 7) {
-        const url = prompt("完整链接", "https://");
+        const selection = getSelection();
+        const range = selection.rangeCount && ed.contains(selection.anchorNode) ? selection.getRangeAt(0).cloneRange() : null;
+        const url = await mailPrompt("完整链接", "https://");
+        if (range) { ed.focus(); selection.removeAllRanges(); selection.addRange(range); }
         if (/^https?:\/\//.test(url))
           cmd(
             "insertHTML",
@@ -864,7 +863,7 @@ function setupWriter() {
             .join(""),
       );
       $("#saveTemplate").onclick = async () => {
-        const name = prompt("模板名称");
+        const name = await mailPrompt("模板名称");
         if (name) {
           writer.templates.push({ name, html: cleanRich(ed.innerHTML) });
           await saveWriter();
@@ -1037,16 +1036,16 @@ async function bulk(
     );
     return;
   }
-  const tag = action === 3 ? prompt("输入标签，留空清除") : null;
+  const tag = action === 3 ? await mailPrompt("输入标签，留空清除") : null;
   if (action === 3 && tag == null) return;
   if (
     action >= 4 &&
-    !confirm(
+    !await mailDialog(dest ? "移动邮件" : "删除邮件",
       "将 " +
         items.length +
         " 封邮件移动到 " +
         (dest?.name || "已删除文件夹") +
-        "？",
+        "？", dest ? "移动" : "删除", {danger:!dest},
     )
   )
     return;
@@ -1144,7 +1143,7 @@ async function showMailReminders() {
   );
 }
 async function editVipContacts() {
-  const value = prompt("重要联系人邮箱，逗号分隔", organizer.vip.join(", "));
+  const value = await mailPrompt("重要联系人邮箱，逗号分隔", organizer.vip.join(", "));
   if (value == null) return;
   organizer.vip = recipients(value.toLowerCase());
   await saveOrg();
@@ -1240,7 +1239,7 @@ function remindRow(m, owner, box) {
   );
   $("#saveR").onclick = async () => {
     const when = +new Date($("#rtime").value);
-    if (!(when > Date.now())) return alert("请选择未来时间");
+    if (!(when > Date.now())) return mailNotice("请选择未来时间");
     const key = uid(m);
     await call("remind", {
       key,
@@ -1323,13 +1322,13 @@ function rulesUI() {
     let count = 0;
     for (const m of orderedRows.filter((m) => ownerOf(m) === rule.owner))
       if (matchesRule(rule, m, await call("read", routeOf(m)))) count++;
-    alert("匹配 " + count + " 封，未执行任何修改");
+    mailNotice("匹配 " + count + " 封，未执行任何修改");
   };
   f.onsubmit = async (e) => {
     e.preventDefault();
     const rule = Object.fromEntries(new FormData(f));
     if (!rule.owner || (!rule.target && !rule.tag.trim()) || !rule.word.trim())
-      return alert("请选择邮箱并填写关键词和操作");
+      return mailNotice("请选择邮箱并填写关键词和操作");
     organizer.rules.push({ ...rule, enabled: false });
     await saveOrg();
     rulesUI();
@@ -1341,7 +1340,7 @@ function rulesUI() {
         if (
           !r.enabled &&
           r.target &&
-          !confirm("启用后将自动移动服务器上的新邮件，是否确认？")
+          !await mailDialog("启用收信规则", "启用后将自动移动服务器上的新邮件，是否确认？", "启用")
         )
           return;
         r.enabled = !r.enabled;
@@ -1673,7 +1672,7 @@ async function aiHome() {
     ).join("")||'<p class="emptyState">暂无调用记录</p>')+'</div><div class="panelActions"><button id="clearAI">清除缓存和记录</button></div>');
     panelBack(aiHome);
     $("#clearAI").onclick=async()=>{
-      if (!confirm("清除全部 AI 缓存、后台结果和调用记录？此操作无法撤销。")) return;
+      if (!await mailDialog("清除 AI 记录", "清除全部 AI 缓存、后台结果和调用记录？此操作无法撤销。", "清除", {danger:true})) return;
       await call("aiClear");
       if ($("#clearAI")) aiHome();
     };
@@ -1714,9 +1713,9 @@ async function loadAISettings(host,d) {
     b.disabled = true;
     try {
       const r = await call("aiCall", { kind: "test", input: "连接测试" });
-      alert(r);
+      mailNotice(r);
     } catch (ex) {
-      alert(ex.message);
+      mailNotice(ex.message);
     } finally {
       b.disabled = false;
     }
@@ -1747,10 +1746,10 @@ async function loadAISettings(host,d) {
     if (
       auto &&
       config.enabled &&
-      !confirm(
+      !await mailDialog("授权后台 AI 处理",
         "确认允许所选账号的新邮件主题、正文节选自动发送至 " +
           config.endpoint +
-          "？取消勾选并保存可停止后续任务。",
+          "？取消勾选并保存可停止后续任务。", "允许并保存",
       )
     )
       return;
@@ -1764,14 +1763,14 @@ async function loadAISettings(host,d) {
       if (host.isConnected) d.close();
       notice("AI 设置已保存");
     } catch (ex) {
-      alert(ex.message);
+      mailNotice(ex.message);
     } finally {
       e.submitter?.removeAttribute("disabled");
     }
   };
 }
-function polish() {
-  const tone = prompt("润色语气", "商务简洁");
+async function polish() {
+  const tone = await mailPrompt("润色语气", "商务简洁");
   if (tone)
     aiReview(
       "polish",
@@ -1877,7 +1876,7 @@ async function aiReview(kind, text, owner, m, back) {
       use.onclick = async () => {
         if (kind === "reply" || kind === "polish") {
           if (kind === "reply" && active?.m !== m)
-            return alert("当前邮件已变化");
+            return mailNotice("当前邮件已变化");
           d.close();
           if (kind === "reply") await perform("reply");
           $("#editor").textContent = value;

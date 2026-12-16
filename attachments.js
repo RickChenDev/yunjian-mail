@@ -93,7 +93,7 @@ function attachFiles(files, params,root=document.querySelector("#attachments")) 
           status((await request("download")) ? "已保存" : "另存为");
         } catch (e) {
           status("保存失败");
-          alert(e.message);
+          mailNotice(e.message);
         } finally {
           b.disabled = false;
         }

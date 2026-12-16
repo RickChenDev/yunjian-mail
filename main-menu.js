@@ -378,7 +378,7 @@ async function importLocal(kind, collection) {
           );
           saveTree();
         } else {
-          if (!confirm("移除本地导入的副本？原始文件会保留。")) return;
+          if (!await mailDialog("移除导入副本", "移除本地导入的副本？原始文件会保留。", "移除", {danger:true})) return;
           await call("removeImport", { id: items[b.dataset.remove].id });
         }
         b.closest(".localItem").remove();

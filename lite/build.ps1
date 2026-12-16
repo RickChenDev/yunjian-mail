@@ -35,7 +35,7 @@ $csc="dist/tools/Microsoft.Net.Compilers.Toolset.4.8.0/tasks/net472/csc.exe"
 if($LASTEXITCODE){throw 'Compile failed'}
 Copy-Item lite/*.LICENSE "$root/licenses"
 Copy-Item LICENSE,lite/README.md $root
-Copy-Item index.html,separate.html,separate.js,ui.js,body.js,tree-menu.js,workspace.js,profile.js,planner.js,main-menu.js,inbox-alerts.js,attachments.js,theme.css,style.css,classic.css,service-*.svg,yunjian.png,lite/bridge.js,features.js,features.css $web
+Copy-Item index.html,dialogs.js,separate.html,separate.js,ui.js,body.js,tree-menu.js,workspace.js,profile.js,planner.js,main-menu.js,inbox-alerts.js,attachments.js,theme.css,style.css,classic.css,service-*.svg,yunjian.png,lite/bridge.js,features.js,features.css $web
 $env:LITE_ROOT=$web
 node lite/assets.cjs
 if($LASTEXITCODE){throw 'Asset build failed'}

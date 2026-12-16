@@ -880,3 +880,19 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
   #rows .row.active,#rows .row.active:hover:enabled {background:var(--choice);outline:1px solid var(--accent);outline-offset:-1px}
   #tree :is(#folders,.subtree) button.active {box-shadow:inset 3px 0 var(--accent)}
 }
+
+@media screen {
+  dialog.mailDialog {width:min(452px,92vw);padding:0;overflow:hidden;max-height:90vh}
+  .mailDialog form {display:flex;flex-direction:column;max-height:calc(90vh - 2px);margin:0}
+  .mailDialog h3 {margin:0;display:flex;align-items:center;justify-content:space-between}
+  .mailDialog .dismiss {width:30px;height:30px;justify-content:center;font:21px/1 "Segoe UI",sans-serif;color:var(--secondary)}
+  .mailDialog .dialogContent {padding:18px var(--gutter);overflow:auto;overflow-wrap:anywhere}
+  .mailDialog p {margin:0;color:var(--ink);white-space:pre-wrap;line-height:1.7}
+  .mailDialog dl {display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;margin:0;line-height:1.65}
+  .mailDialog dt {color:var(--secondary)}
+  .mailDialog dd {margin:0;white-space:pre-wrap;color:var(--emphasis);font-weight:var(--medium-weight)}
+  .mailDialog input {width:100%}
+  .mailDialog .dialogFoot {display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0;border-top:1px solid var(--rule)}
+  .mailDialog .dialogFoot button.primary.destructive {background:#b91c1c;color:white}
+  .mailDialog .dialogFoot button.primary.destructive:hover {background:#991b1b}
+}

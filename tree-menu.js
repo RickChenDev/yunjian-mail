@@ -152,11 +152,11 @@ function createBox(owner, parent) {
 }
 async function markFolder(owner, f) {
   if (
-    !confirm(
+    !await mailDialog("全部标为已读",
       owner +
         "\n将「" +
         f.name +
-        "」中的全部未读邮件标为已读？此操作会同步到服务器。",
+        "」中的全部未读邮件标为已读？此操作会同步到服务器。", "标为已读",
     )
   )
     return;

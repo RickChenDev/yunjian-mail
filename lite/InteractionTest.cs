@@ -101,13 +101,21 @@ partial class MailWindow {
           window.oldMail={...rows[0],id:9876,subject:'历史邮件'};expanded.clear();sidebar();read(rows[0],true)",
           "$('#accounts > button.active').dataset.owner===rows[0].source && !!$('.subtree button.active') && all('.row.active').length===1");
         using(var image=File.Create(Path.Combine(Base,"../locate.png")))await Web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,image);
+        await Check("confirm quick reply",@"window.queued=0;const sendBridge=window.mail;window.mail=async(op,p)=>op==='enqueue'?(queued++,{value:true}):sendBridge(op,p);
+          $('.inlineReply input').value='收到，周五前确认。';tap('.inlineReply button')","$('.mailDialog[open] h3').textContent.includes('确认回复') && all('.mailDialog dd').length===3 && queued===0");
+        using(var image=File.Create(Path.Combine(Base,"../reply-confirm.png")))await Web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,image);
+        await Check("cancel keeps reply","tap('.mailDialog .cancel')","!$('.mailDialog') && $('.inlineReply input').value==='收到，周五前确认。' && queued===0");
+        await Check("mock reply","tap('.inlineReply button');tap('.mailDialog .primary')","queued===1 && !$('.inlineReply input').value");
+        await Check("prompt value","mailPrompt('模板名称','样例').then(v=>window.promptValue=v);tap('.mailDialog .primary')","promptValue==='样例'");
+        await Check("prompt close","mailPrompt('模板名称').then(v=>window.promptValue=v);tap('.mailDialog .dismiss')","promptValue===null");
         await Check("row menu",@"window.menuRow=()=>all('.row')[1].dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true,clientX:345,clientY:215}));window.targetRow=orderedRows[1];window.originalRead=targetRow.read;menuRow()",
           "!$('.hoverRow') && all('#treeMenu button').length===4 && !!$('.row.menuTarget') && selected!==targetRow && targetRow.read===originalRead");
         using(var image=File.Create(Path.Combine(Base,"../row-menu.png")))await Web.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png,image);
         await Check("row flag","tap('#treeMenu button')","targetRow.read!==originalRead && selected!==targetRow && !$('.row.menuTarget')");
         await Check("row reminder","menuRow();all('#treeMenu button')[1].click()","!!$('#rtime')");
         await Check("row move","$('#panel').close();stores.get(targetRow.source).folders.push({id:2,name:'归档'});menuRow();all('#treeMenu button')[2].click()","$('[data-box]').textContent==='归档'");
-        await Check("row trash cancel","$('#panel').close();const original=window.confirm;window.confirm=message=>{window.confirmText=message;return false};menuRow();all('#treeMenu button')[3].click();window.confirm=original","confirmText.includes('1 封') && rows.includes(targetRow)");
+        await Check("row trash","$('#panel').close();menuRow();all('#treeMenu button')[3].click()","$('.mailDialog').textContent.includes('1 封') && !!$('.mailDialog .destructive')");
+        await Check("row trash cancel","tap('.mailDialog .cancel')","!$('.mailDialog') && rows.includes(targetRow)");
         await Check("matching copy","openLinked({...rows[1]})","!archiveOpen && all('.row.active').length===1 && selected===rows[1]");
         await Check("older page","openLinked(oldMail)","page===1 && $('.row.active').textContent.includes('历史邮件') && $('#clearView').textContent==='返回列表'");
         await Check("return selection","tap('#clearView')","!archiveOpen && page===0 && selected===rows[1] && !!$('.row.active')");

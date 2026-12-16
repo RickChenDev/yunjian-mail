@@ -341,7 +341,7 @@ function editPlan(item, day = localDay(Date.now()), back, afterSave = back) {
   form.elements.title.focus();
   if (item.id)
     $("#removePlan").onclick = async () => {
-      if (!confirm("删除本机的这条记录？关联邮件将保留。")) return;
+      if (!await mailDialog(todo ? "删除待办" : "删除日程", "删除本机的这条记录？关联邮件将保留。", "删除", {danger:true})) return;
       await call("removePlan", { id: item.id });
       if (back) back(); else d.close();
     };
@@ -351,10 +351,10 @@ function editPlan(item, day = localDay(Date.now()), back, afterSave = back) {
     const values = Object.fromEntries(new FormData(form));
     const start = +new Date(values.start),
       end = todo ? start : +new Date(values.end);
-    if (!todo && end <= start) return alert("结束时间须晚于开始时间");
+    if (!todo && end <= start) return mailNotice("结束时间须晚于开始时间");
     const alarm = values.lead < 0 ? 0 : start - Number(values.lead) * 60000;
     if (alarm && alarm <= Date.now() && alarm !== item.alarm)
-      return alert("提醒时间已过，请选择未来时间或不提醒");
+      return mailNotice("提醒时间已过，请选择未来时间或不提醒");
     await call("savePlan", {
       id,
       plan: { ...item, ...values, start, end, alarm, done: !!item.done },

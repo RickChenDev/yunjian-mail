@@ -523,10 +523,10 @@ $("#manage").onclick = () => {
       (b.onclick = async () => {
         const a = info.accounts[i];
         if (
-          !confirm(
+          !await mailDialog("移除邮箱",
             "从本机移除 " +
               (a.label || a.email) +
-              " 并清除该账号本地登录信息、缓存、待发任务和草稿？请先备份草稿。不会删除服务器邮件。",
+              " 并清除该账号本地登录信息、缓存、待发任务和草稿？请先备份草稿。不会删除服务器邮件。", "移除邮箱", {danger:true},
           )
         )
           return;
@@ -999,7 +999,7 @@ async function moveMail(ctx, mode) {
   }
   await commit(dest);
   async function commit(f) {
-    if (!confirm("将“" + (m.subject || "无主题") + "”移到「" + f.name + "」？"))
+    if (!await mailDialog("移动邮件", "将“" + (m.subject || "无主题") + "”移到「" + f.name + "」？", "移动"))
       return;
     await call("move", {
       email: owner,
