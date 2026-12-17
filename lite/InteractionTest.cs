@@ -174,6 +174,8 @@ partial class MailWindow {
         await Check("pending move","bulk(4,[targetRow],{id:2,name:'归档'});tap('.mailDialog .primary')","waitingMoves.size===1 && !orderedRows.includes(targetRow)");
         await Check("undo before move","tap('#undoStack .undoLine:last-child button')","!waitingMoves.size && orderedRows.includes(targetRow)");
         await Check("matching copy","openLinked({...rows[1]})","!archiveOpen && all('.row.active').length===1 && selected===rows[1]");
+        await Check("linked origin","window.originBack=false;openLinked({...rows[0]},()=>{window.originBack=true})","!$('#mailBack').hidden && selected===rows[0]");
+        await Check("linked return","tap('#mailBack')","originBack && selected===rows[1] && !linkedReturn");
         await Check("older page","openLinked(oldMail)","page===1 && $('.row.active').textContent.includes('历史邮件') && $('#clearView').textContent==='返回列表'");
         await Check("return selection","tap('#clearView')","!archiveOpen && page===0 && selected===rows[1] && !!$('.row.active')");
         await Check("scroll into view",@"rows=Array.from({length:65},(_,i)=>({...rows[0],id:1000+i,date:new Date(Date.now()-i*1000)}));ascending=false;render();read(rows.at(-1),true)",

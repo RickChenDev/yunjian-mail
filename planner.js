@@ -34,9 +34,9 @@ const linkedOrigins = new WeakMap();
 function folderLabel(owner, box) {
   return stores.get(owner)?.folders.find(f => f.id === box)?.name || "关联邮件";
 }
-function rememberMailList() {
+function rememberMailList(query=$("#search").value) {
   const state = { email, folder, folders, rows, page, tokens:tokens.slice(), selected, filter,
-    archiveOpen, criteria, title:$("#title").textContent, query:$("#search").value,
+    archiveOpen, criteria, title:$("#title").textContent, query,
     offset:$("#rows").scrollTop, pages:$("#pages").hidden, next:$("#next").disabled };
   return () => {
     ++epoch;
@@ -53,19 +53,24 @@ function rememberMailList() {
     sidebar();
     render();
     $("#rows").scrollTop = state.offset;
-    if (state.selected) return read(state.selected, true);
+    if (state.selected) return read(state.selected, true, true);
   };
 }
-async function openLinked(row) {
+async function openLinked(row, back) {
   if (!stores.has(row.source) && row.source !== demo)
     return notice("此账号已移除或尚未同步");
+  const panelTitle=$("#panel h3")?.textContent.replace(/返回|×/g,"").split(" · ")[0].trim();
+  linkedReturn=back?{name:panelTitle||"来源页面",back,restore:rememberMailList()}:null;
   $("#panel").close();
+  backState();
   clearTimeout(searchTimer);
   const key = uid(row);
   const match = listGroups.get(rows)?.visible.find(m => uid(m) === key);
   if (match) return read(match, true);
   if (row.source === demo) {
+    const origin=linkedReturn;
     await openBox(demo, row.box);
+    linkedReturn=origin;backState();
     const example = rows.find(m => m.id === row.id);
     if (email === demo && example) return read(example, true);
     return;
@@ -267,7 +272,10 @@ async function planner(
         editPlan(item, day, () => refresh(offset));
       };
       if (item.row)
-        line.querySelector(".origin").onclick = () => openLinked(item.row);
+        line.querySelector(".origin").onclick = () => {
+          const offset=content.scrollTop;
+          return openLinked(item.row,()=>refresh(offset));
+        };
       if (todo)
         line.querySelector("input").onchange = async (e) => {
           await call("savePlan", {
@@ -466,7 +474,7 @@ async function showProfile(person, host = null, back) {
       dialog.close();
       if (!host.isConnected) return;
     }
-    showProfile(person, host, back);
+    return showProfile(person, host, back);
   };
   if (host) {
     host.dataset.address = person.address;
@@ -656,7 +664,7 @@ async function showProfile(person, host = null, back) {
     };
   };
   all("#personProfile [data-recent]").forEach(
-    (b) => (b.onclick = () => openLinked(recent[b.dataset.recent].row)),
+    (b) => (b.onclick = () => openLinked(recent[b.dataset.recent].row, host ? null : backToProfile)),
   );
   all("#personProfile [data-linked]").forEach(
     (b) =>

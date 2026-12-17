@@ -34,6 +34,7 @@ function showStatus(s) {
 }
 function exitView() {
   clearTimeout(searchTimer);
+  if(linkedReturn)return previousList();
   if (linkedOrigins.has(criteria)) return linkedOrigins.get(criteria)();
   $("#search").value = "";
   criteria = {};
@@ -61,12 +62,14 @@ async function archivePage(index = 0) {
   clearTimeout(searchTimer);
   if (!synced().length) return notice("请先添加邮箱以使用全局搜索");
   const query = $("#search").value, options = criteria;
+  if(!archiveOpen && !filter && email && email!==demo)linkedOrigins.set(options,rememberMailList(""));
   if (email === demo || !email) {
     await openBox(combined);
     if (email !== combined) return;
     criteria = options;
     $("#search").value = query;
   }
+  linkedReturn=null;
   const current = ++epoch;
   archiveOpen = true;
   filter = "";
@@ -1185,8 +1188,7 @@ async function showMailReminders() {
   d.querySelectorAll("[data-r]").forEach(
     (b) =>
       (b.onclick = () => {
-        d.close();
-        openLinked(tasks[b.dataset.r].row);
+        openLinked(tasks[b.dataset.r].row,showMailReminders);
       }),
   );
   d.querySelectorAll("[data-done]").forEach(

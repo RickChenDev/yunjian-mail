@@ -948,7 +948,11 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
 #dataSecret input[type=password]{width:65%;margin-left:auto}
 #dataSecret .dialogFoot {margin:10px 0 0;display:flex;justify-content:flex-end;gap:6px}
 
-#panel:has(#todayPane){width:min(960px,94vw)}
+#panel[open]:has(#todayPane,#workLoading){width:min(960px,94vw);height:min(690px,90vh);display:flex;flex-direction:column;overflow:hidden}
+#panel:has(#todayPane) .panelContent {display:flex;flex-direction:column}
+#panel #todayPane {flex:1;min-height:0}
+#todayPane #workLines {height:auto;flex:1;min-height:120px}
+#workLoading,#contactLoading,#agendaLoad,#dirLoad {color:var(--secondary);padding:12px;cursor:progress}
 #todayPane {display:flex;flex-direction:column;gap:14px}
 .workActions,#workTabs,.workLine {display:flex;align-items:center;gap:8px}
 .workActions :is(select,input) {min-width:0;flex:1}

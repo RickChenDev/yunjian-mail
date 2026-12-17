@@ -1,7 +1,17 @@
 // User-initiated moves wait locally. Cancelling never requires a reverse IMAP move.
 const waitingMoves = new Set(), navigationTrail = [];
+let linkedReturn = null;
+const folderOffsets = new Map();
+const folderKey = (owner, box, index) => JSON.stringify([owner,box,index]);
+function rememberOffset(){
+  if(email && !archiveOpen && !filter && rows.length && !$("#search").value)
+    bounded(folderOffsets,folderKey(email,folder,page),$("#rows").scrollTop,50);
+}
 function backState() {
-  $("#mailBack").hidden = !(navigationTrail.length || archiveOpen || filter);
+  const title=linkedReturn ? "返回"+linkedReturn.name : "返回上一列表";
+  $("#mailBack").title=title+" (Alt + ←)";
+  $("#mailBack").setAttribute("aria-label",title);
+  $("#mailBack").hidden = !(linkedReturn || navigationTrail.length || archiveOpen || filter);
 }
 function recordMailbox(id, keep) {
   if (!email || !rows.length || (email === id && folder === keep)) return;
@@ -9,10 +19,20 @@ function recordMailbox(id, keep) {
   if (navigationTrail.length > 8) navigationTrail.shift();
   backState();
 }
-function previousList() {
+async function previousList() {
+  if(linkedReturn){
+    const {restore,back}=linkedReturn;
+    linkedReturn=null;
+    const pending=restore();
+    const n=epoch;
+    await pending;
+    if(n===epoch)await back();
+    backState();
+    return;
+  }
   if (archiveOpen || filter || $("#search").value) return exitView();
   const restore = navigationTrail.pop();
-  if (restore) restore();
+  if (restore) {rememberOffset();restore();}
   backState();
 }
 $("#mailBack").onclick = previousList;

@@ -85,6 +85,16 @@ function drawToday(data,plans,reminders,tab,account="",query=""){
     accounts.map(a=>'<option>'+h(a)+'</option>').join("")+'</select><input type="search" id="workQuery" placeholder="搜索主题或联系人" aria-label="搜索主题或联系人">'+
     '<button id="workNew" class="primary">新建待办</button><button id="workReload">刷新</button></div><div id="workTabs"></div><div class="workMode"><span id="workMode" role="status"></span><button id="moreJudgments" hidden>继续 AI 判断</button></div><div id="workLines"></div><p class="panelNote">仅分析近 60 天内'+(data.limited?"最新 5,000 封":"已同步")+'邮件的最新往来，结果可能有误。标记仅在本机生效。</p></div>');
   const back=()=>todayView(tab,account,query);
+  function viewMail(row){
+    const offset=list.scrollTop;
+    return openLinked(row,async()=>{
+      await back();
+      const target=$("#workLines");
+      if(!target)return;
+      while(target.scrollHeight-target.clientHeight<offset && target.querySelector(".moreWork"))target.querySelector(".moreWork").click();
+      target.scrollTop=offset;
+    });
+  }
   const list=$("#workLines"),nav=$("#workTabs");
   $("#workAccount").value=account;
   $("#workAccount").onchange=e=>{account=e.target.value;draw();};
@@ -110,13 +120,13 @@ function drawToday(data,plans,reminders,tab,account="",query=""){
         line.innerHTML='<button class="workDetail"><strong>'+h(i.title)+'</strong><small>'+h([i.detail,i.account].filter(Boolean).join(" · "))+'</small>'+(i.key?'<span class="workWhy"><b>'+h(i.via)+'</b>'+h((tab==="done"?"你已标记处理 · ":"")+i.reason)+'</span>':"")+'</button><time title="'+h(stamp)+'">'+h(label)+'</time>';
         const main=line.firstElementChild;
         main.title=i.title+" · "+(i.detail||"");
-        main.onclick=()=>i.plan?editPlan(i.plan,localDay(i.time),back):openLinked(i.row);
+        main.onclick=()=>i.plan?editPlan(i.plan,localDay(i.time),back):viewMail(i.row);
         function action(label,fn){
           const b=document.createElement("button");b.textContent=label;
           b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){notice(e.message);}finally{b.disabled=false;}};
           line.append(b);
         }
-        if(i.plan&&i.row)action("原邮件",()=>openLinked(i.row));
+        if(i.plan&&i.row)action("原邮件",()=>viewMail(i.row));
         if(i.plan?.kind==="todo")action("完成",async()=>{await call("savePlan",{id:i.plan.id,plan:{...i.plan,done:true}});await back();});
         if(i.alert)action("完成",async()=>{await call("remind",{key:i.alert.key});await back();});
         if(i.key){

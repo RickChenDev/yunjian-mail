@@ -381,7 +381,7 @@ function sidebar() {
     )
     .join("");
   all("#folders button").forEach(
-    (b, i) => (b.onclick = () => load(folders[i].id)),
+    (b, i) => (b.onclick = () => openBox(email,folders[i].id)),
   );
   const activeAccount = all("#accounts > button")[accounts.findIndex(a => a.email === email)];
   decorateFolders(email, $("#folders"), folders);
@@ -481,6 +481,7 @@ function clearList(message) {
   toggleTools();
 }
 function home() {
+  linkedReturn=null;navigationTrail.length=0;
   clearTimeout(searchTimer);
   $("#search").value = "";
   clearList("");
@@ -593,6 +594,7 @@ function bounded(map, key, value, limit) {
   if (map.size > limit) map.delete(map.keys().next().value);
 }
 function resetCache() {
+  linkedReturn=null;folderOffsets.clear();
   navigationTrail.length = 0;
   for (const owner of inboxHistory.keys())
     if (!synced().some((a) => a.email === owner)) inboxHistory.delete(owner);
@@ -709,6 +711,8 @@ async function openBox(id, keep, force = false) {
     )
       return;
   }
+  rememberOffset();
+  linkedReturn=null;
   if (!force) recordMailbox(id,keep);
   const n = ++epoch;
   $("#folders").hidden = false;
@@ -759,10 +763,13 @@ function paintPage(result, index) {
   $("#next").disabled = result.rows ? !result.next : rows.length < 50;
   $("#pages span").textContent = "第 " + (index + 1) + " 页";
   $("#pages").hidden = false;
+  const offset=$("#rows").scrollTop;
   render();
+  if(!archiveOpen && !selected)$("#rows").scrollTop=offset || folderOffsets.get(folderKey(email,folder,index)) || 0;
 }
 async function load(id, index = 0, force = false) {
   clearTimeout(searchTimer);
+  rememberOffset();
   $("#batch").hidden = true;
   archiveOpen=false;selectedSet.clear();criteria={};
   filter = "";
@@ -836,6 +843,7 @@ async function merge(n, force) {
       return;
     }
     render();
+    if(!selected)$("#rows").scrollTop=folderOffsets.get(folderKey(combined,combined,0))||0;
     if (errors.length)
       $("#rows").insertAdjacentHTML(
         "afterbegin",
@@ -1347,7 +1355,7 @@ async function flag(m, value) {
   if (m === selected && $("#flag"))
     $("#flag").textContent = m.read ? "标为未读" : "标为已读";
 }
-async function read(m,restoring=false) {
+async function read(m,restoring=false,keepOffset=false) {
   const n = ++epoch;
   active = null;
   selected = m;
@@ -1364,7 +1372,7 @@ async function read(m,restoring=false) {
   }
   if (location.email === email) $("#folders").hidden = false;
   sidebar();
-  render();
+  render(keepOffset);
   const el = $("article");
   const owner = m.source || email,
     box = m.box ?? folder,
@@ -1459,6 +1467,7 @@ function compose(m) {
   $("#send").disabled = $("#pick").disabled = email === demo;
   $("#compose").showModal();
   beginLetter();
+  if(!m)form.elements.to.focus();
 }
 $("#pick").onclick = async () => {
   files.push(...(await call("pick", { email: $("#sender")?.value || email })));
