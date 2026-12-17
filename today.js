@@ -116,7 +116,7 @@ function drawToday(data,plans,reminders,tab,account="",query=""){
         line.className="workLine";
         const stamp=planStamp(i.time);
         const days=Math.floor((Date.now()-i.time)/86400000);
-        const label=i.key&&i.kind!=="skip"&&tab!=="done"&&days>0?(i.kind==="waiting"?"已等待 ":"已收到 ")+days+" 天":stamp;
+        const label=i.key&&i.kind!=="skip"&&tab!=="done"&&days>0?i.kind==="waiting"?days+" 天前发出":days+" 天前收到":stamp;
         line.innerHTML='<button class="workDetail"><strong>'+h(i.title)+'</strong><small>'+h([i.detail,i.account].filter(Boolean).join(" · "))+'</small>'+(i.key?'<span class="workWhy"><b>'+h(i.via)+'</b>'+h((tab==="done"?"你已标记处理 · ":"")+i.reason)+'</span>':"")+'</button><time title="'+h(stamp)+'">'+h(label)+'</time>';
         const main=line.firstElementChild;
         main.title=i.title+" · "+(i.detail||"");

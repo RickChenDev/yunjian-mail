@@ -45,7 +45,7 @@ function notice(s) {
   el.hidden = false;
   el.textContent = s;
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => (el.hidden = true), 6000);
+  noticeTimer = setTimeout(() => (el.hidden = true), Math.min(8500, Math.max(2600, String(s).length * 120)));
 }
 async function call(op, p = {}) {
   const r = await window.mail(op, { email, folder, ...p });
@@ -859,7 +859,7 @@ async function load(id, index = 0, force = false) {
     }
   } catch (e) {
     if (n !== epoch) return;
-    if (hit) notice("同步失败，保留上次的列表。" + e.message);
+    if (hit) notice("暂时无法收取新邮件，仍可查看本地邮件。"+e.message);
     else $("#rows").textContent = e.message;
   }
 }

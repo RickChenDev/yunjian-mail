@@ -19,7 +19,7 @@ function displayLiveStatus() {
     return;
   }
   const labels = {
-    live: "实时在线",
+    live: "正在实时收信",
     connecting: "连接中",
     poll: "仅定时检查",
     retry: "等待重连",
@@ -27,7 +27,7 @@ function displayLiveStatus() {
   el.textContent =
     Object.entries(labels)
       .filter(([key]) => liveStatus[key])
-      .map(([key, label]) => label + " " + liveStatus[key] + " 个")
+      .map(([key, label]) => liveStatus[key] + " 个邮箱" + label)
       .join("　") || "添加邮箱后自动连接。";
 }
 function configureAlerts() {

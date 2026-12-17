@@ -27,7 +27,10 @@ function panelBack(back) {
 }
 function showStatus(s) {
   statusLine =
-    s.text + "　" + s.count + " 封" + (s.errors ? "　异常 " + s.errors : "");
+    syncText(s.text) + (s.count ? " · 本轮同步 "+s.count+" 封" :
+      /^同步完成/.test(s.text) && !s.errors ? " · 本轮无更新" : "") +
+      (s.errors ? " · "+s.errors+" 个账号需要处理" : "");
+  $("#statusLine").title=statusLine+" · 点击查看同步中心";
   $("#statusLine").textContent = statusLine;
   $("#statusLine").classList.toggle("needsAttention", !!s.errors);
   if ($("#syncStage")) syncSummary(s.text, s.count, s.errors);
@@ -174,10 +177,15 @@ function filters() {
   };
 }
 const mb = (n) => (Number(n) / 1e6).toFixed(1) + " MB";
+function syncText(text) {
+  if(text==="离线 · 显示缓存")return "暂时无法连接，正在显示本地邮件";
+  if(text==="账号同步异常，点击查看")return "同步异常";
+  return text || "等待同步";
+}
 function syncSummary(text, count, errors) {
-  $("#syncStage").textContent = text === "账号同步异常，点击查看" ? "部分账号需要处理" : text;
+  $("#syncStage").textContent = text === "账号同步异常，点击查看" ? "部分账号需要处理" : syncText(text);
   $("#syncCount").classList.toggle("needsAttention", !!errors);
-  $("#syncCount").textContent = "本轮同步 " + count + " 封" + (errors ? " · 异常 " + errors : "");
+  $("#syncCount").textContent = (count ? "本轮同步 " + count + " 封" : "本轮尚未同步到邮件") + (errors ? " · 请查看下方 "+errors+" 个异常账号" : "");
 }
 async function library(op = "library") {
   const current = $("#panel[open] .panelContent");
@@ -187,8 +195,8 @@ async function library(op = "library") {
 }
 let syncHealth = [];
 const syncIssues = {
-  auth:"登录失效，请更新授权", permission:"访问受限，请检查邮箱权限", limit:"服务商限流，请稍后重试",
-  network:"连接失败，请检查网络", timeout:"连接超时", tls:"安全连接失败，请检查系统时间及服务器地址",
+  auth:"登录已过期，请重新登录", permission:"访问受限，请检查邮箱权限", limit:"邮箱服务暂时限制访问，请稍后重试",
+  network:"连接失败，请检查网络", timeout:"连接超时，请检查网络后重试", tls:"安全连接失败，请检查系统时间及服务器地址",
   space:"磁盘剩余不足 5 GB，请释放空间",storage:"无法访问邮件库，请检查目录权限",partial:"同步不完整，请重试"
 };
 function healthLabel(x) {
@@ -267,9 +275,9 @@ function drawLibrary(s) {
         <tbody>${stats || '<tr><td colspan="3">暂无本地邮件</td></tr>'}</tbody></table>
       <h4>本地存储</h4>
       <div class="storageRows">
-        <div><span>加密邮件库</span><b>${mb(s.bytes)}</b><button data-op="reindex">重建索引</button></div>
+        <div><span>加密邮件库</span><b>${mb(s.bytes)}</b><button data-op="reindex" title="重新建立本地邮件索引，不修改原邮件">修复邮件搜索</button></div>
         <div><span>附件缓存</span><b>${s.cached} 个</b><button data-op="purge">清理附件缓存</button></div>
-        <div><span>数据目录</span><input aria-label="数据目录" readonly value="${h(s.root)}" title="${h(s.root)}"><button data-op="relocate">迁移数据目录</button></div>
+        <div><span>数据目录</span><input aria-label="数据目录" readonly value="${h(s.root)}" title="${h(s.root)}"><button data-op="relocate" title="将现有邮件库迁移到新目录">更改存储位置</button></div>
       </div>
       <p class="panelNote">同步所有文件夹的历史正文，附件按需下载。剩余空间不足 5 GB 时自动暂停。</p>
     </section>`);
@@ -549,7 +557,7 @@ async function submitLetter(e) {
     delay = Number(writer.delay),
     when = $("#when").value;
   p.time = when ? +new Date(when) : Date.now() + delay * 1000;
-  if (when && p.time <= Date.now()) return mailNotice("请选择未来时间");
+  if (when && p.time <= Date.now()) {$("#when").focus();return notice("发送时间已过，请重新选择");}
   if (!p.to.length) {$("#address-to").focus();return notice("请先填写收件人");}
   if(!$("#when").validity.valid){$("#when").focus();return notice("请填写完整的发送时间，或清空后立即发送");}
   const details = [["发件人", p.email], ["收件人", p.to.join(", ")]];
@@ -1359,7 +1367,7 @@ function remindRow(m, owner, box, back) {
   );
   $("#saveR").onclick = async () => {
     const when = +new Date($("#rtime").value);
-    if (!(when > Date.now())) return mailNotice("请选择未来时间");
+    if (!(when > Date.now())) {$("#rtime").focus();return notice("请选择晚于当前时间的提醒时间");}
     const key = uid(m);
     await call("remind", {
       key,
@@ -1443,7 +1451,7 @@ function rulesUI() {
     let count = 0;
     for (const m of orderedRows.filter((m) => ownerOf(m) === rule.owner))
       if (matchesRule(rule, m, await call("read", routeOf(m)))) count++;
-    mailNotice("匹配 " + count + " 封，未执行任何修改");
+    notice("匹配 " + count + " 封，未执行任何修改");
   };
   f.onsubmit = async (e) => {
     e.preventDefault();
@@ -1948,7 +1956,7 @@ async function loadAISettings(host,d) {
     b.disabled = true;
     try {
       const r = await call("aiCall", { kind: "test", input: "连接测试" });
-      mailNotice(r);
+      notice(r);
     } catch (ex) {
       mailNotice(ex.message);
     } finally {
