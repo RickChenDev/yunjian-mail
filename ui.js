@@ -1608,9 +1608,11 @@ function setupDividers(){
  }
  function layout(){
  const w=body.clientWidth,top=$("header").getBoundingClientRect().bottom
- const bottom=body.dataset.layout==="bottom",right=body.dataset.layout==="right"
+ const compact=body.dataset.layout==="right" && w<735
+ body.classList.toggle("compactReader",compact)
+ const bottom=compact||body.dataset.layout==="bottom",right=!compact&&body.dataset.layout==="right"
  const profile=history.classList.contains("profileDock")
- const overlay=profile&&w<(right?1050:860)
+ const overlay=profile ? w<(right?1050:860) : w<(right?850:710)
  history.classList.toggle("sideOverlay",overlay)
  side.hidden=desk.hidden||history.hidden||overlay||(!bottom&&!right)
  if(profile)set(side,"profile-width",clamp(w*.245,320,390),300,Math.min(540,w-(right?740:550)))
@@ -1624,7 +1626,7 @@ function setupDividers(){
  if(middle.hidden)return
  if(bottom){
  const height=desk.clientHeight
- set(middle,"list-height",height*.36,200,height-160,true)
+ set(middle,"list-height",height*.36,Math.min(200,Math.floor(height*.44)),height-145,true)
  middle.style.cssText="top:"+(top+middle.value-3)+"px;left:"+left.value+"px;right:"+extra+"px"
  }else{
  set(middle,"list-width",clamp(w*.24,265,390),250,room-left.value-290)

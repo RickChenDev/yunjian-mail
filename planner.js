@@ -78,7 +78,7 @@ async function openLinked(row, back) {
   const revision = ++epoch;
   const found = await call("locateMail",routeOf(row)).catch(() => null);
   if (revision !== epoch) return;
-  const origin = linkedOrigins.get(criteria) || rememberMailList();
+  const origin = (criteria.located && linkedOrigins.get(criteria)) || rememberMailList();
   if (!email || email === demo) {
     email = combined;
     folder = combined;

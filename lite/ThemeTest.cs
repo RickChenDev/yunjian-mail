@@ -22,6 +22,13 @@ partial class MailWindow {
                 const root=getComputedStyle(document.body);
                 if(!root.getPropertyValue('--top'))return 'theme missing';
                 const overflow=[...document.querySelectorAll('#toolbar,dialog[open],.panelContent,.preferences,#letter .bar,.mailExtra,#deskTabs,#providers, #panel form')].filter(x=>x.offsetWidth && x.scrollWidth>x.clientWidth+2).map(x=>x.id||x.className);
+                const manage=document.querySelector('#manage'), status=document.querySelector('#mailStatus');
+                if(manage?.offsetHeight && status && manage.getBoundingClientRect().bottom>status.getBoundingClientRect().top+1)
+                    return 'account management clipped';
+                for(const label of document.querySelectorAll('#compose[open] .composeField > label')){
+                    const a=label.getBoundingClientRect(), b=label.parentNode.getBoundingClientRect();
+                    if(Math.abs(a.top+a.height/2-b.top-b.height/2)>2)return 'recipient label misaligned';
+                }
                 // Check UI lettering against opaque surfaces, excluding authored content and decorative marks.
                 const low=new Set();
                 function luminance(rgb) {
@@ -117,6 +124,19 @@ partial class MailWindow {
         await View("narrow-settings",close+"preferences()",".preferences");
         await View("narrow-ai-settings",close+"aiSettings()","#aiForm");
         await View("narrow-compose",close+"$('#write').click()","#editor");
+        await View("narrow-today",close+"todayView()","#todayPane");
+        await View("narrow-deals",close+"dealDesk()","#dealDesk");
+        Width=1366;Height=768;
+        foreach(double scale in new[]{1.25,1.5,1.75}){
+            browser.ZoomFactor=scale;
+            await Task.Delay(220);
+            string prefix="zoom-"+(int)(scale*100);
+            await View(prefix+"-mail",close+"prefs.layout='right';applyPrefs();$('.row').click()","#mailBody");
+            await View(prefix+"-compose",close+"$('#write').click()","#editor");
+            await View(prefix+"-today",close+"todayView()","#todayPane");
+            await View(prefix+"-sync",close+"drawLibrary(syncSample)","#syncPane");
+        }
+        browser.ZoomFactor=1;
         await Web.ExecuteScriptAsync(close);
         using var reader=new MailWindow(JObject.Parse("{'sender':'林夏 <team@example.com>','subject':'项目设计评审','text':'你好，请查收项目安排。','files':[]}"));
         reader.Show(this);

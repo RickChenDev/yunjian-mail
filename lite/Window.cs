@@ -84,7 +84,9 @@ partial class MailWindow : Form {
         popup=content;
         Icon=MakeIcon(0);
         Text=content==null?"云笺邮箱 · 轻量版":(string)content["subject"];
-        Width=content==null?1260:850;Height=820;MinimumSize=new Size(content==null?980:560,640);
+        var area=Screen.FromPoint(Cursor.Position).WorkingArea;
+        MinimumSize=new Size(Math.Min(area.Width,content==null?980:560),Math.Min(area.Height,640));
+        Size=new Size(Math.Min(area.Width,content==null?1260:850),Math.Min(area.Height,820));
         StartPosition=FormStartPosition.CenterScreen;
         Controls.Add(browser);
         if(content==null){

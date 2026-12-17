@@ -405,6 +405,7 @@ function commitAddresses(input) {
     chip.title=bad?"地址格式不正确，点击修改":chip.dataset.address;
     chip.onclick=bad?e=>{
       if(e.target!==chip)return;
+      if(input.value)commitAddresses(input);
       chip.remove();
       input.value=chip.dataset.address;
       input.focus();input.select();

@@ -544,7 +544,7 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
 @media screen {
   #letter {--address-bg:#edf0f3}
   .dark #letter {--address-bg:#344153}
-  #letter .composeField > label {flex:0 0 52px;color:var(--secondary)}
+  #letter .composeField > label {flex:0 0 52px;color:var(--secondary);margin:0}
   #letter .addressBox {
     flex:1;min-width:0;display:flex;align-items:center;flex-wrap:wrap;
     gap:5px;padding:5px 0;max-height:112px;overflow:auto;
@@ -1057,3 +1057,71 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
 #letter #draftHint {min-height:34px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 #letter #editor:focus-visible {outline:2px solid var(--focus);outline-offset:-2px}
 #letter #editor:empty::before {content:"写下正文…";color:var(--muted);pointer-events:none}
+
+@media screen {
+  body.compactReader #desk {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:var(--list-height) minmax(0,1fr)}
+  body.compactReader #column {width:100%;border-bottom:1px solid var(--rule)}
+  body.compactReader article {grid-column:1;grid-row:2;min-height:0}
+  #history.sideOverlay {position:absolute;inset:0 0 0 auto;z-index:10;width:min(320px,95%);box-shadow:var(--menu-shadow)}
+  #letter .bar {position:sticky;top:0;z-index:2}
+  #compose {scroll-padding-block:64px 12px}
+  #letter .composeField input[name=subject] {padding-inline:5px}
+  @media(max-height:500px){
+    #letter .addressBox {padding-block:2px}
+    #letter .composeField,#letter #from {min-height:30px}
+    #letter #format {padding-block:2px}
+    #letter #editor {padding-block:10px}
+    #letter .bar {padding-block:4px}
+    #common {max-height:30vh}
+  }
+  #letter .bar > :is(input,button) {display:inline-flex;align-items:center;justify-content:center;min-height:var(--control)}
+  #letter #format {flex-wrap:wrap;gap:4px}
+  #letter #editor {overflow-wrap:anywhere}
+  #panel #workTabs {min-width:0}
+  #panel .workActions {flex-wrap:wrap}
+  #panel .workActions :is(select,input) {min-width:110px}
+  #panel .workMode {flex-wrap:wrap}
+  #panel .workLine time {white-space:nowrap}
+  #panel .workLine>.workDetail {white-space:normal}
+  #panel #workTabs button {min-width:0;white-space:nowrap}
+  @media(max-height:680px){
+    #deskTabs {padding-block:4px;margin-bottom:2px}
+    #deskTabs button {gap:2px;padding-block:3px}
+    #common {max-height:35vh;overflow:auto;flex:none}
+    body>aside #tree {min-height:0}
+    body>aside footer {flex:none;padding-block:3px}
+    #panel #todayPane {gap:8px}
+    #panel #workTabs button {padding-block:4px;gap:0}
+    #panel #workTabs b {font-size:16px}
+    #panel .panelContent {padding-block:10px}
+    dialog h3 {min-height:42px;padding-block:5px}
+    #letter .bar {padding-block:6px}
+    #letter :is(.composeField,#from) {min-height:34px}
+    #letter #draftHint {padding-block:5px;min-height:28px}
+    #letter #signature:empty {display:none}
+    #attachments .attachmentList {max-height:100px}
+  }
+  @media(max-width:820px){
+    body {--gutter:12px}
+    #toolbar #actions {min-width:98px}
+    #toolbar #commands {font-size:0}
+    #toolbar #commands img {display:block}
+    #letter .bar {gap:5px}
+    #panel #workTabs button {font-size:12px;padding-inline:4px}
+    #panel #workTabs {gap:4px}
+    #workLines .workLine {display:grid;grid-template-columns:1fr auto auto auto;gap:5px}
+    #workLines .workDetail {grid-column:1/-1;width:100%}
+    #workLines .workLine time {justify-self:start}
+    #panel .panelContent #workLines {min-height:150px}
+    #panel #todayPane {min-height:min-content}
+    #common .caption {padding-block:2px}
+    #common button:not(#plus) {min-height:27px;padding-block:3px}
+  }
+  @media(max-width:640px){
+    #panel #workTabs {grid-template-columns:repeat(4,minmax(0,1fr))}
+    #panel .workActions input {flex-basis:45%}
+    #toolbar #commands {padding:0 2px}
+    #letter .bar > button {padding-inline:6px}
+    #panel #syncPane .storageRows > div {grid-template-columns:72px minmax(0,1fr) 108px;gap:6px}
+  }
+}
