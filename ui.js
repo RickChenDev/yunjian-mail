@@ -668,6 +668,40 @@ async function getPage(owner, box, index, token, force) {
     return result;
   });
 }
+// Keep the first visible message in place when a new row appears above it.
+function listAnchor() {
+  const list=$("#rows"), top=list.getBoundingClientRect().top;
+  const nodes=all("#rows .row"), index=nodes.findIndex(el=>el.getBoundingClientRect().bottom>top);
+  const offset=list.scrollTop, key=offset && orderedRows[index] && uid(orderedRows[index]);
+  const delta=key ? nodes[index].getBoundingClientRect().top-top : 0;
+  const folded=listGroups.get(rows)?.folded;
+  return function redraw(){
+    if(folded)listGroups.set(rows,{folded});
+    render(true);
+    const node=key && all("#rows .row")[orderedRows.findIndex(m=>uid(m)===key)];
+    list.scrollTop=node ? list.scrollTop+node.getBoundingClientRect().top-list.getBoundingClientRect().top-delta : offset;
+  };
+}
+async function refreshCurrent(){
+  const n=epoch, owner=email, box=folder, index=page;
+  if(!rows.length || owner===demo)return archiveOpen?archivePage(index):openBox(owner,box,true);
+  if(!archiveOpen && owner===combined)return pollInboxes();
+  let result;
+  if(archiveOpen)result=await call("search",{...criteria,q:$("#search").value.trim(),offset:index*50});
+  else {
+    const latest=await getFolders(owner,true);
+    if(n!==epoch)return;
+    if(!latest.some(f=>f.id===box))return openBox(owner);
+    folders=latest;
+    result=await getPage(owner,box,index,tokens[index],true);
+  }
+  if(n!==epoch)return;
+  const redraw=listAnchor();
+  rows=unpack(result).map(m=>selected && uid(m)===uid(selected) ? Object.assign(selected,m) : m);
+  tokens[index+1]=result.next;
+  $("#next").disabled=result.rows?!result.next:rows.length<50;
+  sidebar();redraw();
+}
 let refreshing = false;
 $("#refresh").onclick = async () => {
   if (refreshing) return;
@@ -675,8 +709,9 @@ $("#refresh").onclick = async () => {
   $("#refresh").disabled = true;
   $("#refresh").lastChild.textContent = "刷新中…";
   try {
-    if (archiveOpen) await archivePage(page);
-    else await openBox(email, folder, true);
+    await refreshCurrent();
+  } catch(err) {
+    notice("收取失败，已保留当前列表。"+err.message);
   } finally {
     refreshing = false;
     $("#refresh").lastChild.textContent = "收取";
@@ -756,13 +791,14 @@ async function openBox(id, keep, force = false) {
     if (n === epoch) $("#rows").textContent = e.message;
   }
 }
-function paintPage(result, index) {
+function paintPage(result, index, redraw) {
   rows = unpack(result);
   tokens[index + 1] = result.next;
   $("#prev").disabled = !index;
   $("#next").disabled = result.rows ? !result.next : rows.length < 50;
   $("#pages span").textContent = "第 " + (index + 1) + " 页";
   $("#pages").hidden = false;
+  if(redraw)return redraw();
   const offset=$("#rows").scrollTop;
   render();
   if(!archiveOpen && !selected)$("#rows").scrollTop=offset || folderOffsets.get(folderKey(email,folder,index)) || 0;
@@ -813,7 +849,10 @@ async function load(id, index = 0, force = false) {
     sidebar();
     if (!next.some((f) => f.id === id)) return load(next[0].id);
     const result = await getPage(owner, id, index, token, force);
-    if (n === epoch && result !== hit?.result) paintPage(result, index);
+    if (n === epoch && result !== hit?.result) {
+      const redraw=hit && listAnchor();
+      paintPage(result,index,redraw);
+    }
   } catch (e) {
     if (n !== epoch) return;
     if (hit) notice("同步失败，保留上次的列表。" + e.message);
@@ -828,6 +867,7 @@ async function merge(n, force) {
     if (n !== epoch) return;
     sidebar();
     let hits = 0;
+    const redraw=rows.length?listAnchor():null;
     rows = owners
       .flatMap((owner) => {
         const state = stores.get(owner),
@@ -842,8 +882,11 @@ async function merge(n, force) {
       $("#rows").textContent = "正在加载…";
       return;
     }
-    render();
-    if(!selected)$("#rows").scrollTop=folderOffsets.get(folderKey(combined,combined,0))||0;
+    if(redraw)redraw();
+    else {
+      render();
+      $("#rows").scrollTop=folderOffsets.get(folderKey(combined,combined,0))||0;
+    }
     if (errors.length)
       $("#rows").insertAdjacentHTML(
         "afterbegin",
@@ -1272,7 +1315,7 @@ function render(keepPosition = false) {
                 (readingKey === uid(m) ? "active " : "") +
                 (m.read ? "" : "unread") +
                 '" title="' +
-                h((m.source || email) + " · " + m.subject) +
+                h((m.source || email) + " · " + (m.subject || "无主题")) +
                 '"><div>' + (m.source?accountIcon(m.source):"")+"<span>" +
                 h(m.name || m.address || "未知发件人") +
                 "</span><small>" +

@@ -1503,15 +1503,17 @@ function verification(text) {
     /(?:验证码|安全码|动态码|verification code|security code|one.time password|OTP)[^\d]{0,24}(\d{4,8})(?!\d)/i,
   )?.[1];
 }
+const readerOffsets=new Map();
 function rememberReading(m, owner, box, content) {
   if (owner === demo) return;
   const key = JSON.stringify([owner, box, m.id, m.valid]),
     last = JSON.parse(localStorage.getItem("reading-position") || "{}");
   const el = $("article"),
     frame = $("#mailBody iframe");
+  const offset=readerOffsets.get(key) ?? (last.key===key ? last.scroll : 0);
   localStorage.setItem(
     "reading-position",
-    JSON.stringify({ key, scroll: last.key === key ? last.scroll : 0 }),
+    JSON.stringify({ key, scroll: offset }),
   );
   function restore() {
     if (selected !== m) return;
@@ -1520,12 +1522,14 @@ function rememberReading(m, owner, box, content) {
         frame?.contentDocument?.body || $("#mailBody"),
         $("#search").value.trim(),
       );
-    if (last.key === key) el.scrollTop = last.scroll;
+    el.scrollTop=offset;
   }
   if (frame) frame.addEventListener("load", restore, { once: true });
   else requestAnimationFrame(restore);
   let timer;
   el.onscroll = () => {
+    if(selected!==m)return;
+    bounded(readerOffsets,key,el.scrollTop,40);
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (selected === m)

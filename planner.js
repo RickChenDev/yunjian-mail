@@ -36,7 +36,7 @@ function folderLabel(owner, box) {
 }
 function rememberMailList(query=$("#search").value) {
   const state = { email, folder, folders, rows, page, tokens:tokens.slice(), selected, filter,
-    archiveOpen, criteria, title:$("#title").textContent, query,
+    archiveOpen, criteria:archiveOpen ? criteria : {}, title:$("#title").textContent, query,
     offset:$("#rows").scrollTop, pages:$("#pages").hidden, next:$("#next").disabled };
   return () => {
     ++epoch;

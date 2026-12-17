@@ -180,6 +180,8 @@ partial class MailWindow {
         await Check("return selection","tap('#clearView')","!archiveOpen && page===0 && selected===rows[1] && !!$('.row.active')");
         await Check("scroll into view",@"rows=Array.from({length:65},(_,i)=>({...rows[0],id:1000+i,date:new Date(Date.now()-i*1000)}));ascending=false;render();read(rows.at(-1),true)",
           "selected===rows.at(-1) && $('#rows').scrollTop>0 && $('.row.active').getBoundingClientRect().bottom<=$('#rows').getBoundingClientRect().bottom+1");
+        await Check("prepend anchor","window.yBefore=$('.row.active').getBoundingClientRect().top;const restore=listAnchor();rows=[{...rows[0],id:999,date:new Date(Date.now()+10000)},...rows];restore()","Math.abs($('.row.active').getBoundingClientRect().top-yBefore)<2");
+        await Check("remove fixture","rows=rows.slice(1);render()","rows.length===65");
         await Check("remember position","window.beforeScroll=$('#rows').scrollTop;openLinked(oldMail)","page===1");
         await Check("restore position","tap('#clearView')","rows.length===65 && Math.abs($('#rows').scrollTop-beforeScroll)<2 && selected===rows.at(-1)");
         await Check("group fixture",@"window.originalRows=rows;rows=rows.slice(0,6).map((m,i)=>({...m,date:new Date(Date.now()-Math.floor(i/2)*86400000)}));read(rows[0],true)",

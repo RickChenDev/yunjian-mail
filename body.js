@@ -21,11 +21,26 @@ function displayBody(root, content) {
     const doc = frame.contentDocument;
     if (!doc?.body || !frame.isConnected) return;
     prepareLinks(doc);
+    for(const img of [...doc.images]){
+      const unavailable=()=>{
+        if(!img.isConnected)return;
+        const alt=img.alt?.trim();
+        if(!alt){img.remove();return;}
+        const text=doc.createElement("span");
+        text.textContent=alt;
+        text.title="图片未加载";
+        img.replaceWith(text);
+      };
+      if(img.complete && !img.naturalWidth)unavailable();
+      else img.addEventListener("error",unavailable,{once:true});
+    }
     if(typeof zoomMail==="function")doc.addEventListener("wheel",zoomMail,{passive:false});
     doc.addEventListener("click", openMessageLink, true);
     doc.addEventListener("auxclick", (e) => e.preventDefault(), true);
     const fit = () => {
       if (!frame.isConnected) return;
+      const reader=frame.closest("article");
+      const top=reader?.scrollTop;
       frame.style.height = "1px";
       doc.documentElement.style.zoom = "1";
       const width = frame.clientWidth;
@@ -41,6 +56,7 @@ function displayBody(root, content) {
       frame.style.height =
         Math.min(100000, Math.max(80, doc.documentElement.scrollHeight + 2)) +
         "px";
+      if(reader && top)reader.scrollTop=top;
     };
     frame.refit = fit;
     fit();

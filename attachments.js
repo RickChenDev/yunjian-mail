@@ -17,6 +17,17 @@ function attachFiles(files, params,root=document.querySelector("#attachments")) 
   const bar = make(root, "div", null, "attachmentList");
   make(bar, "b", "附件 (" + files.length + ")");
   const grid = make(bar, "div", null, "attachmentGrid");
+  if(files.length>2 && root.id==="attachments"){
+    const toggle=make(bar,"button","收起附件","foldFiles");
+    bar.insertBefore(toggle,grid);
+    toggle.type="button";
+    toggle.setAttribute("aria-expanded","true");
+    toggle.onclick=()=>{
+      grid.hidden=!grid.hidden;
+      toggle.textContent=grid.hidden?"展开附件":"收起附件";
+      toggle.setAttribute("aria-expanded",String(!grid.hidden));
+    };
+  }
   for (const f of files) {
     const ext = /\.([a-z0-9]{1,12})$/i.exec(f.name)?.[1].toLowerCase() || "";
     const image = /^(png|jpe?g|gif|webp|bmp|avif|ico)$/.test(ext);

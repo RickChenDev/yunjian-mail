@@ -61,8 +61,13 @@ function waitForMove(ops, label) {
   const keys = ops.map(x => uid(x.m));
   if (keys.some(k => waitingMoves.has(k))) return notice("邮件已在等待移动");
   for (const k of keys) { waitingMoves.add(k); selectedSet.delete(k); }
-  if (selected && waitingMoves.has(uid(selected))) clearReader();
-  render(true);
+  const removing=selected && waitingMoves.has(uid(selected));
+  const position=orderedRows.indexOf(selected);
+  const redraw=listAnchor();
+  if (removing) clearReader();
+  redraw();
+  if(removing && position>=0 && orderedRows.length && document.body.dataset.layout!=="list")
+    read(orderedRows[Math.min(position,orderedRows.length-1)],true);
   undoWindow(ops.length + " 封邮件将移到" + label, 8, () => {
     keys.forEach(k => waitingMoves.delete(k));
     render(true);

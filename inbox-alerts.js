@@ -124,7 +124,7 @@ async function pollInboxes(target, uidNext) {
             (email !== owner || folder !== box || page !== 0)
           )
             return;
-          const scroll = $("#rows").scrollTop;
+          const redraw=listAnchor();
           const updated = incoming.map((m) => {
             const item = email === combined ? { ...m, source: owner, box } : m;
             if (
@@ -142,16 +142,14 @@ async function pollInboxes(target, uidNext) {
               .filter((m) => m.source !== owner)
               .concat(updated)
               .sort((a, b) => new Date(b.date) - new Date(a.date));
-            render();
           } else {
             tokens[1] = result.next;
             $("#next").disabled = result.rows
               ? !result.next
               : updated.length < 50;
             rows = updated;
-            render();
           }
-          $("#rows").scrollTop = scroll;
+          redraw();
           sidebar();
         } finally {
           runningChecks.delete(owner);
