@@ -71,7 +71,7 @@ function dealDetails(item,back){
   panelBack(back);
   $("#dealEdit").onclick=()=>dealEditor(item,back);
   $("#dealContact").onclick=()=>showProfile({address:item.contact},null,back);
-  if(item.row)$("#dealMail").onclick=()=>openLinked(item.row);
+  if(item.row)$("#dealMail").onclick=()=>openLinked(item.row,()=>dealDetails(item,back));
 }
 async function dealDesk(q="",phase="进行中",back,contact=""){
   const dialog=panel("业务跟进",'<p id="loadingDeals">正在读取本地业务记录…</p>');

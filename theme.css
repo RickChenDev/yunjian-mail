@@ -262,11 +262,12 @@
   .dialogFoot button {min-width:78px}
   dialog::backdrop {background:rgb(14 29 48 / 30%)}
   .dark dialog::backdrop {background:rgb(4 10 18 / 52%)}
-  dialog h3 .close {
+  dialog h3 :is(.close,.dismiss) {
+    flex:none;display:inline-flex;align-items:center;justify-content:center;padding:0;
     width:30px;height:30px;border:0;border-radius:6px;background:transparent;
     color:var(--secondary);font:21px/1 "Segoe UI",sans-serif
   }
-  dialog h3 .close:hover:enabled {background:var(--warning-bg);color:var(--danger)}
+  dialog h3 :is(.close,.dismiss):hover:enabled {background:var(--warning-bg);color:var(--danger)}
   dialog :is(h2,h4,legend,label),.alertPreferences>div b {color:var(--ink)}
   dialog h4,.alertPreferences>div b {font-size:14px;font-weight:var(--strong-weight);margin:14px 0 8px}
   dialog h4:first-child {margin-top:0}
@@ -885,7 +886,7 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
   dialog.mailDialog {width:min(452px,92vw);padding:0;overflow:hidden;max-height:90vh}
   .mailDialog form {display:flex;flex-direction:column;max-height:calc(90vh - 2px);margin:0}
   .mailDialog h3 {margin:0;display:flex;align-items:center;justify-content:space-between}
-  .mailDialog .dismiss {width:30px;height:30px;justify-content:center;font:21px/1 "Segoe UI",sans-serif;color:var(--secondary)}
+  .mailDialog h3 span {overflow-wrap:anywhere}
   .mailDialog .dialogContent {padding:18px var(--gutter);overflow:auto;overflow-wrap:anywhere}
   .mailDialog p {margin:0;color:var(--ink);white-space:pre-wrap;line-height:1.7}
   .mailDialog dl {display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;margin:0;line-height:1.65}
@@ -978,7 +979,9 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
 #todayPane .panelNote {margin:0}
 #deskTabs button {min-width:0}
 
-#panel:has(#dealEditor,#dealDetail,#dealDesk) {width:min(690px,94vw)}
+#panel[open]:has(#dealEditor,#dealDetail,#dealDesk,#loadingDeals) {
+  width:min(720px,94vw);height:min(640px,90vh);display:flex;flex-direction:column;overflow:hidden
+}
 #dealDesk .workActions input{flex:2}
 #dealRows {height:clamp(240px,52vh,490px);overflow:auto;margin-top:12px}
 #dealRows .dealRow,#dealProfile .dealRow,.dealHeading {display:flex;text-align:left;align-items:center;gap:8px;justify-content:space-between;width:100%;min-width:0;height:auto;padding:10px 6px;border:0;border-bottom:1px solid var(--rule)}
@@ -1008,3 +1011,30 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
 .customerGroup {padding:10px 0;border-bottom:1px solid var(--rule)}
 .customerGroup summary,.relatedFiles summary{cursor:pointer;color:var(--emphasis);font-weight:var(--medium-weight)}
 .customerGroup>button:not(.dealRow){margin:6px;color:var(--accent);max-width:95%;overflow:hidden;text-overflow:ellipsis}
+
+@media screen {
+  dialog[open] > h3,dialog[open] form > h3 {flex-shrink:0;align-items:center;gap:8px}
+  dialog :is(.dialogFoot,.workActions,.wizardFoot,.plannerTop,.planFilters,.chipbar,.attachmentControls) {
+    align-items:center;column-gap:8px;row-gap:6px
+  }
+  dialog :is(.dialogFoot,.workActions,.wizardFoot,.planFilters) > :is(button,input:not([type=checkbox]),select),
+  #todayPane .workLine > :is(button:not(.workDetail),select) {
+    box-sizing:border-box;min-height:var(--control);height:var(--control);padding-block:0;line-height:1.4
+  }
+  dialog :is(.dialogFoot,.wizardFoot,.workActions) button:not([hidden]) {
+    display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap
+  }
+  dialog :is(.dialogFoot,.workActions,.wizardFoot,.chipbar) button img {display:block;flex:none;margin-block:0}
+  dialog .dialogFoot button.primary {min-width:86px}
+  #panel .panelContent {overflow:auto;overscroll-behavior:contain}
+  :is(dialog,#toolbar,#sortbar) button:enabled:active {filter:brightness(.92)}
+  button:disabled {cursor:not-allowed}
+  :is(button,form)[aria-busy=true] {cursor:progress}
+  #panel .panelContent button:focus-visible {outline-offset:-2px}
+  .mailDialog .dialogContent {display:grid;gap:12px}
+  .mailDialog dl {grid-template-columns:minmax(60px,max-content) minmax(0,1fr)}
+  .mailDialog .dialogContent > [hidden] {display:none}
+  #panel #workTabs button {justify-content:center;font-variant-numeric:tabular-nums}
+  #panel #workTabs button[aria-pressed=true] {box-shadow:inset 0 2px var(--accent)}
+  #panel #workTabs button:not([aria-pressed=true]):hover {background:var(--hover)}
+}
