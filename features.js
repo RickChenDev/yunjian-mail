@@ -391,6 +391,17 @@ function commitAddresses(input) {
     };
     host.insertBefore(chip, input);
   }
+  for(const chip of host.querySelectorAll(".addressChip")){
+    const bad=!/^[^@\s<>]+@[^@\s<>]+$/.test(chip.dataset.address);
+    chip.classList.toggle("invalidAddress",bad);
+    chip.title=bad?"地址格式不正确，点击修改":chip.dataset.address;
+    chip.onclick=bad?e=>{
+      if(e.target!==chip)return;
+      chip.remove();
+      input.value=chip.dataset.address;
+      input.focus();input.select();
+    }:null;
+  }
   input.required = input.name === "to" && !list.length;
   input.placeholder = input.required ? "输入邮箱，按回车或逗号确认" : "";
 }
@@ -437,25 +448,61 @@ function letterData() {
     files: [...files],
   };
 }
+let savingDraft=null, pickingFiles=false, leavingWriter=false;
 function markDraft() {
   if (!draftId || closing || email === demo) return;
   dirty = true;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(saveLetter, 900);
+  if(!pickingFiles)saveTimer = setTimeout(saveLetter, 900);
 }
 async function saveLetter() {
-  if (!dirty || !draftId || closing) return;
+  if(savingDraft)await savingDraft;
+  if (!dirty || !draftId || closing || pickingFiles) return;
   const p = letterData();
   dirty = false;
-  try {
-    await call("draftSave", p);
+  $("#draftHint").textContent="正在保存草稿…";
+  savingDraft=call("draftSave",p).then(()=>{
+    if(p.draft!==draftId)return;
     $("#draftHint").classList.remove("needsAttention");
-    $("#draftHint").textContent =
-      "已保存本地草稿 " + new Date().toLocaleTimeString();
-  } catch (e) {
-    dirty = true;
+    $("#draftHint").textContent="已保存本地草稿 " + new Date().toLocaleTimeString();
+  }).catch(e=>{
+    if(p.draft!==draftId)return;
+    dirty=true;
     $("#draftHint").classList.add("needsAttention");
-    $("#draftHint").textContent = "草稿保存失败 · " + e.message;
+    $("#draftHint").textContent="草稿保存失败，内容仍在编辑器中。"+e.message;
+  });
+  await savingDraft;
+  savingDraft=null;
+}
+async function leaveWriter(){
+  if(leavingWriter||closing||pickingFiles)return;
+  leavingWriter=true;
+  clearTimeout(saveTimer);
+  try{
+    await saveLetter();
+    if(dirty){
+      if(!await mailDialog("草稿尚未保存","关闭后将丢失未保存的修改。可以取消并继续编辑。","放弃修改",{danger:true}))return;
+      dirty=false;
+    }
+    $("#compose").close();
+  }finally{leavingWriter=false;}
+}
+async function withFiles(task){
+  if(pickingFiles||closing||leavingWriter||email===demo)return;
+  pickingFiles=true;
+  const pick=$("#pick"),send=$("#send"), hint=$("#draftHint");
+  const before=hint.textContent;
+  pick.disabled=send.disabled=true;
+  pick.setAttribute("aria-busy","true");
+  hint.textContent="正在添加附件，请稍候…";
+  try{await task();}
+  catch(e){notice("附件未添加。"+e.message);}
+  finally{
+    pickingFiles=false;
+    pick.disabled=send.disabled=false;
+    pick.removeAttribute("aria-busy");
+    if(hint.textContent.startsWith("正在添加"))hint.textContent=before;
+    if(dirty)markDraft();
   }
 }
 function signature() {
@@ -479,7 +526,6 @@ async function beginLetter() {
     for (const name of addressFields) commitAddresses($("#letter").elements[name]);
     if ($("#letter").elements.body.value) {
       $("#editor").textContent = $("#letter").elements.body.value;
-      markDraft();
     }
     signature();
   });
@@ -492,13 +538,20 @@ async function beginLetter() {
 }
 async function submitLetter(e) {
   e.preventDefault();
-  if (email === demo || closing) return;
+  if (email === demo || closing || leavingWriter || pickingFiles || $(".mailDialog[open]")) return;
+  for(const name of addressFields)commitAddresses($("#letter").elements[name]);
+  const invalid=$("#letter .invalidAddress");
+  if(invalid){
+    invalid.click();
+    return notice("邮箱地址格式不正确，请修改选中的地址。");
+  }
   const p = letterData(),
     delay = Number(writer.delay),
     when = $("#when").value;
   p.time = when ? +new Date(when) : Date.now() + delay * 1000;
   if (when && p.time <= Date.now()) return mailNotice("请选择未来时间");
-  if (!p.to.length) return mailNotice("请填写收件人");
+  if (!p.to.length) {$("#address-to").focus();return notice("请先填写收件人");}
+  if(!$("#when").validity.valid){$("#when").focus();return notice("请填写完整的发送时间，或清空后立即发送");}
   const details = [["发件人", p.email], ["收件人", p.to.join(", ")]];
   if (p.cc.length) details.push(["抄送", p.cc.join(", ")]);
   if (p.bcc.length) details.push(["密送", p.bcc.join(", ")]);
@@ -512,15 +565,18 @@ async function submitLetter(e) {
   closing = true;
   clearTimeout(saveTimer);
   $("#send").disabled = true;
+  $("#letter").inert=true;
+  $("#draftHint").textContent="正在提交到发件箱…";
   try {
     await call("enqueue", p);
     $("#compose").close();
     toastUndo(p.draft, when ? "已加入定时发件箱" : "已加入发件箱", when ? Math.min(8, Math.ceil((p.time-Date.now())/1000)) : delay);
   } catch (ex) {
     closing = false;
-    mailNotice(ex.message);
+    mailNotice("邮件未提交，内容已保留。"+ex.message);
     markDraft();
   } finally {
+    $("#letter").inert=false;
     $("#send").disabled = false;
   }
 }
@@ -594,7 +650,8 @@ async function showOutbox() {
         f.subject.value = saved.subject;
         $("#editor").innerHTML = cleanRich(saved.originalHtml ?? saved.html);
         files = saved.files;
-        drawFiles();
+        drawFiles(false);
+        $("#editor").focus();
         signature();
       }),
   );
@@ -780,9 +837,10 @@ function inlineReply(m, c, owner) {
     if (!el.isConnected || selected !== m) return mailNotice("当前邮件已变化，请重新确认回复。");
     const draft = crypto.randomUUID(),
       sig = cleanRich(writer.signatures[owner] || "");
-    const send = el.querySelector("button");
+    const send = el.querySelector("button"), input=el.querySelector("input");
     if (send.disabled) return;
-    send.disabled = true;
+    send.disabled=input.disabled=true;
+    send.textContent="提交中…";
     try {
     await call("enqueue", {
       email: owner,
@@ -798,10 +856,13 @@ function inlineReply(m, c, owner) {
     });
     el.querySelector("input").value = "";
     toastUndo(draft, "回复已排队", writer.delay);
-    } catch (err) { notice(err.message); } finally { send.disabled=false; }
+    } catch (err) { notice("回复未提交，内容已保留。"+err.message); } finally { send.disabled=input.disabled=false;send.textContent="回复"; }
   };
 }
-async function addDropped(list, paste) {
+function addDropped(list,paste){
+  return withFiles(()=>addAttachments([...list],paste));
+}
+async function addAttachments(list, paste) {
   const data = [];
   for (const f of list) {
     if (f.size > 20000000) throw Error("文件超过 20 MB");
@@ -825,7 +886,9 @@ function setupWriter() {
   const f = $("#letter"),
     ed = $("#editor");
   f.addEventListener("input", markDraft);
+  $("#compose").oncancel=e=>{e.preventDefault();leaveWriter();};
   $("#compose").addEventListener("close", async () => {
+    if($("#compose").open)return;
     clearTimeout(saveTimer);
     await saveLetter();
     await call("clear");

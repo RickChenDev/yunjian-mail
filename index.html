@@ -118,7 +118,7 @@
     <dialog id="add"></dialog>
     <dialog id="settings"></dialog>
     <dialog id="compose">
-      <form id="letter">
+      <form id="letter" novalidate>
         <h3>写邮件<button type="button" class="close" aria-label="关闭">×</button></h3>
         <div class="bar">
           <button class="primary" id="send"><i data-i="send"></i>发送</button>
@@ -136,7 +136,7 @@
           ><span>主题</span><input name="subject" placeholder="邮件主题"
         /></label>
         <div id="files"></div>
-        <div id="format" class="chipbar"></div><div id="editor" contenteditable="true" role="textbox" aria-label="富文本正文"></div><div id="signature"></div><div id="draftHint"></div><textarea hidden
+        <div id="format" class="chipbar"></div><div id="editor" contenteditable="true" role="textbox" aria-label="富文本正文"></div><div id="signature"></div><div id="draftHint" role="status"></div><textarea hidden
           aria-label="邮件正文"
           name="body"
           placeholder="写下正文…"

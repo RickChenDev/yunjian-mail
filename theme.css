@@ -1050,3 +1050,10 @@ body[data-layout=bottom] :is(#pages,#sortbar) {min-height:30px;padding-block:2px
   .paperhead {overflow-wrap:anywhere}
   article {scrollbar-gutter:stable}
 }
+
+#letter .addressChip.invalidAddress {background:var(--warning-bg);color:var(--danger);box-shadow:inset 0 0 0 1px currentColor;cursor:text}
+#letter .addressChip.invalidAddress button {color:inherit}
+#letter #files button {max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#letter #draftHint {min-height:34px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#letter #editor:focus-visible {outline:2px solid var(--focus);outline-offset:-2px}
+#letter #editor:empty::before {content:"写下正文…";color:var(--muted);pointer-events:none}

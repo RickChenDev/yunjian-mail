@@ -122,6 +122,9 @@ partial class MailWindow {
           window.mail=async(op,p)=>({value:op==='folders'?[{id:1,name:'收件箱',count:1}]:op==='list'?sample:op==='search'?(queries++,sample.slice(0,1)):[]});
           info.accounts=[{email:'demo@example.invalid',address:'demo@example.invalid'}];resetCache();openBox(combined)","rows.length===sample.length");
         await Check("compose layout","tap('#write')","!$('#library,#outbox,#delay,#writerOptions') && !!$('#when') && $('#sender').offsetHeight<34");
+        await Check("initial focus","", "document.activeElement===$('#address-to')");
+        await Check("bad recipient","$('#address-to').value='missing-domain@';$('#letter').requestSubmit()","!$('.mailDialog') && document.activeElement===$('#address-to') && $('#address-to').value==='missing-domain@'");
+        await Web.ExecuteScriptAsync("$('#address-to').value=''");
         await Check("paste recipients",@"const f=$('#letter').elements;const data=new DataTransfer();
           data.setData('text/plain','Ada <ada@example.invalid>;bob@example.invalid，cee@example.invalid');
           f.to.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,cancelable:true}));

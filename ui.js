@@ -59,7 +59,11 @@ window.onunhandledrejection = (e) => {
 const close =
   '<button type="button" class="close" aria-label="关闭">×</button>';
 document.addEventListener("click", (e) => {
-  if (e.target.closest(".close")) e.target.closest("dialog").close();
+  if (e.target.closest(".close")) {
+    const d=e.target.closest("dialog");
+    if(d.id==="compose")return leaveWriter();
+    d.close();
+  }
 });
 all("dialog").forEach(
   (d) =>
@@ -1138,7 +1142,7 @@ async function perform(cmd) {
           : original();
     if (attachment) {
       files.push(attachment);
-      drawFiles();
+      drawFiles(false);
     }
     if (f.to.value) {
       queueMicrotask(() => {
@@ -1512,14 +1516,16 @@ function compose(m) {
   beginLetter();
   if(!m)form.elements.to.focus();
 }
-$("#pick").onclick = async () => {
-  files.push(...(await call("pick", { email: $("#sender")?.value || email })));
+$("#pick").onclick = () => withFiles(async()=>{
+  const picked=await call("pick",{email:senderKey()});
+  if(!picked?.length)return;
+  files.push(...picked);
   drawFiles();
-};
-function drawFiles() {
-  markDraft();
+});
+function drawFiles(changed=true) {
+  if(changed)markDraft();
   $("#files").innerHTML = files
-    .map((f) => '<button type="button">' + h(f.name) + " ×</button>")
+    .map((f) => '<button type="button" title="移除附件 '+h(f.name)+'">' + h(f.name) + " ×</button>")
     .join("");
   all("#files button").forEach(
     (b, i) =>
